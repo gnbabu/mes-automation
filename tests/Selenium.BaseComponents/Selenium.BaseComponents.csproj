@@ -1,0 +1,80 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>disable</Nullable>
+		<RootNamespace>Selenium.BaseComponents</RootNamespace>
+		<AssemblyName>Selenium.BaseComponents</AssemblyName>
+		<GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+		<GenerateDependencyFile>true</GenerateDependencyFile>
+		<PublishTestRuntime Condition="'$(PublishTestRuntime)' == ''">true</PublishTestRuntime>
+		<TestRuntimeDeployDir Condition="'$(TestRuntimeDeployDir)' == ''">C:\Automation\TestRuntime\</TestRuntimeDeployDir>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="FluentAssertions"/>
+		<PackageReference Include="Microsoft.Extensions.Configuration"/>
+		<PackageReference Include="Microsoft.Extensions.Configuration.Json"/>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
+		<PackageReference Include="MSTest.TestFramework"/>
+		<PackageReference Include="Newtonsoft.Json"/>
+		<PackageReference Include="NUnit"/>
+		<PackageReference Include="NUnit3TestAdapter"/>
+		<PackageReference Include="Selenium.Support"/>
+		<PackageReference Include="Selenium.WebDriver"/>
+		<PackageReference Include="System.Configuration.ConfigurationManager"/>
+		<PackageReference Include="System.Data.OleDb"/>
+		<PackageReference Include="WebDriverManager"/>
+	</ItemGroup>
+	<ItemGroup>
+		<None Include="appSettings.json">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<Target Name="PublishTestRuntime"
+        AfterTargets="Build"
+		Condition="'$(PublishTestRuntime)' == 'true'
+           And '$(DesignTimeBuild)' != 'true'">
+
+		<PropertyGroup>
+			<_TestRuntimePublishDir>$(BaseIntermediateOutputPath)TestRuntimePublish\</_TestRuntimePublishDir>
+		</PropertyGroup>
+
+		<RemoveDir
+			Directories="$(_TestRuntimePublishDir)" />
+
+		<MSBuild
+			Projects="$(MSBuildProjectFullPath)"
+			Targets="Publish"
+			Properties="Configuration=$(Configuration);PublishDir=$(_TestRuntimePublishDir);PublishTestRuntime=false"
+			BuildInParallel="false" />
+
+		<PropertyGroup>
+			<_TestRuntimeDeployDir>$(TestRuntimeDeployDir)</_TestRuntimeDeployDir>
+		</PropertyGroup>
+
+		<RemoveDir
+			Directories="$(_TestRuntimeDeployDir)" />
+
+		<MakeDir
+			Directories="$(_TestRuntimeDeployDir)" />
+
+		<ItemGroup>
+			<_PublishedRuntimeFiles
+				Include="$(_TestRuntimePublishDir)**\*" />
+		</ItemGroup>
+
+		<Copy
+			SourceFiles="@(_PublishedRuntimeFiles)"
+			DestinationFiles="@(_PublishedRuntimeFiles->'$(_TestRuntimeDeployDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+
+		<Message
+			Importance="high"
+			Text="TestRunner runtime deployed to $(_TestRuntimeDeployDir)" />
+
+		<Message
+			Importance="high"
+			Text="TestRunner runtime published to $(_TestRuntimePublishDir)" />
+
+	</Target>
+</Project>

@@ -1,0 +1,196 @@
+<nav class="sidebar d-flex flex-column flex-shrink-0 position-relative" [class.mobile-open]="isMobileOpen"
+  [ngClass]="environmentSidebarClass" aria-label="Main navigation">
+  <!-- Desktop Toggle -->
+  <button class="sidebar-toggle-btn d-none d-md-inline-flex" type="button" (click)="toggle.emit()"
+    aria-label="Toggle navigation">
+    <i class="fas fa-chevron-left"></i>
+  </button>
+
+  <!-- Mobile Close -->
+  <button class="mobile-close-btn d-md-none" type="button" (click)="navigate.emit()" aria-label="Close navigation menu">
+    <i class="fas fa-times"></i>
+  </button>
+
+  <!-- LOGO -->
+  <div class="sidebar-brand">
+
+    <!-- Expanded -->
+    <img *ngIf="!isCollapsed" src="assets/images/sidebar-logo-full.png" alt="Automation Portal"
+      class="brand-logo-full" />
+
+    <!-- Collapsed -->
+    <img *ngIf="isCollapsed" src="assets/images/sidebar-logo-small.png" alt="Automation Portal"
+      class="brand-logo-small" />
+
+    <div class="brand-divider"></div>
+
+  </div>
+
+
+  <!-- USER (EXPANDED) -->
+  <div class="sidebar-user" *ngIf="!isCollapsed">
+
+    <div class="profile-avatar-container">
+
+      <div class="profile-ring">
+        <img [src]="getProfilePhotoUrl()" alt="User Photo" class="profile-img" />
+      </div>
+
+      <span class="status-indicator"></span>
+
+    </div>
+
+    <div class="profile-info">
+
+      <div class="profile-name">
+        {{ user?.userName }}
+      </div>
+
+      <div class="profile-role">
+        {{ user?.roleName }}
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- USER (COLLAPSED) -->
+  <div class="sidebar-user-collapsed" *ngIf="isCollapsed">
+
+    <div class="profile-ring">
+
+      <img [src]="getProfilePhotoUrl()" alt="User Photo" class="profile-img" />
+
+    </div>
+
+  </div>
+
+  <div class="user-divider"></div>
+
+<!-- NAVIGATION -->
+<div
+  class="nav flex-column sidebar-navigation"
+  (click)="navigate.emit()">
+
+  <a
+    *ngFor="let item of navigationItems"
+    [routerLink]="[item.route]"
+    routerLinkActive="active"
+    [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+    class="sidebar-link">
+
+    <i [class]="item.icon"></i>
+
+    <span class="hide-on-collapse">
+      {{ item.navigationName }}
+    </span>
+
+  </a>
+
+  <a
+    (click)="logout()"
+    class="sidebar-link logout-link"
+    style="cursor:pointer">
+
+    <i class="fas fa-sign-out-alt"></i>
+
+    <span class="hide-on-collapse">
+      Logout
+    </span>
+
+  </a>
+
+</div>
+
+  <!-- FOOTER -->
+  <div class="sidebar-footer">
+
+    <div class="environment-wrapper">
+
+      <span class="badge px-3 py-2" [ngClass]="environmentBadgeClass">
+        {{
+        isCollapsed
+        ? environmentShortName
+        : environmentDisplayName
+        }}
+      </span>
+
+    </div>
+
+    <a [routerLink]="['/help']" class="help-card" [class.help-card-collapsed]="isCollapsed">
+
+      <div class="help-icon">
+        <i class="fas fa-comment-dots"></i>
+      </div>
+
+      <div class="help-content" *ngIf="!isCollapsed">
+        <div class="help-title">
+          Need Help?
+        </div>
+
+        <div class="help-subtitle">
+          Guides, support and more
+        </div>
+      </div>
+
+    </a>
+
+    <button class="notification-footer-btn" type="button" (click)="toggleNotificationPanel($event)" aria-label="Notifications"
+      [attr.aria-expanded]="isNotificationPanelOpen">
+      <i class="fas fa-bell"></i>
+
+      <span class="notification-badge" *ngIf="unreadCount > 0">
+        {{ unreadCount > 9 ? '9+' : unreadCount }}
+      </span>
+
+      <span class="hide-on-collapse notification-label">
+        Notifications
+      </span>
+    </button>
+
+    <!-- PANEL -->
+    <div class="notification-panel footer-panel" *ngIf="isNotificationPanelOpen" (click)="$event.stopPropagation()">
+      <div class="notification-panel-header">
+        <span>Notifications</span>
+
+        <button type="button" class="mark-all-read-btn" (click)="markAllAsRead($event)">
+          Mark all as read
+        </button>
+      </div>
+
+      <div class="notification-panel-body">
+
+        <div class="notification-empty" *ngIf="!recentNotifications.length">
+          No notifications yet
+        </div>
+
+        <div class="notification-item" *ngFor="let notification of recentNotifications"
+          [class.unread]="!notification.isRead" (click)="onNotificationClick(notification)">
+          <span class="notification-dot" *ngIf="!notification.isRead"></span>
+
+          <div class="notification-item-content">
+            <div class="notification-item-title">
+              {{ notification.title }}
+            </div>
+
+            <div class="notification-item-time">
+              {{ notification.createdOn | date:'dd-MMM-yyyy HH:mm' }}
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="notification-panel-footer">
+
+        <button
+          type="button"
+          class="view-all-btn"
+          (click)="viewAllNotifications($event)">
+          View all notifications
+        </button>
+
+      </div>
+    </div>
+  </div>
+</nav>

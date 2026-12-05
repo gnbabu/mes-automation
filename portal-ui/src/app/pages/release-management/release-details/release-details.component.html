@@ -1,0 +1,866 @@
+<app-breadcrumb [items]="[
+    'Release Management',
+    'Release Details'
+  ]" (helpClick)="openEnvironmentHelp()">
+</app-breadcrumb>
+
+<div class="release-details-container" *ngIf="release as r">
+
+  <!-- =========================================
+       PAGE HEADER
+  ========================================== -->
+  <div class="release-page-header">
+
+    <div class="release-title-section">
+
+      <h1>
+        {{ r.releaseName }}
+      </h1>
+
+      <div class="release-meta">
+
+        <span>
+          Version {{ r.version || '—' }}
+        </span>
+
+        <span class="meta-separator">
+          •
+        </span>
+
+        <span>
+          {{ r.environmentName || '—' }} Environment
+        </span>
+
+        <span class="release-lifecycle-pill" [ngClass]="releaseLifecycleClass">
+
+          {{ r.releaseLifecycle }}
+
+        </span>
+
+        <span class="release-enabled-pill" [class.release-disabled-pill]="!r.isActive">
+
+          <i class="fas" [ngClass]="
+              r.isActive
+                ? 'fa-check-circle'
+                : 'fa-ban'
+            ">
+          </i>
+
+          {{ statusText }}
+
+        </span>
+
+      </div>
+
+    </div>
+
+
+    <!-- HEADER ACTIONS -->
+    <div class="release-header-actions">
+
+      <button type="button" class="btn btn-outline-secondary" (click)="back()">
+
+        <i class="fas fa-arrow-left me-2"></i>
+        Back
+
+      </button>
+
+      <button *ngIf="permission?.canEdit" type="button" class="btn btn-outline-primary" (click)="editRelease()">
+
+        <i class="fas fa-pen me-2"></i>
+        Edit
+
+      </button>
+
+      <button *ngIf="!isActivated && permission?.canApprove" type="button" class="btn btn-activate-release" [disabled]="activatingRelease"
+        (click)="activateRelease()">
+
+        <span *ngIf="activatingRelease" class="spinner-border spinner-border-sm me-2">
+        </span>
+
+        <i *ngIf="!activatingRelease" class="fas fa-rocket me-2">
+        </i>
+
+        {{
+        activatingRelease
+        ? 'Activating...'
+        : 'Activate Release'
+        }}
+
+      </button>
+
+      <button *ngIf="permission?.canExecute" type="button" class="btn btn-run-release" [disabled]="!canRunRelease" (click)="runRelease()">
+
+        <i class="fas fa-play me-2"></i>
+
+        {{
+        runningRelease
+        ? 'Running...'
+        : 'Run Release'
+        }}
+
+      </button>
+
+      <button *ngIf="permission?.canEdit" type="button" class="btn" [ngClass]="
+        r.isActive
+          ? 'btn-outline-primary'
+          : 'btn-outline-success'
+      " [disabled]="updatingStatus" (click)="toggleStatus()">
+
+        <i class="fas me-2" [ngClass]="disableButtonIcon">
+        </i>
+
+        {{ disableButtonText }}
+
+      </button>
+
+      <button *ngIf="permission?.canDelete" type="button" class="btn btn-outline-danger" [disabled]="deletingRelease" (click)="deleteRelease()">
+
+        <i class="fas fa-trash-alt me-2"></i>
+
+        {{
+        deletingRelease
+        ? 'Deleting...'
+        : 'Delete'
+        }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <div class="brand-header-underline"></div>
+
+
+  <!-- =========================================
+       LOADING
+  ========================================== -->
+  <div *ngIf="loading" class="state-panel text-center py-5">
+
+    <div class="spinner-border text-primary mb-3" role="status">
+
+      <span class="visually-hidden">
+        Loading...
+      </span>
+
+    </div>
+
+    <div class="text-muted fw-semibold">
+      Loading release details...
+    </div>
+
+  </div>
+
+
+  <ng-container *ngIf="!loading">
+
+    <!-- =========================================
+         TOP CARDS
+    ========================================== -->
+
+    <div class="row g-4 release-top-row">
+
+      <!-- RELEASE INFORMATION -->
+      <div class="col-12 col-xl-6">
+
+        <div class="release-card h-100">
+
+          <div class="release-card-title">
+
+            <span class="section-icon purple-icon">
+              <i class="far fa-file-alt"></i>
+            </span>
+
+            <span>
+              Release Information
+            </span>
+
+          </div>
+
+
+          <div class="release-info-table">
+
+            <div class="release-info-row">
+
+              <div class="release-info-label">
+                Description
+              </div>
+
+              <div class="release-info-value">
+                {{ r.description || '—' }}
+              </div>
+
+            </div>
+
+
+            <div class="release-info-row">
+
+              <div class="release-info-label">
+                Environment
+              </div>
+
+              <div class="release-info-value">
+                {{ r.environmentName || '—' }}
+              </div>
+
+            </div>
+
+
+            <div class="release-info-row">
+
+              <div class="release-info-label">
+                Version
+              </div>
+
+              <div class="release-info-value">
+                {{ r.version || '—' }}
+              </div>
+
+            </div>
+
+
+            <div class="release-info-row">
+
+              <div class="release-info-label">
+                Created By
+              </div>
+
+              <div class="release-info-value">
+                {{ r.createdBy || '—' }}
+              </div>
+
+            </div>
+
+
+            <div class="release-info-row">
+
+              <div class="release-info-label">
+                Created On
+              </div>
+
+              <div class="release-info-value">
+                {{
+                r.createdOn
+                ? (r.createdOn | date:'dd-MMM-yyyy')
+                : '—'
+                }}
+              </div>
+
+            </div>
+
+
+            <div class="release-info-row">
+
+              <div class="release-info-label">
+                Last Updated
+              </div>
+
+              <div class="release-info-value">
+                {{
+                lastUpdated
+                ? (lastUpdated | date:'dd-MMM-yyyy')
+                : '—'
+                }}
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- RELEASE COMPOSITION -->
+      <div class="col-12 col-xl-6">
+
+        <div class="release-card h-100">
+
+          <div class="release-card-title">
+
+            <span class="section-icon purple-icon">
+              <i class="fas fa-cube"></i>
+            </span>
+
+            <span>
+              Release Composition
+            </span>
+
+          </div>
+
+
+          <div class="composition-grid">
+
+            <!-- TEST SUITES -->
+            <div class="composition-stat stat-purple">
+
+              <div class="composition-icon">
+                <i class="far fa-file-alt"></i>
+              </div>
+
+              <div>
+
+                <div class="composition-number">
+                  {{ testSuiteCount }}
+                </div>
+
+                <div class="composition-label">
+                  Test Suites
+                </div>
+
+              </div>
+
+            </div>
+
+
+            <!-- INDIVIDUAL TESTS -->
+            <div class="composition-stat stat-blue">
+
+              <div class="composition-icon">
+                <i class="far fa-file-alt"></i>
+              </div>
+
+              <div>
+
+                <div class="composition-number">
+                  {{ individualTestCaseCount }}
+                </div>
+
+                <div class="composition-label">
+                  Individual Tests
+                </div>
+
+              </div>
+
+            </div>
+
+
+            <!-- UNIQUE TESTS -->
+            <div class="composition-stat stat-green">
+
+              <div class="composition-icon">
+                <i class="fas fa-users"></i>
+              </div>
+
+              <div>
+
+                <div class="composition-number">
+                  {{ uniqueTestCount }}
+                </div>
+
+                <div class="composition-label">
+                  Unique Tests
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <div class="composition-footer">
+
+            <div class="execution-time">
+
+              <i class="far fa-clock"></i>
+
+              <span>
+                Estimated execution time:
+              </span>
+
+              <strong>
+                {{ estimatedExecutionMinutes }} min
+              </strong>
+
+            </div>
+
+            <div class="composition-help">
+              Unique count excludes overlapping test cases.
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- =========================================
+         INCLUDED TESTS
+    ========================================== -->
+
+    <div class="release-card included-tests-card">
+
+      <div class="included-tests-header">
+
+        <div class="release-card-title mb-0">
+
+          <span class="section-icon purple-icon">
+            <i class="fas fa-list-ul"></i>
+          </span>
+
+          <span>
+            Included Tests
+          </span>
+
+        </div>
+
+
+        <div class="included-search">
+
+          <label>
+            SEARCH
+          </label>
+
+          <div class="search-control">
+
+            <i class="fas fa-search"></i>
+
+            <input *ngIf="activeTab === 'test-suites'" type="text" class="form-control"
+              placeholder="Search by test suite name..." [(ngModel)]="testSuiteSearch" />
+
+            <input *ngIf="activeTab === 'individual-tests'" type="text" class="form-control"
+              placeholder="Search by test case name..." [(ngModel)]="testCaseSearch" />
+
+            <button *ngIf="
+                testSuiteSearch ||
+                testCaseSearch
+              " type="button" class="search-clear-button" (click)="clearSearch()">
+
+              <i class="fas fa-times"></i>
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- TABS -->
+      <div class="included-tabs">
+
+        <button type="button" class="included-tab" [class.active]="activeTab === 'test-suites'"
+          (click)="selectTab('test-suites')">
+
+          Test Suites ({{ testSuiteCount }})
+
+        </button>
+
+
+        <button type="button" class="included-tab" [class.active]="activeTab === 'individual-tests'"
+          (click)="selectTab('individual-tests')">
+
+          Individual Test Cases
+          ({{ individualTestCaseCount }})
+
+        </button>
+
+      </div>
+
+
+      <!-- TEST SUITES TAB -->
+      <div class="release-table-wrapper" *ngIf="activeTab === 'test-suites'">
+
+        <table class="table release-table">
+
+          <thead>
+
+            <tr>
+
+              <th>
+                TEST SUITE
+              </th>
+
+              <th>
+                VERSION
+              </th>
+
+              <th>
+                TEST CASES
+              </th>
+
+              <th>
+                STATUS
+              </th>
+
+              <th class="text-center">
+                ACTION
+              </th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody>
+
+            <tr *ngFor="
+                let testSuite of filteredTestSuites
+              ">
+
+              <td class="fw-semibold">
+                {{ getTestSuiteName(testSuite) }}
+              </td>
+
+              <td>
+                {{ getTestSuiteVersion(testSuite) }}
+              </td>
+
+              <td>
+                {{
+                getTestSuiteTestCaseCount(
+                testSuite
+                )
+                }}
+              </td>
+
+              <td>
+
+                <span class="activated-pill">
+
+                  <i class="fas fa-check-circle"></i>
+
+                  {{
+                  getTestSuiteStatus(
+                  testSuite
+                  )
+                  }}
+
+                </span>
+
+              </td>
+
+              <td class="text-center">
+
+                <button type="button" class="btn btn-outline-primary btn-sm view-test-button"
+                  (click)="viewTestSuite(testSuite)">
+
+                  <i class="fas fa-eye me-2"></i>
+                  View
+
+                </button>
+
+              </td>
+
+            </tr>
+
+
+            <tr *ngIf="filteredTestSuites.length === 0">
+
+              <td colspan="5" class="empty-table">
+
+                No test suites found.
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      <!-- INDIVIDUAL TESTS TAB -->
+      <div class="release-table-wrapper" *ngIf="activeTab === 'individual-tests'">
+
+        <table class="table release-table">
+
+          <thead>
+
+            <tr>
+
+              <th>
+                TEST CASE
+              </th>
+
+              <th>
+                TEST SUITE
+              </th>
+
+              <th>
+                STATUS
+              </th>
+
+              <th class="text-center">
+                ACTION
+              </th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody>
+
+            <tr *ngFor="
+                let testCase of filteredTestCases
+              ">
+
+              <td class="fw-semibold">
+                {{ getTestCaseName(testCase) }}
+              </td>
+
+              <td>
+                {{
+                getTestCaseSuiteName(
+                testCase
+                )
+                }}
+              </td>
+
+              <td>
+
+                <span class="activated-pill">
+
+                  <i class="fas fa-check-circle"></i>
+
+                  {{
+                  getTestCaseStatus(
+                  testCase
+                  )
+                  }}
+
+                </span>
+
+              </td>
+
+              <td class="text-center">
+
+                <button type="button" class="btn btn-outline-primary btn-sm view-test-button"
+                  (click)="viewTestCase(testCase)">
+
+                  <i class="fas fa-eye me-2"></i>
+                  View
+
+                </button>
+
+              </td>
+
+            </tr>
+
+
+            <tr *ngIf="filteredTestCases.length === 0">
+
+              <td colspan="4" class="empty-table">
+
+                No individual test cases found.
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+
+    <!-- =========================================
+         LATEST EXECUTION
+    ========================================== -->
+
+    <div class="release-card latest-execution-card">
+
+      <div class="latest-execution-header">
+
+        <div>
+
+          <div class="release-card-title mb-1">
+
+            <span class="section-icon purple-icon">
+              <i class="fas fa-chart-simple"></i>
+            </span>
+
+            <span>
+              Latest Execution
+            </span>
+
+          </div>
+
+
+          <div class="latest-run-meta" *ngIf="latestExecution">
+
+            <strong>
+              Run {{ latestExecutionNumber }}
+            </strong>
+
+            <span>•</span>
+
+            <span>
+              {{ latestExecution.status || '—' }}
+            </span>
+
+            <ng-container *ngIf="latestExecution.completedOn">
+
+              <span>•</span>
+
+              <span>
+                Completed
+                {{
+                latestExecution.completedOn
+                | date:'dd-MMM-yyyy, HH:mm'
+                }}
+              </span>
+
+            </ng-container>
+
+            <span>•</span>
+
+            <span>
+              Duration
+              {{ latestExecutionDuration }}
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <button type="button" class="execution-history-link" (click)="viewExecutionHistory()">
+
+          View Execution History
+
+          <i class="fas fa-arrow-right ms-1"></i>
+
+        </button>
+
+      </div>
+
+
+      <!-- NO EXECUTIONS -->
+      <div *ngIf="!latestExecution" class="no-execution-state">
+
+        <i class="fas fa-chart-line"></i>
+
+        <span>
+          No release executions have been recorded yet.
+        </span>
+
+      </div>
+
+
+      <!-- EXECUTION STATS -->
+      <ng-container *ngIf="latestExecution">
+
+        <div class="execution-stat-grid">
+
+          <div class="execution-stat">
+
+            <div class="execution-stat-number">
+              {{ latestExecutionTotal }}
+            </div>
+
+            <div class="execution-stat-label">
+              Total
+            </div>
+
+          </div>
+
+
+          <div class="execution-divider"></div>
+
+
+          <div class="execution-stat">
+
+            <div class="execution-stat-number passed">
+              {{ latestExecutionPassed }}
+            </div>
+
+            <div class="execution-stat-label">
+              Passed
+            </div>
+
+          </div>
+
+
+          <div class="execution-divider"></div>
+
+
+          <div class="execution-stat">
+
+            <div class="execution-stat-number failed">
+              {{ latestExecutionFailed }}
+            </div>
+
+            <div class="execution-stat-label">
+              Failed
+            </div>
+
+          </div>
+
+
+          <div class="execution-divider"></div>
+
+
+          <div class="execution-stat">
+
+            <div class="execution-stat-number skipped">
+              {{ latestExecutionSkipped }}
+            </div>
+
+            <div class="execution-stat-label">
+              Skipped
+            </div>
+
+          </div>
+
+
+          <div class="execution-divider"></div>
+
+
+          <div class="execution-stat">
+
+            <div class="execution-stat-number running">
+              {{ latestExecutionRunning }}
+            </div>
+
+            <div class="execution-stat-label">
+              Running
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- RESULT BAR -->
+        <div class="execution-progress">
+
+          <div class="execution-progress-segment progress-passed" [style.width.%]="latestExecutionPassedPercent">
+          </div>
+
+          <div class="execution-progress-segment progress-failed" [style.width.%]="latestExecutionFailedPercent">
+          </div>
+
+          <div class="execution-progress-segment progress-skipped" [style.width.%]="latestExecutionSkippedPercent">
+          </div>
+
+          <div class="execution-progress-segment progress-running" [style.width.%]="latestExecutionRunningPercent">
+          </div>
+
+        </div>
+
+
+        <div class="execution-caption">
+          Results from the latest release run only.
+        </div>
+
+      </ng-container>
+
+    </div>
+
+  </ng-container>
+
+</div>

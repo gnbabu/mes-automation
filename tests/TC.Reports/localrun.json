@@ -1,0 +1,22 @@
+﻿{
+  "Browser": "Chrome",
+  "Environment": {
+    "EnvironmentName": "INT01P3",
+    "EnvironmentUrl": "https://ohpnm-dev.omes.maximus.com/OH_PNM_INT01P3/Account/Login.aspx",
+    "RequiresAuthentication": true,
+    "EnableSso": false
+  },
+  "LoginUser": {
+    "UserName": "autotechadmin"
+  },
+  "LoginUsersByRole": {
+    "TechAdmin": {
+      "UserName": "autotechadmin",
+      "Password": "__PNM_TEST_USER_PASSWORD__"
+    }
+  },
+  "Otp": {
+    "PnmUserId": "123",
+    "OhidUserName": "34277920"
+  }
+}

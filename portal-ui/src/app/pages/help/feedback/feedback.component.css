@@ -1,0 +1,44 @@
+.feedback-container {
+  max-width: 100%;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.feedback-card {
+  border: none;
+  border-radius: 14px;
+
+  box-shadow:
+    0 10px 25px rgba(0,0,0,.08);
+}
+
+.feedback-card .card-body {
+  padding: 24px;
+}
+
+.form-label {
+  font-weight: 600;
+  color: #6a0dad;
+}
+
+.form-control,
+.form-select {
+  border: 2px solid #6c3483;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #6a0dad;
+  box-shadow: 0 0 0 .2rem rgba(150,70,255,.2);
+}

@@ -1,0 +1,273 @@
+<app-breadcrumb [items]="[
+    'User & Role Management',
+    users.userId ? 'Edit User' : 'Add User'
+  ]">
+</app-breadcrumb>
+
+<div class="header-section">
+  <div>
+    <h1>{{ users.userId ? 'Edit User' : 'Add New User' }}</h1>
+    <p>
+      Manage user information, access permissions, security settings, and
+      organizational preferences.
+    </p>
+  </div>
+</div>
+
+<div class="brand-header-underline"></div>
+
+
+<form #userForm="ngForm" (ngSubmit)="onSubmit(userForm)">
+
+  <!-- ACTION BAR -->
+
+  <div class="form-header">
+
+    <div class="footer-left">
+      <small class="text-muted">
+        All changes are audited and tracked.
+      </small>
+    </div>
+
+    <div class="footer-right">
+
+      <button type="button" class="btn btn-outline-secondary" (click)="onCancel()">
+        Cancel
+      </button>
+
+      <button *ngIf="(!users.userId && permission?.canCreate) || (users.userId && permission?.canEdit)" type="submit"
+        class="btn-purple" [disabled]="!userForm.valid">
+
+        <i class="bi bi-check-circle me-2"></i>
+
+        {{ users.userId ? 'Update User' : 'Create User' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- PROFILE & IDENTITY -->
+
+  <div class="modern-card">
+
+    <div class="section-header">
+      <i class="bi bi-person-circle"></i>
+      <h5>Profile & Identity</h5>
+    </div>
+
+    <div class="row">
+
+      <div class="col-lg-3">
+
+        <div class="profile-photo-section">
+
+          <div class="profile-image-wrapper">
+
+            <img [src]="photoUrl || 'assets/images/default-user.png'" class="profile-picture" alt="Profile Picture">
+
+            <button *ngIf="canModifyUser" type="button" class="photo-edit-btn" (click)="fileInput.click()">
+
+              <i class="fas fa-camera"></i>
+
+            </button>
+
+          </div>
+
+          <input #fileInput type="file" accept="image/*" hidden (change)="onFileChange($event)" />
+
+          <h6 class="profile-name-preview mt-3">
+            {{ users.firstName || 'New' }}
+            {{ users.lastName || 'User' }}
+          </h6>
+
+          <small class="text-muted d-block mb-3">
+            Profile Photo
+          </small>
+
+          <button *ngIf="canModifyUser" type="button" class="btn btn-outline-secondary" (click)="fileInput.click()">
+
+            <i class="fas fa-upload me-2"></i>
+            Upload Photo
+
+          </button>
+
+        </div>
+
+      </div>
+
+      <div class="col-lg-9">
+
+        <div class="row">
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">First Name *</label>
+            <input name="firstName" class="form-control" [(ngModel)]="users.firstName" required #firstName="ngModel">
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Last Name *</label>
+            <input name="lastName" class="form-control" [(ngModel)]="users.lastName" required #lastName="ngModel">
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">
+              Email Address *
+            </label>
+
+            <input name="email" type="email" class="form-control" [(ngModel)]="users.email" [readonly]="!!users.userId"
+              required email #email="ngModel">
+
+            <small *ngIf="users.userId" class="form-text text-muted">
+              Email address cannot be changed after the user is created.
+            </small>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">
+              Phone Number *
+            </label>
+
+            <input name="phoneNumber" type="tel" class="form-control" [(ngModel)]="users.phoneNumber"
+              (input)="formatPhoneNumber($event)" inputmode="numeric" maxlength="12" pattern="\d{3}-\d{3}-\d{4}"
+              placeholder="XXX-XXX-XXXX" required #phoneNumber="ngModel">
+
+            <small *ngIf="
+                phoneNumber.invalid &&
+                (phoneNumber.dirty || phoneNumber.touched)
+              " class="text-danger">
+              Phone Number must be in XXX-XXX-XXXX format.
+            </small>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Username *</label>
+            <input name="username" class="form-control" [(ngModel)]="users.userName" required>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- SECURITY & ACCESS -->
+
+  <div class="modern-card">
+
+    <div class="section-header">
+      <i class="bi bi-shield-lock"></i>
+      <h5>Security & Access</h5>
+    </div>
+
+    <div class="row">
+
+      <div class="col-md-6 mb-3">
+
+        <label class="form-label">
+          Roles *
+        </label>
+
+        <app-multiselect-dropdown name="roles" [options]="roles" textAccessor="roleName" bindValue="roleId"
+          placeholder="Select Roles" [(ngModel)]="users.roleIds" required>
+        </app-multiselect-dropdown>
+
+      </div>
+
+      <div class="col-md-6 mb-3">
+
+        <label class="form-label">
+          Status *
+        </label>
+
+        <app-dropdown name="status" [options]="statuses" textAccessor="statusName" [bindValue]="statusStringBindValue"
+          placeholder="Select Status" [(ngModel)]="users.status" required>
+        </app-dropdown>
+
+      </div>
+
+      <div class="col-md-6 mb-3">
+
+        <label class="form-label d-block">
+          Two-Factor Authentication
+        </label>
+
+        <div class="form-check form-switch mt-2">
+          <input class="form-check-input" type="checkbox" id="twoFactorEnabled" name="twoFactorEnabled"
+            [(ngModel)]="users.twoFactorEnabled">&nbsp;&nbsp;
+
+          <label class="form-check-label" for="twoFactorEnabled">
+            Enable Two-Factor Authentication
+          </label>
+        </div>
+
+      </div>
+
+      <div class="col-md-6 mb-3" *ngIf="!users.userId">
+
+        <label class="form-label">
+          Password *
+        </label>
+
+        <input type="password" name="password" class="form-control" [(ngModel)]="users.password" required minlength="6">
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ORGANIZATIONAL SETTINGS -->
+
+  <div class="modern-card">
+
+    <div class="section-header">
+      <i class="bi bi-building"></i>
+      <h5>Organization Settings</h5>
+    </div>
+
+    <div class="row">
+
+      <div class="col-md-6 mb-3">
+
+        <label class="form-label">
+          Teams / Projects
+        </label>
+
+        <input name="teams" class="form-control" [(ngModel)]="users.teamsProjects"
+          placeholder="Regression, Development, QA">
+      </div>
+
+      <div class="col-md-6 mb-3">
+
+        <label class="form-label">
+          Time Zone *
+        </label>
+
+        <app-dropdown name="timeZone" [options]="timeZones" textAccessor="timeZoneName"
+          [bindValue]="timeZoneNumberBindValue" placeholder="Select Time Zone" [(ngModel)]="users.timeZoneId" required>
+        </app-dropdown>
+
+      </div>
+
+      <div class="col-md-6 mb-3">
+
+        <label class="form-label">
+          Priority
+        </label>
+
+        <app-dropdown name="priority" [options]="priorities" textAccessor="priorityName" bindValue="priorityId"
+          placeholder="Select Priority" [(ngModel)]="users.priorityId">
+        </app-dropdown>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+</form>

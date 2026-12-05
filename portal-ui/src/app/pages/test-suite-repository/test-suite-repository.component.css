@@ -1,0 +1,397 @@
+.test-suite-details-container {
+  padding: 8px;
+}
+
+/* =====================================
+   HERO
+===================================== */
+
+.testsuite-summary-card {
+  background: linear-gradient(135deg,
+      #5c3c9e,
+      #7c4dff);
+
+  color: white;
+
+  border-radius: 14px;
+
+  padding: 24px;
+}
+
+.testsuite-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.testsuite-subtitle {
+  margin-top: 6px;
+  opacity: 0.9;
+}
+
+/* =====================================
+   METRICS
+===================================== */
+
+.metric-card {
+  background: #fff;
+
+  border: 1px solid #eee;
+  border-radius: 12px;
+
+  height: 100%;
+
+  padding: 18px;
+
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+}
+
+.metric-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  text-transform: uppercase;
+
+  color: #64748b;
+}
+
+.metric-value {
+  margin-top: 8px;
+
+  font-size: 0.95rem;
+  font-weight: 600;
+
+  color: #1e293b;
+}
+
+/* =====================================
+   DETAILS CARD
+===================================== */
+
+.details-card {
+  background: #fff;
+
+  border: 1px solid #eee;
+  border-radius: 14px;
+
+  padding: 24px;
+
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.05);
+}
+
+.details-card h5 {
+  color: #5c3c9e;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.details-card h5 i {
+  color: #6a0dad;
+}
+
+/* =====================================
+   DETAILS GRID
+===================================== */
+
+.details-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  border-bottom: 1px solid #edf2f7;
+
+  padding-bottom: 14px;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.detail-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  text-transform: uppercase;
+
+  color: #64748b;
+}
+
+.detail-value {
+  margin-top: 4px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 2px solid #6c3483;
+  border-radius: 6px;
+  background: #fff;
+  color: #1e293b;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+}
+
+/* =====================================
+   STATUS PILLS
+===================================== */
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 110px;
+
+  padding: 8px 18px;
+
+  border-radius: 999px;
+
+  font-size: 0.8rem;
+  font-weight: 700;
+
+  text-transform: uppercase;
+
+  color: #fff;
+}
+
+.status-approved {
+  background: #198754;
+}
+
+.status-pending {
+  background: #0d6efd;
+}
+
+.status-rejected {
+  background: #dc3545;
+}
+
+/* =====================================
+   EXTRACTION STATUS
+===================================== */
+
+.extract-pill {
+  background: #fff3cd;
+  color: #856404;
+
+  border-radius: 999px;
+
+  padding: 6px 14px;
+
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.extract-success {
+  background: #d1e7dd;
+  color: #0f5132;
+}
+
+/* =====================================
+   HASH
+===================================== */
+
+.hash-value {
+  background: #fff;
+  border: 2px solid #6c3483;
+  border-radius: 6px;
+  padding: 12px;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+
+
+/* =====================================
+   RELEASE NOTES
+===================================== */
+
+.release-note-panel {
+  background: #fff;
+  border: 2px solid #6c3483;
+  border-radius: 6px;
+  min-height: 180px;
+  padding: 16px;
+  white-space: pre-wrap;
+  line-height: 1.7;
+  color: #334155;
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 768px) {
+
+  .testsuite-title {
+    font-size: 1.25rem;
+  }
+
+  .detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+.modal-backdrop-custom {
+  position: fixed;
+  inset: 0;
+
+  background: rgba(0, 0, 0, 0.55);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  z-index: 9999;
+}
+
+.testsuite-modal {
+  background: #fff;
+
+  width: 95%;
+  max-width: 1200px;
+
+  max-height: 90vh;
+  overflow-y: auto;
+
+  border-radius: 14px;
+
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.testsuite-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 18px 24px;
+
+  border-bottom: 1px solid #e5e7eb;
+
+  position: sticky;
+  top: 0;
+
+  background: #fff;
+
+  z-index: 1;
+}
+
+.testsuite-modal-body {
+  padding: 24px;
+}
+
+.user-form-wrapper .form-control {
+  border: 2px solid #6c3483 !important;
+  border-radius: 6px;
+}
+
+.user-form-wrapper .form-control:focus {
+  border-color: #6c3483 !important;
+  box-shadow: 0 0 0 0.2rem rgba(108, 52, 131, 0.15) !important;
+}
+
+
+/* Header */
+.header-section {
+  background-color: transparent;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* ==========================================
+   STATUS
+   ========================================== */
+
+.status-pill {
+    padding: 10px 20px;
+
+    border-radius: 999px;
+
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.status-approved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.status-extracted {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-extracting {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.status-validating {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.status-activating {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.status-activated {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-failed {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.status-default {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.readonly-input {
+    background: #f8fafc !important;
+
+    color: #64748b !important;
+
+    border: 2px solid #cbd5e1 !important;
+
+    cursor: not-allowed;
+}
+
+.readonly-input:focus {
+    background: #f8fafc !important;
+
+    border-color: #cbd5e1 !important;
+
+    box-shadow: none !important;
+}

@@ -1,0 +1,142 @@
+{
+  "testSuiteName": "TC.MemberEligibilitySearch",
+  "version": "1.0.0",
+  "description": "",
+  "entryAssembly": "TC.MemberEligibilitySearch.dll",
+  "entryType": "TC.MemberEligibilitySearch.Tests",
+  "author": "TC.MemberEligibilitySearch",
+  "testCases": [
+    {
+      "testCaseId": "TC_ELIG_01",
+      "testCaseName": "SearchMemberEligibility",
+      "testCaseDescription": "Search member eligibility by Medicaid Billing Number, date of birth and dates of service",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "SearchMemberEligibility",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 900,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_02",
+      "testCaseName": "Baseline_RecordedMember_ReturnsRecords",
+      "testCaseDescription": "Recorded working member 910002341162 returns recipient and plan records",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "Baseline_RecordedMember_ReturnsRecords",
+      "displayOrder": 2,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_03",
+      "testCaseName": "Member1_ReturnsRecords",
+      "testCaseDescription": "Member 910000710376 returns recipient and plan records",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "Member1_ReturnsRecords",
+      "displayOrder": 3,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_04",
+      "testCaseName": "Member2_ReturnsRecords",
+      "testCaseDescription": "Member 910000710376 returns recipient and plan records",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "Member2_ReturnsRecords",
+      "displayOrder": 4,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_05",
+      "testCaseName": "Member3_ReturnsRecords",
+      "testCaseDescription": "Member 109596526399 returns recipient and plan records",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "Member3_ReturnsRecords",
+      "displayOrder": 5,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_06",
+      "testCaseName": "Member4_ReturnsRecords",
+      "testCaseDescription": "Member 109596526399 returns recipient and plan records",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "Member4_ReturnsRecords",
+      "displayOrder": 6,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_07",
+      "testCaseName": "UnknownMedicaidId_ShowsError",
+      "testCaseDescription": "Unknown Medicaid ID shows an error and no recipient information",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "UnknownMedicaidId_ShowsError",
+      "displayOrder": 7,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_08",
+      "testCaseName": "WrongDateOfBirth_ShowsError",
+      "testCaseDescription": "Valid Medicaid ID with a wrong date of birth shows an error",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "WrongDateOfBirth_ShowsError",
+      "displayOrder": 8,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_09",
+      "testCaseName": "MissingMedicaidId_ShowsValidation",
+      "testCaseDescription": "Missing Medicaid ID and SSN shows a validation message",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "MissingMedicaidId_ShowsValidation",
+      "displayOrder": 9,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_10",
+      "testCaseName": "MissingDateOfBirth_ShowsValidation",
+      "testCaseDescription": "Missing date of birth shows a validation message",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "MissingDateOfBirth_ShowsValidation",
+      "displayOrder": 10,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_11",
+      "testCaseName": "FromDosAfterToDos_ShowsValidation",
+      "testCaseDescription": "From date of service after To date of service shows a validation message",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "FromDosAfterToDos_ShowsValidation",
+      "displayOrder": 11,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_12",
+      "testCaseName": "InvalidMedicaidIdFormat_ShowsValidation",
+      "testCaseDescription": "Invalid Medicaid ID format shows a validation message",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "InvalidMedicaidIdFormat_ShowsValidation",
+      "displayOrder": 12,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    }
+  ]
+}

@@ -1,0 +1,542 @@
+<app-breadcrumb [items]="['Test Case Assignment']" (helpClick)="openEnvironmentHelp()">
+</app-breadcrumb>
+
+<div class="test-case-assignment-page">
+
+  <!-- HEADER -->
+  <div class="header-section d-flex justify-content-between align-items-center">
+    <div>
+      <h1>Test Case Assignment</h1>
+      <small>
+        Assign test suites and/or individual test cases to testers for a specific release.
+      </small>
+    </div>
+
+    <button
+      type="button" *ngIf="permission?.canView"
+      class="btn btn-outline-primary history-btn"
+      [disabled]="!selectedRelease"
+      (click)="viewAssignmentHistory()">
+
+      <i class="bi bi-clock-history me-2"></i>
+      View Assignment History
+    </button>
+  </div>
+
+  <div class="brand-header-underline"></div>
+
+  <!-- FILTERS -->
+  <div class="filter-card">
+
+    <div class="filter-row">
+
+      <div class="filter-item">
+        <label class="filter-label">Environment *</label>
+
+        <app-dropdown [options]="environments" valueAccessor="environmentId" textAccessor="environmentName"
+          placeholder="Select Environment" [(selected)]="selectedEnvironment"
+          (selectionChange)="onEnvironmentChange($event)">
+        </app-dropdown>
+
+      </div>
+
+      <div class="filter-item">
+        <label class="filter-label">Release *</label>
+        <app-dropdown [options]="releases" valueAccessor="releaseId" textAccessor="releaseName"
+          placeholder="Select Release" [(selected)]="selectedRelease" (selectionChange)="onReleaseChange($event)">
+        </app-dropdown>
+      </div>
+
+      <div class="stats-container">
+
+        <div class="stats-box">
+          <div class="stats-number purple">
+            {{ totalCases }}
+          </div>
+          <div class="stats-label">
+            Total Test Cases
+          </div>
+        </div>
+
+        <div class="stats-box">
+          <div class="stats-number green">
+            {{ assignedCount }}
+          </div>
+          <div class="stats-label">
+            Assigned
+          </div>
+        </div>
+
+        <div class="stats-box">
+          <div class="stats-number orange">
+            {{ unassignedCount }}
+          </div>
+          <div class="stats-label">
+            Unassigned
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="assignment-layout">
+
+    <!-- Test Suites -->
+
+    <div class="selection-card">
+
+      <div class="list-header">
+
+        <div>
+
+          <div class="card-title mb-1">
+
+            <i class="bi bi-box-seam-fill me-2"></i>
+
+            Test Suites
+
+          </div>
+
+          <div class="list-description">
+
+            Select entire Test Suites to assign all included Test Cases.
+
+          </div>
+
+        </div>
+
+        <button *ngIf="permission?.canCreate" type="button" class="btn btn-purple btn-sm" (click)="selectAllTestSuites()">
+          <i class="bi bi-check2-square me-1"></i>
+          {{ areAllTestSuitesSelected ? 'Unselect All' : 'Select All' }}
+        </button>
+
+      </div>
+
+      <div class="filters-row2">
+        <input class="form-control" placeholder="Search test suites..." [(ngModel)]="searchSuiteText" />
+      </div>
+      <div class="selection-card-content">
+        <div class="selection-list">
+
+          <div class="selection-row modern-selection-row" *ngFor="let suite of visibleTestSuites">
+
+            <input type="checkbox" [disabled]="!selectedRelease || !permission?.canCreate" [checked]="
+                isTestSuiteSelected(
+                  suite.testSuiteId
+                )
+              " (change)="toggleTestSuite(suite)" />
+
+            <div class="selection-content">
+
+              <div class="selection-name">
+                {{ suite.testSuiteName }}
+              </div>
+
+              <div class="selection-subtitle">
+
+                v{{ suite.version }}
+
+                <span class="test-count">
+                  | {{ suite.testCaseCount }} test cases
+                </span>
+
+              </div>
+
+            </div>
+
+            <span class="status-pill" [ngClass]="
+      getStatusClass(
+        suite.status
+      )
+    ">
+
+              {{ suite.status }}
+
+            </span>
+
+          </div>
+
+        </div>
+        <br />
+        <div class="selection-footer">
+
+          <span>
+            {{ selectedTestSuiteCount }}
+            test suite{{ selectedTestSuiteCount !== 1 ? 's' : '' }}
+            selected
+          </span>
+
+          <span>
+            {{ totalSelectedTestCases }}
+            test cases available for assignment
+          </span>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Test Cases -->
+
+    <div class="selection-card">
+
+      <div class="list-header">
+
+        <div>
+
+          <div class="card-title mb-1">
+
+            <i class="bi bi-file-earmark-text-fill me-2"></i>
+
+            Test Cases
+
+          </div>
+
+          <div class="list-description">
+
+            Select individual Test Cases to assign to the selected user.
+
+          </div>
+
+        </div>
+
+        <button *ngIf="permission?.canCreate" type="button" class="btn btn-purple btn-sm" [disabled]="
+            selectableVisibleTestCases.length === 0
+          " (click)="selectAllTestCases()">
+
+          <i class="bi bi-check2-square me-1"></i>
+
+          {{
+          areAllTestCasesSelected
+          ? 'Unselect All'
+          : 'Select All'
+          }}
+
+        </button>
+
+      </div>
+
+      <div class="filters-row">
+
+        <input class="form-control" placeholder="Search test cases..." [(ngModel)]="searchTestCaseText" />
+
+        <app-dropdown [options]="statusOptions" textAccessor="statusName" bindValue="statusName"
+          placeholder="All Statuses" [(selected)]="selectedStatusFilter">
+        </app-dropdown>
+
+      </div>
+      <div class="selection-card-content">
+        <div class="selection-list">
+
+          <div class="selection-row modern-selection-row" *ngFor="let tc of visibleTestCases">
+
+            <input type="checkbox" [disabled]="!permission?.canCreate || !isTestCaseSelectable(tc)" [checked]="
+              isTestCaseSelected(
+                tc.testCaseId
+              )
+            " (change)="toggleTestCase(tc)" />
+
+            <div class="selection-content">
+
+              <div class="selection-name">
+                {{ tc.testCaseName }}
+              </div>
+
+              <div class="selection-subtitle">
+                {{ tc.testCaseDescription }}
+              </div>
+
+            </div>
+
+            <span class="badge bg-primary">
+              {{ tc.testCaseTypeName || 'Not Specified' }}
+            </span>
+
+          </div>
+
+        </div>
+        <br />
+        <div class="selection-footer">
+
+          <span>
+            {{ selectedTestCaseCount }}
+            test case{{ selectedTestCaseCount !== 1 ? 's' : '' }}
+            selected
+          </span>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="right-column">
+
+      <!-- ASSIGN USERS -->
+      <div id="assign-user-panel" class="panel-card">
+
+        <div class="panel-header">
+          <i class="bi bi-people-fill"></i>
+          <span>Assign to User(s)</span>
+        </div>
+
+        <div class="panel-body">
+
+          <label class="mt-2 mb-2">
+            Select User *
+          </label>
+
+          <app-dropdown [options]="users" valueAccessor="userId" textAccessor="userName" placeholder="Select user"
+            [(selected)]="selectedUser" (selectionChange)="onUserChange($event)">
+          </app-dropdown>
+
+          <div class="assignment-options mt-4">
+
+            <div class="option-header">
+              Assignment Scope
+            </div>
+
+            <div class="form-check mb-2">
+
+              <input class="form-check-input" type="radio" name="assignmentScope" value="selected"
+                [(ngModel)]="assignmentScope" />
+
+              <label class="form-check-label">
+                Assign selected Test Cases
+              </label>
+
+            </div>
+
+            <div class="form-check mb-3">
+
+              <input class="form-check-input" type="radio" name="assignmentScope" value="allInSuites"
+                [(ngModel)]="assignmentScope" />
+
+              <label class="form-check-label">
+                Assign all Test Cases in selected Test Suites
+              </label>
+
+            </div>
+
+            <div class="option-header">
+              Assignment Behavior
+            </div>
+
+            <div class="form-check mb-2">
+
+              <input class="form-check-input" type="radio" name="assignmentBehavior" value="replace"
+                [(ngModel)]="assignmentBehavior" />
+
+              <label class="form-check-label">
+                Replace existing assignments
+              </label>
+
+            </div>
+
+            <div class="form-check">
+
+              <input class="form-check-input" type="radio" name="assignmentBehavior" value="add"
+                [(ngModel)]="assignmentBehavior" />
+
+              <label class="form-check-label">
+                Add to existing assignments
+              </label>
+
+            </div>
+
+          </div>
+
+          <button *ngIf="permission?.canCreate" type="button" class="assign-button" [disabled]="
+            !selectedRelease ||
+            !selectedUser ||
+            (
+              assignmentScope === 'selected' &&
+              selectedMethods.length === 0
+            ) ||
+            (
+              assignmentScope === 'allInSuites' &&
+              availableTestCases.length === 0
+            )
+          " (click)="onSaveAssignments()">
+
+            <i class="bi bi-person-plus me-2"></i>
+            Assign
+
+          </button>
+        </div>
+
+      </div>
+
+      <!-- SUMMARY -->
+      <div class="release-summary-card">
+
+        <div class="summary-header">
+          <i class="bi bi-bar-chart-fill me-2"></i>
+          Assignment Summary
+        </div>
+
+        <!-- DONUT -->
+
+        <div class="summary-circle-section">
+
+          <div class="summary-circle" [style.background]="
+        'conic-gradient(#22a148 0 ' +
+        assignmentPercent +
+        '%, #f97316 ' +
+        assignmentPercent +
+        '% 100%)'
+      ">
+
+            <div class="summary-center">
+
+              <div class="summary-total">
+                {{ totalCases }}
+              </div>
+
+              <div class="summary-caption">
+                Test Cases
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- TEST SUITE SUMMARY -->
+
+        <div class="summary-line">
+
+          <span>
+            Test Suites Selected
+          </span>
+
+          <strong>
+            {{ selectedTestSuites.length }}
+          </strong>
+
+        </div>
+
+        <!-- TEST CASE SUMMARY -->
+
+        <div class="summary-line">
+
+          <span>
+            Individual Test Cases Selected
+          </span>
+
+          <strong>
+            {{ selectedMethods.length }}
+          </strong>
+
+        </div>
+
+        <!-- TOTALS -->
+
+        <div class="summary-header2">
+
+          <div>
+            Total Test Cases
+          </div>
+
+          <div class="summary-header-count">
+            {{ totalCases }}
+          </div>
+
+        </div>
+
+        <!-- ASSIGNED -->
+
+        <div class="summary-line">
+
+          <span>
+            Assigned
+          </span>
+
+          <strong class="text-success">
+            {{ assignedCount }}
+          </strong>
+
+        </div>
+
+        <!-- UNASSIGNED -->
+
+        <div class="summary-line">
+
+          <span>
+            Unassigned
+          </span>
+
+          <strong class="text-warning">
+            {{ unassignedCount }}
+          </strong>
+
+        </div>
+
+      </div>
+
+
+
+    </div>
+
+    <!-- CURRENT ASSIGNMENTS -->
+    <div class="panel-card current-assignments-card">
+
+      <div class="panel-header">
+        <i class="bi bi-people-fill"></i>
+        <span>Current Assignments</span>
+      </div>
+
+      <app-data-grid [columns]="assignmentColumns" [data]="currentAssignments" [pagingEnabled]="true" [pageSize]="10"
+        [sortingMode]="'client'">
+      </app-data-grid>
+
+    </div>
+
+  </div>
+
+</div>
+<ng-template #assignmentActionsTemplate let-row>
+
+  <div class="d-flex gap-2">
+
+    <button
+      type="button" *ngIf="permission?.canView"
+      class="btn btn-sm btn-outline-secondary"
+      title="View History"
+      (click)="viewAssignmentRecordHistory(row)">
+
+      <i class="bi bi-clock-history me-1"></i>
+      History
+
+    </button>
+
+    <button
+      *ngIf="permission?.canEdit && canUnassign(row)"
+      type="button"
+      class="btn btn-sm btn-outline-danger"
+      title="Unassign"
+      (click)="unassign(row)">
+
+      <i class="bi bi-person-dash me-1"></i>
+      Unassign
+
+    </button>
+
+    <button
+      *ngIf="permission?.canEdit && canReassign(row)"
+      type="button"
+      class="btn btn-sm btn-outline-primary"
+      title="Reassign"
+      (click)="reassign(row)">
+
+      <i class="bi bi-person-check me-1"></i>
+      Reassign
+
+    </button>
+
+  </div>
+
+</ng-template>

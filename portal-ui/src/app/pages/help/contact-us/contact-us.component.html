@@ -1,0 +1,55 @@
+<app-breadcrumb
+  [items]="['Help Center', 'Contact Us']">
+</app-breadcrumb>
+
+<div class="contact-container">
+
+  <div
+    class="header-section d-flex justify-content-between align-items-start mb-3">
+
+    <div>
+      <h1 class="mb-1">
+        Contact Us
+      </h1>
+
+      <small class="text-muted">
+        Support teams and contact information
+      </small>
+    </div>
+
+  </div>
+
+  <div class="brand-header-underline mb-3"></div>
+
+  <div class="row g-4">
+
+    <div
+      class="col-12 col-md-6"
+      *ngFor="let contact of contacts">
+
+      <div class="card contact-card h-100">
+
+        <div class="card-body">
+
+          <h5>
+            {{ contact.title }}
+          </h5>
+
+          <p>
+            {{ contact.description }}
+          </p>
+
+          <a
+            [href]="'mailto:' + contact.email">
+            {{ contact.email }}
+          </a>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

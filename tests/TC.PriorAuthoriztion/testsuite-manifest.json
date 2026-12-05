@@ -1,0 +1,54 @@
+{
+  "testSuiteName": "TC.PriorAuthoriztion",
+  "version": "1.0.0",
+  "description": "",
+  "entryAssembly": "TC.PriorAuthoriztion.dll",
+  "entryType": "TC.PriorAuthoriztion.Tests",
+  "author": "TC.PriorAuthoriztion",
+  "testCases": [
+    {
+      "testCaseId": "TCDentalPASubmit",
+      "testCaseName": "DentalPA_Submit",
+      "testCaseDescription": "Submit Dental Prior Authorization",
+      "flowName": "",
+      "entryClass": "TC.PriorAuthoriztion.Tests.PriorAuthorizationTest",
+      "entryMethod": "DentalPA_Submit",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TCDentalPASave",
+      "testCaseName": "DentalPA_Save",
+      "testCaseDescription": "Save Dental Prior Authorization",
+      "flowName": "",
+      "entryClass": "TC.PriorAuthoriztion.Tests.PriorAuthorizationTest",
+      "entryMethod": "DentalPA_Save",
+      "displayOrder": 2,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_PA_PROF_01",
+      "testCaseName": "ProfessionalPA_Save",
+      "testCaseDescription": "Submit a Professional PA with two diagnoses, two service lines and an attachment",
+      "flowName": "SubmitPAProfessional",
+      "entryClass": "TC.PriorAuthoriztion.Tests.SubmitPAProfessionalTest",
+      "entryMethod": "ProfessionalPA_Save",
+      "displayOrder": 3,
+      "estimatedDurationSeconds": 900,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_PA_PROF_02",
+      "testCaseName": "ProfessionalPA_SaveMultipleDiagnosesWithoutOrderingProvider",
+      "testCaseDescription": "Save a Professional Prior Authorization with multiple diagnoses and no ordering provider",
+      "flowName": "SubmitPAProfessional",
+      "entryClass": "TC.PriorAuthoriztion.Tests.SubmitPAProfessionalTest",
+      "entryMethod": "ProfessionalPA_SaveMultipleDiagnosesWithoutOrderingProvider",
+      "displayOrder": 4,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    }
+  ]
+}

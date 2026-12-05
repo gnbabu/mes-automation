@@ -1,0 +1,222 @@
+<div class="test-data-management-container">
+  <div class="header-section d-flex justify-content-between align-items-start">
+    <div>
+      <h1>Test Data Management</h1>
+    </div>
+  </div>
+  <div class="brand-header-underline"></div>
+  <div class="filter-card">
+    <form #testDataForm="ngForm" (ngSubmit)="onSubmit(testDataForm)">
+      <!-- Dropdown Section -->
+      <div class="border p-3 rounded mb-3">
+        <div class="row g-3">
+          <div class="col-md-6 col-xl-3">
+            <label for="environment" class="form-label fw-bold">Environment</label>
+            <app-dropdown id="environment" name="environment" [options]="environments" textAccessor="environmentName"
+              placeholder="Select Environment" [(selected)]="selectedEnvironment"
+              (selectionChange)="onEnvironmentChange()" required
+              [isInvalid]="testDataForm.submitted && !selectedEnvironment"></app-dropdown>
+            <div class="invalid-feedback">Environment is required.</div>
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label for="modelTestCase" class="form-label fw-bold">
+              Test Case <span class="fw-normal text-muted small">(data from code)</span>
+            </label>
+            <app-dropdown id="modelTestCase" name="modelTestCase" [options]="modelTestCases"
+              [textAccessor]="modelTestCaseLabel"
+              [placeholder]="modelTestCasesLoading ? 'Loading test cases...' : 'None – use Flow below'"
+              [(selected)]="selectedModelTestCase" (selectionChange)="onModelTestCaseChange()"
+              [disabled]="!selectedEnvironment || modelTestCasesLoading || !modelTestCases.length"></app-dropdown>
+            <div class="text-muted small mt-1 text-break" *ngIf="selectedModelTestCase">
+
+            </div>
+            <div class="text-muted small mt-1" *ngIf="modelTestCasesLoading">
+              <i class="bi bi-hourglass-split me-1"></i>Loading your test cases - the first load after a release change
+              can take a little while.
+            </div>
+            <div class="small mt-1 text-danger" *ngIf="modelTestCasesError">
+              Couldn't load your test cases.
+              <a href="javascript:void(0)" (click)="loadModelTestCases()">Retry</a>
+            </div>
+            <div class="text-muted small mt-1"
+              *ngIf="selectedEnvironment && !modelTestCasesLoading && !modelTestCasesError && !modelTestCases.length">
+              None of your assigned test cases here use a code data model.
+            </div>
+          </div>
+
+          <div class="col-md-6 col-xl-3" *ngIf="selectedModelTestCase">
+            <label for="modelFlow" class="form-label fw-bold">Flow Name</label>
+            <input id="modelFlow" class="form-control" [value]="selectedModelTestCase.flowName" readonly />
+            <div class="text-muted small mt-1">From the test case's data model in code.</div>
+          </div>
+
+          <div class="col-md-6 col-xl-3" *ngIf="!selectedModelTestCase">
+            <label for="flowName" class="form-label fw-bold">Flow Name</label>
+            <app-dropdown id="flowName" name="flowName" [options]="flows" textAccessor="flowName"
+              placeholder="Select Flow" [(selected)]="selectedFlow" (selectionChange)="onFlowChange()" required
+              [disabled]="!selectedEnvironment" [isInvalid]="testDataForm.submitted && !selectedFlow"></app-dropdown>
+            <div class="invalid-feedback">Flow Name is required.</div>
+            <div class="text-muted small mt-1" *ngIf="!selectedEnvironment">
+              Select an Environment first.
+            </div>
+          </div>
+
+          <div class="col-md-6 col-xl-3" *ngIf="!selectedModelTestCase">
+            <label for="section" class="form-label fw-bold">Section</label>
+            <app-dropdown id="section" name="section" [options]="sections" textAccessor="sectionName"
+              placeholder="Select Section" [(selected)]="selectedSection" (selectionChange)="onSectionChange()" required
+              [disabled]="!sections.length" [isInvalid]="testDataForm.submitted && !selectedSection"></app-dropdown>
+            <div class="invalid-feedback">Section is required.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section Overview - shows every section's data status at a glance, instead of
+           having to click into each one to find out. Only meaningful once both Flow and
+           Environment are picked (data is scoped per user+environment). Clicking a chip
+           is a shortcut for picking that section from the dropdown above. -->
+      <div class="border p-3 rounded mb-3"
+        *ngIf="!selectedModelTestCase && selectedFlow && selectedEnvironment && sections.length">
+        <div class="tdm-table-header">
+          <h6 class="mb-0 fw-bold">Section Overview</h6>
+          <span class="field-count-badge" *ngIf="!sectionStatusLoading">
+            {{ configuredSectionCount }} / {{ sections.length }} configured
+          </span>
+          <span class="text-muted small" *ngIf="sectionStatusLoading">
+            <i class="bi bi-hourglass-split me-1"></i>Checking sections...
+          </span>
+        </div>
+        <div class="section-overview-grid">
+          <button type="button" class="section-chip" *ngFor="let section of sections" [ngClass]="{
+              configured: hasSectionData(section.sectionId),
+              active: selectedSection?.sectionId === section.sectionId
+            }" (click)="selectSectionFromOverview(section)">
+            <i class="bi" [ngClass]="hasSectionData(section.sectionId) ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+            {{ section.sectionName }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Test Data Field Editor -->
+      <div class="border p-3 rounded mb-3" *ngIf="selectedSection && selectedEnvironment">
+        <!-- New-vs-editing banner -->
+        <div class="tdm-banner" [ngClass]="{ editing: existingSectionData?.id }">
+          {{ existingSectionData?.id ? 'Editing existing test data for this section.' : 'Creating new test data for this
+          section.' }}
+          <small>This test data is specific to your account for the selected environment.</small>
+        </div>
+
+        <div class="tdm-table-header">
+          <h6 class="mb-0 fw-bold">Test Data Fields</h6>
+          <span class="field-count-badge">{{ fieldCount }} field{{ fieldCount === 1 ? '' : 's' }}</span>
+        </div>
+
+        <!-- Field search - only shown once a section has enough fields for it to be
+             worth the extra UI. Filters both Key and Value text. -->
+        <div class="field-search-wrapper" *ngIf="showFieldSearch">
+          <i class="bi bi-search field-search-icon"></i>
+          <input type="text" class="form-control field-search-input" [(ngModel)]="fieldSearchTerm"
+            name="fieldSearchTerm" placeholder="Search fields by key or value..." />
+          <button type="button" class="field-search-clear" *ngIf="fieldSearchTerm" (click)="fieldSearchTerm = ''"
+            aria-label="Clear search">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        <div class="text-muted small mb-2" *ngIf="showFieldSearch && fieldSearchTerm">
+          Showing {{ filteredRowIndexes.length }} of {{ rows.length }} fields matching "{{ fieldSearchTerm }}".
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" *ngIf="rows.length === 0">
+          <i class="bi bi-inbox"></i>
+          No test data yet for this section.<br />
+          Click <strong>+ Add Row</strong> to get started.
+        </div>
+        <div class="empty-state" *ngIf="rows.length > 0 && filteredRowIndexes.length === 0">
+          <i class="bi bi-search"></i>
+          No fields match "{{ fieldSearchTerm }}".
+        </div>
+
+        <!-- Rows -->
+        <div class="tdm-row" *ngFor="let i of filteredRowIndexes">
+          <ng-container *ngIf="rows[i] as row">
+            <div class="key-col">
+              <input type="text" class="form-control" name="key-{{ i }}" [(ngModel)]="row.key"
+                placeholder="e.g. UserName" [readonly]="isViewer()" [ngClass]="{
+                'is-invalid': submitAttempted && (!row.key.trim() || isDuplicateKey(i)),
+                'duplicate-key': isDuplicateKey(i)
+              }" />
+              <div class="row-error" *ngIf="isDuplicateKey(i)">
+                Duplicate key - each field name must be unique.
+              </div>
+              <div class="row-error" *ngIf="submitAttempted && !row.key.trim() && !isDuplicateKey(i)">
+                Key is required.
+              </div>
+            </div>
+            <div class="value-col">
+              <input [type]="isSensitiveKey(row.key) && !row.showValue ? 'password' : 'text'" class="form-control"
+                [ngClass]="{
+                'pe-5': isSensitiveKey(row.key),
+                'is-invalid': submitAttempted && !row.value.trim()
+              }" name="value-{{ i }}" [(ngModel)]="row.value" placeholder="e.g. autotechadmin" [readonly]="isViewer()"
+                (keydown)="onValueKeydown($event, i)" />
+              <button type="button" class="toggle-eye" *ngIf="isSensitiveKey(row.key)"
+                (click)="toggleRowValueVisibility(row)" tabindex="-1" aria-label="Toggle value visibility">
+                <i class="bi" [ngClass]="row.showValue ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+              <div class="row-error" *ngIf="submitAttempted && !row.value.trim()">
+                Value is required.
+              </div>
+            </div>
+            <div class="actions-col">
+              <button type="button" title="Remove row" (click)="removeRow(i)" *ngIf="!isViewer()">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="d-flex gap-2 align-items-start flex-wrap mt-2">
+          <button type="button" class="add-row-btn" (click)="addRow()" *ngIf="!isViewer()">
+            <i class="bi bi-plus-lg me-1"></i> Add Row
+          </button>
+
+          <!-- Copy from another environment - a preview, not a save; the copied rows
+               still need Save/Update clicked to actually persist. A plain dropdown +
+               button rather than a custom expanding menu - matches the
+               Environment/Flow/Section dropdowns already on this page and scales to
+               any number of environments without any custom overlay/positioning at
+               all. -->
+          <div class="d-flex gap-2 align-items-center copy-env-group" *ngIf="!isViewer() && otherEnvironments.length">
+            <app-dropdown class="copy-env-select" name="copyFromEnvironment" [options]="otherEnvironments"
+              textAccessor="environmentName" placeholder="Copy from environment..."
+              [(selected)]="copyFromEnvironmentSelection"></app-dropdown>
+            <button type="button" class="copy-env-btn" [disabled]="!copyFromEnvironmentSelection"
+              (click)="copyFromEnvironment(copyFromEnvironmentSelection!); copyFromEnvironmentSelection = undefined">
+              <i class="bi bi-clipboard-plus me-1"></i> Copy
+            </button>
+          </div>
+        </div>
+        <div class="text-muted small mt-2" *ngIf="rows.length > 0">
+          <i class="bi bi-info-circle me-1"></i>Tip: press <strong>Enter</strong> in the last row's value field to
+          quickly add another row.
+        </div>
+      </div>
+
+      <!-- Save Button -->
+      <div class="text-end" *ngIf="selectedSection && selectedEnvironment">
+        <div class="alert alert-warning py-2 mb-2 text-start" *ngIf="isViewer()">
+          You have Viewer (read-only) access. Saving test content is disabled.
+        </div>
+        <button class="btn-purple" type="submit" [disabled]="isViewer() || isSubmitting">
+          <i class="bi bi-save me-1"></i>
+          {{ existingSectionData?.id ? "Update" : "Save" }}
+        </button>
+      </div>
+    </form>
+
+    <app-model-test-data *ngIf="selectedModelTestCase && selectedEnvironment" [testCase]="selectedModelTestCase" [permission]="permission"
+      [environment]="selectedEnvironment" [environments]="environments" [readOnly]="isViewer()"></app-model-test-data>
+  </div>
+</div>

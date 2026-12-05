@@ -1,0 +1,132 @@
+.user-guide-container {
+  max-width: 100%;
+}
+
+/* Header */
+
+.header-section {
+  background-color: transparent;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* Accordion */
+
+.accordion-item {
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border: 1px solid #e5e7eb;
+
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.accordion-button {
+  font-weight: 600;
+  color: #5c3c9e;
+  background-color: #fff;
+}
+
+.accordion-button:not(.collapsed) {
+  background-color: #f4f0fb;
+  color: #5c3c9e;
+}
+
+.accordion-button:focus {
+  box-shadow: none;
+}
+
+.accordion-body {
+  color: #34495e;
+  line-height: 1.7;
+}
+
+.accordion-body p:last-child {
+  margin-bottom: 0;
+}
+
+.accordion-body ul,
+.accordion-body ol {
+  margin-bottom: 0;
+}
+
+.accordion-body li {
+  margin-bottom: 8px;
+}
+
+/* Angular Controlled Accordion */
+
+.accordion-collapse {
+  display: none;
+}
+
+.accordion-collapse.show {
+  display: block;
+}
+
+/* Hover */
+
+.accordion-item:hover {
+  border-color: #d8c4ff;
+}
+
+/* Tablet */
+
+@media (max-width: 768px) {
+
+  .header-section h1 {
+    font-size: 1.6rem;
+  }
+
+  .accordion-button {
+    font-size: 0.95rem;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 576px) {
+
+  .accordion-button {
+    padding: 14px 16px;
+    font-size: 0.9rem;
+  }
+
+  .accordion-body {
+    font-size: 0.9rem;
+  }
+}
+
+.guide-search-wrapper {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.guide-search-wrapper .form-label {
+  font-weight: 600;
+  color: #6a0dad;
+}
+
+.guide-search-wrapper .form-control {
+  border: 2px solid #6c3483;
+  border-radius: 8px;
+  height: 44px;
+}
+
+.guide-search-wrapper .form-control:focus {
+  border-color: #6a0dad;
+  box-shadow: 0 0 0 0.2rem rgba(150,70,255,.2);
+}

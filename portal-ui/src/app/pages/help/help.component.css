@@ -1,0 +1,112 @@
+.help-container {
+  max-width: 100%;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.help-search-wrapper {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.help-search-wrapper .form-label {
+  font-weight: 600;
+  color: #6a0dad;
+}
+
+.help-search-wrapper .form-control {
+  border: 2px solid #6c3483;
+  height: 44px;
+  border-radius: 8px;
+}
+
+.help-search-wrapper .form-control:focus {
+  border-color: #6a0dad;
+  box-shadow: 0 0 0 .2rem rgba(150,70,255,.2);
+}
+
+.help-card {
+  cursor: pointer;
+
+  border: none;
+  border-radius: 14px;
+
+  transition: .25s ease;
+
+  box-shadow:
+    0 10px 25px rgba(0,0,0,.08);
+}
+
+.help-card:hover {
+
+  transform: translateY(-3px);
+
+  box-shadow:
+    0 15px 35px rgba(0,0,0,.12);
+}
+
+.help-card-body {
+
+  padding: 30px;
+  text-align: center;
+}
+
+.help-icon {
+
+  font-size: 3rem;
+  margin-bottom: 16px;
+
+  color: #5c3c9e;
+}
+
+.help-card h5 {
+
+  font-weight: 700;
+  color: #5c3c9e;
+}
+
+.help-card p {
+
+  color: #6b7280;
+  margin-bottom: 0;
+}
+
+/* Tablet */
+
+@media (max-width: 991px) {
+
+  .help-card-body {
+
+    padding: 24px;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 576px) {
+
+  .header-section h1 {
+
+    font-size: 1.6rem;
+  }
+
+  .help-icon {
+
+    font-size: 2.5rem;
+  }
+
+  .help-card-body {
+
+    padding: 20px;
+  }
+}

@@ -1,0 +1,962 @@
+/* ==========================================================
+   PAGE
+========================================================== */
+
+:host {
+  display: block;
+}
+
+.recurring-schedule-form-container {
+  padding-bottom: 24px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.page-title {
+  margin: 0 0 4px;
+  color: #17233d;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.page-subtitle {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+
+/* ==========================================================
+   GENERAL CARDS
+========================================================== */
+
+.section-card,
+.summary-card,
+.workflow-card {
+  overflow: visible;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+}
+
+.section-card .card-body,
+.summary-card .card-body,
+.workflow-card .card-body {
+  padding: 18px 20px;
+}
+
+
+/* ==========================================================
+   SECTION HEADERS
+========================================================== */
+
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.section-number {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+
+  width: 32px;
+  height: 32px;
+
+  border-radius: 50%;
+
+  background: #f3e8ff;
+  color: #6c3483;
+
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.section-title {
+  margin: 0 0 2px;
+
+  color: #5f2578;
+
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.section-description {
+  margin: 0;
+
+  color: #64748b;
+
+  font-size: 0.79rem;
+}
+
+
+/* ==========================================================
+   LABELS
+========================================================== */
+
+.form-label {
+  display: block;
+
+  margin-bottom: 6px;
+
+  color: #5f2578;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.required-indicator {
+  color: #7e3a96;
+}
+
+.optional-label {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+
+/* ==========================================================
+   INPUTS
+========================================================== */
+
+.form-control,
+.form-select {
+  min-height: 40px;
+
+  padding: 8px 11px;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+
+  background: #ffffff;
+  color: #1e293b;
+
+  font-size: 0.86rem;
+
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.form-control:hover,
+.form-select:hover {
+  border-color: #94a3b8;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #7e3a96;
+  box-shadow: 0 0 0 3px rgba(126, 58, 150, 0.1);
+}
+
+input[readonly] {
+  background: #f8fafc;
+  color: #475569;
+  cursor: not-allowed;
+}
+
+
+/* ==========================================================
+   CUSTOM DROPDOWNS
+========================================================== */
+
+:host ::ng-deep app-dropdown,
+:host ::ng-deep app-multiselect-dropdown {
+  display: block;
+  width: 100%;
+}
+
+:host ::ng-deep app-dropdown select {
+  width: 100%;
+  min-height: 40px;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+
+  background-color: #ffffff;
+
+  font-size: 0.86rem;
+}
+
+:host ::ng-deep app-dropdown select:hover {
+  border-color: #94a3b8;
+}
+
+:host ::ng-deep app-dropdown select:focus {
+  border-color: #7e3a96;
+
+  box-shadow:
+    0 0 0 3px rgba(126, 58, 150, 0.1);
+}
+
+
+/* ==========================================================
+   FREQUENCY
+========================================================== */
+
+.frequency-row {
+  margin-bottom: 18px;
+}
+
+.frequency-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  width: 100%;
+  min-height: 64px;
+
+  padding: 12px;
+
+  border: 1px solid #d7dce3;
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: #1e293b;
+
+  font-size: 0.86rem;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.frequency-card i {
+  font-size: 0.95rem;
+}
+
+.frequency-card:hover:not(:disabled) {
+  border-color: #9c4dbc;
+  background: #fcf9ff;
+}
+
+.frequency-card.selected {
+  border-color: #8f3aff;
+
+  background: #f7f1ff;
+  color: #6c3483;
+
+  box-shadow:
+    inset 0 0 0 1px #8f3aff;
+}
+
+.frequency-card-coming {
+  position: relative;
+
+  color: #718096;
+
+  cursor: not-allowed;
+
+  opacity: 0.72;
+}
+
+.frequency-card-coming::after {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+
+  content: "Soon";
+
+  padding: 2px 5px;
+
+  border-radius: 10px;
+
+  background: #edf2f7;
+  color: #718096;
+
+  font-size: 0.56rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+
+/* ==========================================================
+   WEEKLY
+========================================================== */
+
+.schedule-config-block {
+  margin-bottom: 18px;
+
+  padding: 14px;
+
+  border: 1px solid #ede9f3;
+  border-radius: 8px;
+
+  background: #fcfbfe;
+}
+
+.weekday-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.weekday-button {
+  min-width: 48px;
+
+  padding: 7px 11px;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+
+  background: #ffffff;
+  color: #475569;
+
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.weekday-button:hover {
+  border-color: #7e3a96;
+  color: #6c3483;
+}
+
+.weekday-button.selected {
+  border-color: #6c3483;
+
+  background: #6c3483;
+  color: #ffffff;
+}
+
+
+/* ==========================================================
+   MONTHLY
+========================================================== */
+
+.monthly-field {
+  max-width: 240px;
+}
+
+
+/* ==========================================================
+   SCHEDULE DATE/TIME
+========================================================== */
+
+.schedule-date-row {
+  margin-top: 0;
+}
+
+.field-help {
+  display: block;
+
+  margin-top: 5px;
+
+  color: #64748b;
+
+  font-size: 0.72rem;
+}
+
+
+/* ==========================================================
+   ADVANCED SCHEDULE
+========================================================== */
+
+.advanced-schedule-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin-top: 18px;
+  padding-top: 14px;
+
+  border-top: 1px solid #e5e7eb;
+
+  color: #334155;
+}
+
+.advanced-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 24px;
+  height: 24px;
+
+  color: #475569;
+
+  font-size: 0.7rem;
+}
+
+.advanced-title {
+  color: #334155;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.advanced-description {
+  margin-top: 1px;
+
+  color: #94a3b8;
+
+  font-size: 0.7rem;
+}
+
+.coming-soon-badge {
+  margin-left: auto;
+
+  padding: 3px 8px;
+
+  border-radius: 12px;
+
+  background: #f1f5f9;
+  color: #64748b;
+
+  font-size: 0.62rem;
+  font-weight: 600;
+}
+
+
+/* ==========================================================
+   EXECUTION / NOTIFICATIONS
+========================================================== */
+
+.execution-notification-grid {
+  display: grid;
+
+  grid-template-columns:
+    minmax(180px, 0.75fr)
+    minmax(0, 2fr);
+
+  gap: 22px;
+}
+
+.execution-settings {
+  padding-right: 20px;
+
+  border-right: 1px solid #e5e7eb;
+}
+
+.notification-heading {
+  margin-bottom: 10px;
+
+  color: #5f2578;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.notification-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.notification-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  cursor: pointer;
+}
+
+.notification-option .form-check-input {
+  flex-shrink: 0;
+
+  margin-top: 2px;
+}
+
+.notification-option span {
+  display: flex;
+  flex-direction: column;
+}
+
+.notification-option strong {
+  color: #1e293b;
+
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.notification-option small {
+  margin-top: 2px;
+
+  color: #64748b;
+
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.form-check-input:checked {
+  border-color: #6c3483;
+  background-color: #6c3483;
+}
+
+
+/* ==========================================================
+   NOTES
+========================================================== */
+
+.notes-section {
+  margin-top: 18px;
+}
+
+.notes-control {
+  min-height: 70px;
+  resize: vertical;
+}
+
+.character-count {
+  margin-top: 4px;
+
+  color: #94a3b8;
+
+  font-size: 0.68rem;
+
+  text-align: right;
+}
+
+
+/* ==========================================================
+   SUMMARY
+========================================================== */
+
+.summary-card {
+  background:
+    linear-gradient(
+      180deg,
+      #fdfaff 0%,
+      #ffffff 40%
+    );
+}
+
+.summary-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin-bottom: 14px;
+
+  color: #64227e;
+}
+
+.summary-header i {
+  font-size: 1rem;
+}
+
+.summary-header h2 {
+  margin: 0;
+
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.schedule-frequency-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  margin-bottom: 12px;
+  padding: 6px 11px;
+
+  border-radius: 18px;
+
+  background: #f3e8ff;
+  color: #641c85;
+
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.summary-description {
+  margin: 0 0 14px;
+
+  color: #475569;
+
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.summary-divider {
+  height: 1px;
+
+  margin-bottom: 4px;
+
+  background: #e5e7eb;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  min-height: 34px;
+
+  padding: 8px 2px;
+
+  border-bottom: 1px solid #edf0f3;
+}
+
+.summary-row span {
+  flex-shrink: 0;
+
+  color: #64748b;
+
+  font-size: 0.74rem;
+}
+
+.summary-row strong {
+  overflow: hidden;
+
+  color: #1e293b;
+
+  font-size: 0.74rem;
+  font-weight: 600;
+
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+
+/* ==========================================================
+   WARNING
+========================================================== */
+
+.schedule-warning-card {
+  border: 1px solid #f1d18b;
+  border-radius: 12px;
+
+  background: #fff9eb;
+
+  box-shadow: none;
+}
+
+.schedule-warning-card .card-body {
+  padding: 16px 18px;
+}
+
+.warning-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-bottom: 7px;
+
+  color: #996515;
+
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.schedule-warning-card p {
+  margin: 0;
+  padding-left: 24px;
+
+  color: #6b5b3d;
+
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+
+/* ==========================================================
+   WORKFLOW
+========================================================== */
+
+.workflow-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+
+  margin-bottom: 16px;
+
+  color: #513289;
+}
+
+.workflow-heading > i {
+  margin-top: 2px;
+}
+
+.workflow-heading h2 {
+  margin: 0 0 2px;
+
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.workflow-heading p {
+  margin: 0;
+
+  color: #64748b;
+
+  font-size: 0.69rem;
+}
+
+.workflow-steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.workflow-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+
+  min-width: 0;
+
+  text-align: center;
+}
+
+.workflow-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 38px;
+  height: 38px;
+
+  margin-bottom: 7px;
+
+  border-radius: 7px;
+
+  background: #f3e8ff;
+  color: #6d24a3;
+}
+
+.workflow-step strong {
+  margin-bottom: 3px;
+
+  color: #64227e;
+
+  font-size: 0.67rem;
+}
+
+.workflow-step small {
+  color: #718096;
+
+  font-size: 0.58rem;
+  line-height: 1.25;
+}
+
+.workflow-arrow {
+  padding-top: 11px;
+
+  color: #64748b;
+
+  font-size: 0.68rem;
+}
+
+
+/* ==========================================================
+   ACTION BAR
+========================================================== */
+
+.schedule-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-top: 14px;
+  padding: 14px 4px 0;
+
+  border-top: 1px solid #e5e7eb;
+}
+
+.action-bar-message {
+  color: #64748b;
+
+  font-size: 0.72rem;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.schedule-cancel-button {
+  min-width: 92px;
+
+  padding: 9px 18px;
+
+  border: 1px solid #7c8797;
+  border-radius: 7px;
+
+  background: #ffffff;
+  color: #475569;
+
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.schedule-cancel-button:hover {
+  border-color: #475569;
+
+  background: #f8fafc;
+}
+
+.schedule-primary-button {
+  min-width: 132px;
+
+  padding: 10px 20px;
+
+  border: none;
+  border-radius: 7px;
+
+  background: #71358a;
+  color: #ffffff;
+
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.schedule-primary-button:hover:not(:disabled) {
+  background: #5d2774;
+
+  box-shadow:
+    0 3px 8px rgba(108, 52, 131, 0.2);
+}
+
+.schedule-primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+
+/* ==========================================================
+   RESPONSIVE - LARGE TABLET
+========================================================== */
+
+@media (max-width: 1199px) {
+
+  .execution-notification-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .execution-settings {
+    padding-right: 0;
+    padding-bottom: 15px;
+
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+}
+
+
+/* ==========================================================
+   RESPONSIVE - TABLET
+========================================================== */
+
+@media (max-width: 991px) {
+
+  .summary-card {
+    margin-top: 6px;
+  }
+
+  .notification-options {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-card {
+    margin-bottom: 14px;
+  }
+
+}
+
+
+/* ==========================================================
+   RESPONSIVE - MOBILE
+========================================================== */
+
+@media (max-width: 767px) {
+
+  .page-title {
+    font-size: 1.6rem;
+  }
+
+  .section-card .card-body,
+  .summary-card .card-body,
+  .workflow-card .card-body {
+    padding: 16px;
+  }
+
+  .frequency-card {
+    min-height: 56px;
+  }
+
+  .schedule-action-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .action-buttons {
+    justify-content: flex-end;
+  }
+
+  .workflow-steps {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .workflow-step {
+    flex-direction: row;
+    gap: 10px;
+
+    text-align: left;
+  }
+
+  .workflow-icon {
+    flex-shrink: 0;
+
+    margin-bottom: 0;
+  }
+
+  .workflow-step small {
+    margin-left: auto;
+  }
+
+  .workflow-arrow {
+    display: none;
+  }
+
+}
+
+
+/* ==========================================================
+   VERY SMALL SCREENS
+========================================================== */
+
+@media (max-width: 480px) {
+
+  .action-buttons {
+    flex-direction: column;
+  }
+
+  .schedule-cancel-button,
+  .schedule-primary-button {
+    width: 100%;
+  }
+
+}

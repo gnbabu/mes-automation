@@ -1,0 +1,199 @@
+<div class="test-data-management-container">
+
+  <div class="header-section d-flex justify-content-between align-items-start">
+    <div>
+      <h1>Test Data Management</h1>
+
+      <p class="page-description mb-0">
+        Manage environment-specific test data using the
+        model defined by each assigned test case.
+      </p>
+    </div>
+  </div>
+
+  <div class="brand-header-underline"></div>
+
+  <div class="filter-card">
+
+    <div class="selection-panel">
+      <div class="row g-3">
+
+        <!-- Environment -->
+        <div class="col-md-4">
+          <label for="environment" class="form-label fw-bold">
+            Environment
+          </label>
+
+          <app-dropdown id="environment" name="environment" [options]="environments" textAccessor="environmentName"
+            [placeholder]="
+        environmentsLoading
+          ? 'Loading environments...'
+          : 'Select Environment'
+      " [(selected)]="selectedEnvironment" (selectionChange)="onEnvironmentChange()" [disabled]="environmentsLoading">
+          </app-dropdown>
+
+          <div class="selection-help" *ngIf="!selectedEnvironment">
+            Select an environment first.
+          </div>
+        </div>
+
+
+        <!-- Release -->
+        <div class="col-md-4">
+          <label for="release" class="form-label fw-bold">
+            Release
+          </label>
+
+          <app-dropdown id="release" name="release" [options]="releases" textAccessor="releaseName"
+            placeholder="Select Release" [(selected)]="selectedRelease" (selectionChange)="onReleaseChange()"
+            [disabled]="
+        !selectedEnvironment ||
+        testCasesLoading ||
+        testCasesError ||
+        !releases.length
+      ">
+          </app-dropdown>
+
+          <div class="selection-help" *ngIf="!selectedEnvironment">
+            Select an environment first.
+          </div>
+
+          <div class="selection-help" *ngIf="
+        selectedEnvironment &&
+        testCasesLoading
+      ">
+            <i class="bi bi-hourglass-split me-1"></i>
+            Loading releases...
+          </div>
+
+          <div class="selection-help" *ngIf="
+        selectedEnvironment &&
+        !testCasesLoading &&
+        !testCasesError &&
+        releases.length === 0
+      ">
+            No releases are available for this environment.
+          </div>
+        </div>
+
+
+        <!-- Test Case -->
+        <div class="col-md-4">
+          <label for="testCase" class="form-label fw-bold">
+            Test Case
+          </label>
+
+          <app-dropdown id="testCase" name="testCase" [options]="testCases" [textAccessor]="testCaseLabel"
+            placeholder="Select Test Case" [(selected)]="selectedTestCase" (selectionChange)="onTestCaseChange()"
+            [disabled]="
+        !selectedEnvironment ||
+        !selectedRelease ||
+        testCasesLoading ||
+        testCasesError ||
+        !testCases.length
+      ">
+          </app-dropdown>
+
+          <div class="selection-help" *ngIf="!selectedRelease">
+            Select a release first.
+          </div>
+
+          <div class="selection-help" *ngIf="
+        selectedRelease &&
+        testCases.length === 0
+      ">
+            No assigned test cases are available for this release.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="selected-test-case-summary" *ngIf="
+        selectedEnvironment &&
+        selectedTestCase
+      ">
+      <div class="summary-icon">
+        <i class="bi bi-database-check"></i>
+      </div>
+
+      <div class="summary-content">
+        <div class="summary-title">
+          {{ selectedTestCase.testCaseName }}
+        </div>
+
+        <div class="summary-details">
+          <span *ngIf="selectedTestCase.testCaseId">
+            Test Case:
+            <strong>
+              {{ selectedTestCase.testCaseId }}
+            </strong>
+          </span>
+
+          <span>
+            Environment:
+            <strong>
+              {{
+              selectedEnvironment.environmentName
+              }}
+            </strong>
+          </span>
+
+          <span>
+            Release:
+            <strong>
+              {{ selectedRelease?.releaseName }}
+            </strong>
+          </span>
+
+          <span *ngIf="selectedTestCase.flowName">
+            Data Model:
+            <strong>
+              {{ selectedTestCase.flowName }}
+            </strong>
+          </span>
+        </div>
+      </div>
+
+      <div class="read-only-badge" *ngIf="isReadOnly">
+        <i class="bi bi-eye me-1"></i>
+        Read-only
+      </div>
+    </div>
+
+    <div class="initial-empty-state" *ngIf="!selectedEnvironment">
+      <i class="bi bi-hdd-stack"></i>
+
+      <h5>Select an environment</h5>
+
+      <p>
+        Your assigned test cases will be loaded for the
+        selected environment.
+      </p>
+    </div>
+
+    <div class="initial-empty-state" *ngIf="
+        selectedEnvironment &&
+        !selectedTestCase &&
+        !testCasesLoading &&
+        testCases.length > 0
+      ">
+      <i class="bi bi-ui-checks-grid"></i>
+
+      <h5>Select a test case</h5>
+
+      <p>
+        The test data form will be generated from the
+        test case's model in code.
+      </p>
+    </div>
+
+    <app-model-test-data *ngIf="
+        selectedEnvironment &&
+        selectedTestCase
+      " [testCase]="selectedTestCase" [environment]="selectedEnvironment" [environments]="environments"
+      [readOnly]="isReadOnly">
+    </app-model-test-data>
+
+  </div>
+</div>

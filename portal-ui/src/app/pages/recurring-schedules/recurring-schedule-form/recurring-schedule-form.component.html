@@ -1,0 +1,872 @@
+<app-breadcrumb [items]="[
+    'Recurring Schedules',
+    isEdit ? 'Edit' : 'Create'
+  ]" (helpClick)="openEnvironmentHelp()">
+</app-breadcrumb>
+
+<div class="recurring-schedule-form-container">
+
+  <!-- ======================================================
+       PAGE HEADER
+  ======================================================= -->
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">
+        {{ isEdit ? 'Edit Recurring Schedule' : 'Create Recurring Schedule' }}
+      </h1>
+
+      <p class="page-subtitle">
+        Automate release, test suite, and test case executions.
+      </p>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       FORM
+  ======================================================= -->
+
+  <form #scheduleForm="ngForm" (ngSubmit)="save()">
+
+    <div class="row g-3 align-items-start">
+
+      <!-- ==================================================
+           LEFT COLUMN
+      =================================================== -->
+
+      <div class="col-xl-8 col-lg-8">
+
+        <!-- ==================================================
+             SECTION 1 - EXECUTION TARGET
+        =================================================== -->
+
+        <div class="card section-card mb-3">
+          <div class="card-body">
+
+            <div class="section-heading">
+
+              <span class="section-number">
+                1
+              </span>
+
+              <div>
+                <h2 class="section-title">
+                  Execution Target
+                </h2>
+
+                <p class="section-description">
+                  Select what to run and where.
+                </p>
+              </div>
+
+            </div>
+
+            <div class="row g-3">
+
+              <!-- Execution Type -->
+
+              <div class="col-xl-3 col-md-6">
+
+                <label class="form-label">
+                  Execution Type
+                  <span class="required-indicator">*</span>
+                </label>
+
+                <app-dropdown *ngIf="!isEdit && !returnToTestExecution" name="executionType"
+                  [options]="executionTypeOptions" bindValue="id" [textAccessor]="executionTypeTextAccessor"
+                  [showPlaceholder]="false" [(ngModel)]="selectedExecutionTypeId"
+                  (selectionChange)="onExecutionTypeChange($event)">
+                </app-dropdown>
+
+                <input *ngIf="isEdit || returnToTestExecution" type="text" class="form-control"
+                  [value]="selectedExecutionTypeName" readonly />
+
+              </div>
+
+              <!-- Targets -->
+
+              <div class="col-xl-3 col-md-6">
+
+                <label class="form-label">
+                  Targets
+                  <span class="required-indicator">*</span>
+                </label>
+
+                <app-multiselect-dropdown *ngIf="!isEdit" name="targetIds" [options]="targetOptions"
+                  [textAccessor]="targetTextAccessor" placeholder="Select Targets" [(ngModel)]="selectedTargets"
+                  (selectionChange)="onTargetsChange($event)">
+                </app-multiselect-dropdown>
+
+                <input *ngIf="isEdit" type="text" class="form-control" [value]="selectedTargetName" readonly />
+
+              </div>
+
+              <!-- Environment -->
+
+              <div class="col-xl-3 col-md-6">
+
+                <label class="form-label">
+                  Environment
+                  <span class="required-indicator">*</span>
+                </label>
+
+                <app-dropdown name="environmentId" [options]="environments" bindValue="environmentId"
+                  [textAccessor]="environmentTextAccessor" placeholder="Select Environment"
+                  [(ngModel)]="selectedEnvironmentId" (selectionChange)="onEnvironmentChange($event)">
+                </app-dropdown>
+
+              </div>
+
+              <!-- Browser -->
+
+              <div class="col-xl-3 col-md-6">
+
+                <label class="form-label">
+                  Browser
+                  <span class="required-indicator">*</span>
+                </label>
+
+                <app-dropdown name="browser" [options]="browserOptions" [textAccessor]="identityTextAccessor"
+                  [showPlaceholder]="false" [(ngModel)]="browser">
+                </app-dropdown>
+
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ==================================================
+             SECTION 2 - SCHEDULE
+        =================================================== -->
+
+        <div class="card section-card mb-3">
+          <div class="card-body">
+
+            <div class="section-heading">
+
+              <span class="section-number">
+                2
+              </span>
+
+              <div>
+                <h2 class="section-title">
+                  Schedule
+                </h2>
+
+                <p class="section-description">
+                  Define when the schedule should run.
+                </p>
+              </div>
+
+            </div>
+
+            <!-- Frequency -->
+
+            <label class="form-label">
+              Frequency
+            </label>
+
+            <div class="row g-2 frequency-row">
+
+              <!-- Daily -->
+
+              <div class="col-md-3 col-6">
+
+                <button type="button" class="frequency-card" [class.selected]="recurrenceType === 'Daily'"
+                  (click)="recurrenceType = 'Daily'">
+
+                  <i class="fas fa-calendar-day"></i>
+
+                  <span>
+                    Daily
+                  </span>
+
+                </button>
+
+              </div>
+
+              <!-- Weekly -->
+
+              <div class="col-md-3 col-6">
+
+                <button type="button" class="frequency-card" [class.selected]="recurrenceType === 'Weekly'"
+                  (click)="recurrenceType = 'Weekly'">
+
+                  <i class="fas fa-calendar-week"></i>
+
+                  <span>
+                    Weekly
+                  </span>
+
+                </button>
+
+              </div>
+
+              <!-- Monthly -->
+
+              <div class="col-md-3 col-6">
+
+                <button type="button" class="frequency-card" [class.selected]="recurrenceType === 'Monthly'"
+                  (click)="recurrenceType = 'Monthly'">
+
+                  <i class="fas fa-calendar-alt"></i>
+
+                  <span>
+                    Monthly
+                  </span>
+
+                </button>
+
+              </div>
+
+              <!-- Interval - UI only for now -->
+
+              <div class="col-md-3 col-6">
+
+                <button type="button" class="frequency-card" [class.selected]="recurrenceType === 'Interval'"
+                  (click)="recurrenceType = 'Interval'">
+
+                  <i class="fas fa-stopwatch"></i>
+
+                  <span>
+                    Interval
+                  </span>
+
+                </button>
+
+              </div>
+
+            </div>
+
+
+            <!-- ==================================================
+                INTERVAL CONFIGURATION
+            =================================================== -->
+
+            <div class="schedule-config-block" *ngIf="recurrenceType === 'Interval'">
+
+              <label class="form-label">
+                Repeat Every
+                <span class="required-indicator">*</span>
+              </label>
+
+              <div class="interval-fields">
+
+                <input type="number" class="form-control interval-value" name="intervalValue" min="1" max="1440"
+                  [(ngModel)]="intervalValue" />
+
+                <app-dropdown
+                  name="intervalUnitId"
+                  [options]="intervalUnitOptions"
+                  bindValue="intervalUnitId"
+                  [textAccessor]="intervalUnitTextAccessor"
+                  [showPlaceholder]="false"
+                  [(ngModel)]="intervalUnitId">
+                </app-dropdown>
+
+              </div>
+
+              <small class="field-help">
+                Runs every {{ intervalValue || 1 }}
+                {{ selectedIntervalUnitName | lowercase }}
+                from the start time.
+              </small>
+
+            </div>
+
+            <!-- ==================================================
+                 WEEKLY CONFIGURATION
+            =================================================== -->
+
+            <div class="schedule-config-block" *ngIf="recurrenceType === 'Weekly'">
+
+              <label class="form-label">
+                Days of Week
+                <span class="required-indicator">*</span>
+              </label>
+
+              <div class="weekday-selector">
+
+                <button type="button" class="weekday-button" *ngFor="let d of dayOptions"
+                  [class.selected]="isDaySelected(d.value)" (click)="toggleDay(d.value)">
+
+                  {{ d.label }}
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <!-- ==================================================
+                 MONTHLY CONFIGURATION
+            =================================================== -->
+
+            <div class="schedule-config-block" *ngIf="recurrenceType === 'Monthly'">
+
+              <div class="monthly-field">
+
+                <label class="form-label">
+                  Day of Month
+                  <span class="required-indicator">*</span>
+                </label>
+
+                <input type="number" class="form-control" min="1" max="31" [(ngModel)]="dayOfMonth" name="dayOfMonth" />
+
+              </div>
+
+            </div>
+
+            <!-- ==================================================
+                 TIME + END DATE
+            =================================================== -->
+
+            <div class="row g-3 schedule-date-row">
+
+              <div class="col-md-5">
+
+                <label class="form-label">
+                  {{ recurrenceType === 'Interval'
+                  ? 'Start Time'
+                  : 'Time of Day'
+                  }}
+                  <span class="required-indicator">*</span>
+                </label>
+
+                <input type="time" class="form-control" [(ngModel)]="timeOfDay" name="timeOfDay" />
+
+              </div>
+
+              <div class="col-md-7">
+
+                <label class="form-label">
+                  End Date
+                  <span class="optional-label">
+                    (Optional)
+                  </span>
+                </label>
+
+                <input type="date" class="form-control" [(ngModel)]="endDate" name="endDate" />
+
+                <small class="field-help">
+                  Leave blank to run indefinitely.
+                </small>
+
+              </div>
+
+            </div>
+
+
+            <!-- Advanced placeholder -->
+
+            <div class="advanced-schedule-row">
+
+              <div class="advanced-icon">
+                <i class="fas fa-chevron-right"></i>
+              </div>
+
+              <div>
+                <div class="advanced-title">
+                  Advanced: Cron expression
+                </div>
+
+                <div class="advanced-description">
+                  Custom calendar-based schedules will be available here.
+                </div>
+              </div>
+
+              <span class="coming-soon-badge">
+                Coming Soon
+              </span>
+
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ==================================================
+             SECTION 3 - EXECUTION & NOTIFICATIONS
+        =================================================== -->
+
+        <div class="card section-card mb-3">
+          <div class="card-body">
+
+            <div class="section-heading">
+
+              <span class="section-number">
+                3
+              </span>
+
+              <div>
+                <h2 class="section-title">
+                  Execution &amp; Notifications
+                </h2>
+
+                <p class="section-description">
+                  Configure execution behavior, notifications, and optional notes.
+                </p>
+              </div>
+
+            </div>
+
+            <!-- Execution Mode -->
+
+            <div class="execution-notification-grid">
+
+              <div class="execution-settings">
+
+                <label class="form-label">
+                  Execution Mode
+                </label>
+
+                <app-dropdown name="executionMode" [options]="executionModeOptions"
+                  [textAccessor]="identityTextAccessor" [showPlaceholder]="false" [(ngModel)]="executionMode">
+                </app-dropdown>
+
+              </div>
+
+              <!-- Notifications -->
+
+              <div class="notification-settings">
+
+                <div class="notification-heading">
+                  Notifications
+                </div>
+
+                <div class="notification-options">
+
+                  <!-- Failure -->
+
+                  <label class="notification-option">
+
+                    <input class="form-check-input" type="checkbox" name="notifyOnFailure"
+                      [(ngModel)]="notifyOnFailure" />
+
+                    <span>
+
+                      <strong>
+                        On failure
+                      </strong>
+
+                      <small>
+                        Send an email if any test fails.
+                      </small>
+
+                    </span>
+
+                  </label>
+
+                  <!-- Completion -->
+
+                  <label class="notification-option">
+
+                    <input class="form-check-input" type="checkbox" name="notifyOnCompletion"
+                      [(ngModel)]="notifyOnCompletion" />
+
+                    <span>
+
+                      <strong>
+                        On completion
+                      </strong>
+
+                      <small>
+                        Send an email when execution completes.
+                      </small>
+
+                    </span>
+
+                  </label>
+
+                  <!-- Start -->
+
+                  <label class="notification-option">
+
+                    <input class="form-check-input" type="checkbox" name="notifyOnStart" [(ngModel)]="notifyOnStart" />
+
+                    <span>
+
+                      <strong>
+                        On start
+                      </strong>
+
+                      <small>
+                        Send an email when execution starts.
+                      </small>
+
+                    </span>
+
+                  </label>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- Notes -->
+
+            <div class="notes-section">
+
+              <label class="form-label">
+                Notes
+                <span class="optional-label">
+                  (Optional)
+                </span>
+              </label>
+
+              <textarea class="form-control notes-control" rows="2" maxlength="500" [(ngModel)]="notes" name="notes"
+                placeholder="Add a note for this schedule...">
+              </textarea>
+
+              <div class="character-count">
+                {{ notes.length }} / 500
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ==================================================
+           RIGHT COLUMN
+      =================================================== -->
+
+      <div class="col-xl-4 col-lg-4">
+
+        <!-- ==================================================
+             SCHEDULE SUMMARY
+        =================================================== -->
+
+        <div class="card summary-card mb-3">
+
+          <div class="card-body">
+
+            <div class="summary-header">
+
+              <i class="fas fa-calendar-alt"></i>
+
+              <h2>
+                Schedule Summary
+              </h2>
+
+            </div>
+
+            <!-- Frequency Badge -->
+
+            <div class="schedule-frequency-badge">
+
+              <i class="far fa-clock"></i>
+
+              <span>
+                {{ frequencySummary }}
+              </span>
+
+            </div>
+
+            <!-- Summary Sentence -->
+
+            <p class="summary-description">
+
+              <ng-container *ngIf="selectedTargets.length; else noTargetSummary">
+
+                Run
+                <strong>{{ targetSummary }}</strong>
+                {{ frequencySummary | lowercase }}
+
+                <ng-container *ngIf="selectedEnvironmentName">
+                  in
+                  <strong>{{ selectedEnvironmentName }}</strong>
+                </ng-container>.
+
+              </ng-container>
+
+              <ng-template #noTargetSummary>
+                Complete the schedule details to see a summary.
+              </ng-template>
+
+            </p>
+
+            <div class="summary-divider"></div>
+
+            <!-- Execution Type -->
+
+            <div class="summary-row">
+              <span>
+                Execution Type
+              </span>
+
+              <strong>
+                {{ selectedExecutionTypeName }}
+              </strong>
+            </div>
+
+            <!-- Targets -->
+
+            <div class="summary-row">
+              <span>
+                Targets
+              </span>
+
+              <strong>
+                {{ targetSummary }}
+              </strong>
+            </div>
+
+            <!-- Environment -->
+
+            <div class="summary-row">
+              <span>
+                Environment
+              </span>
+
+              <strong>
+                {{ selectedEnvironmentName || 'Not Selected' }}
+              </strong>
+            </div>
+
+            <!-- Browser -->
+
+            <div class="summary-row">
+              <span>
+                Browser
+              </span>
+
+              <strong>
+                {{ browser }}
+              </strong>
+            </div>
+
+            <!-- Frequency -->
+
+            <div class="summary-row">
+              <span>
+                Frequency
+              </span>
+
+              <strong>
+                {{ frequencySummary }}
+              </strong>
+            </div>
+
+            <!-- Time -->
+
+            <div class="summary-row">
+              <span>
+                Time
+              </span>
+
+              <strong>
+                {{ timeOfDay }}
+              </strong>
+            </div>
+
+            <!-- Ends -->
+
+            <div class="summary-row">
+              <span>
+                Ends
+              </span>
+
+              <strong>
+                {{ endDate || 'Never' }}
+              </strong>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- ==================================================
+             BEFORE YOU SCHEDULE
+        =================================================== -->
+
+        <div class="card schedule-warning-card mb-3">
+
+          <div class="card-body">
+
+            <div class="warning-header">
+
+              <i class="fas fa-exclamation-circle"></i>
+
+              <span>
+                Before you schedule
+              </span>
+
+            </div>
+
+            <p>
+              Review the execution target, environment, schedule frequency,
+              and notification settings before creating the schedule.
+            </p>
+
+          </div>
+
+        </div>
+
+        <!-- ==================================================
+             HOW IT WORKS
+        =================================================== -->
+
+        <div class="card workflow-card">
+
+          <div class="card-body">
+
+            <div class="workflow-heading">
+
+              <i class="fas fa-info-circle"></i>
+
+              <div>
+
+                <h2>
+                  How it works
+                </h2>
+
+                <p>
+                  Your schedule goes through these steps:
+                </p>
+
+              </div>
+
+            </div>
+
+            <div class="workflow-steps">
+
+              <!-- Schedule -->
+
+              <div class="workflow-step">
+
+                <div class="workflow-icon">
+                  <i class="fas fa-calendar-alt"></i>
+                </div>
+
+                <strong>
+                  Schedule
+                </strong>
+
+                <small>
+                  Save your configuration
+                </small>
+
+              </div>
+
+              <div class="workflow-arrow">
+                <i class="fas fa-arrow-right"></i>
+              </div>
+
+              <!-- Queue -->
+
+              <div class="workflow-step">
+
+                <div class="workflow-icon">
+                  <i class="fas fa-list"></i>
+                </div>
+
+                <strong>
+                  Queue
+                </strong>
+
+                <small>
+                  Added to execution queue
+                </small>
+
+              </div>
+
+              <div class="workflow-arrow">
+                <i class="fas fa-arrow-right"></i>
+              </div>
+
+              <!-- Execution -->
+
+              <div class="workflow-step">
+
+                <div class="workflow-icon">
+                  <i class="fas fa-play"></i>
+                </div>
+
+                <strong>
+                  Execution
+                </strong>
+
+                <small>
+                  Runs at scheduled time
+                </small>
+
+              </div>
+
+              <div class="workflow-arrow">
+                <i class="fas fa-arrow-right"></i>
+              </div>
+
+              <!-- Results -->
+
+              <div class="workflow-step">
+
+                <div class="workflow-icon">
+                  <i class="fas fa-chart-bar"></i>
+                </div>
+
+                <strong>
+                  Results
+                </strong>
+
+                <small>
+                  View execution history
+                </small>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ======================================================
+         ACTION BAR
+    ======================================================= -->
+
+    <div class="schedule-action-bar">
+
+      <div class="action-bar-message">
+        Review your schedule before creating it.
+      </div>
+
+      <div class="action-buttons">
+
+        <button type="button" class="btn schedule-cancel-button" (click)="cancel()">
+
+          Cancel
+
+        </button>
+
+        <button
+          *ngIf="
+            (!isEdit && permission?.canCreate) ||
+            (isEdit && permission?.canEdit)
+          "
+          type="submit"
+          class="schedule-primary-button"
+          [disabled]="isInvalid || isSaving"
+        >
+          {{
+            isSaving
+              ? (isEdit ? 'Saving...' : 'Creating...')
+              : (isEdit ? 'Save Changes' : 'Create Schedule')
+          }}
+        </button>
+
+      </div>
+
+    </div>
+
+  </form>
+
+</div>

@@ -1,0 +1,312 @@
+.page-title {
+  font-weight: 700;
+  font-size: 1.7rem;
+  color: #5c3c9e;
+}
+
+.section-card {
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+}
+
+
+.notification-page-header {
+  margin-bottom: 14px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+
+  flex-wrap: wrap;
+}
+
+.notification-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-title {
+  margin: 0;
+
+  color: #5c3c9e;
+
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.notification-subtitle {
+  margin: 4px 0 0;
+
+  color: #64748b;
+
+  font-size: 0.9rem;
+}
+
+.notification-count-badge {
+  padding: 4px 10px;
+
+  background: #f0e8ff;
+  color: #6f2dbd;
+
+  border: 1px solid #dac7f7;
+  border-radius: 999px;
+
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.notification-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.unread-filter {
+  min-height: 40px;
+
+  padding: 0 12px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  background: #ffffff;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+
+  color: #475569;
+
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.unread-filter input {
+  width: 16px;
+  height: 16px;
+
+  accent-color: #6f2dbd;
+
+  cursor: pointer;
+}
+
+.btn-mark-all-read {
+  min-height: 40px;
+
+  padding: 0 15px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  background: #6f2dbd;
+  color: #ffffff;
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 0.84rem;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.btn-mark-all-read:hover:not(:disabled) {
+  background: #5c239b;
+}
+
+.btn-mark-all-read:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 767.98px) {
+
+  .notification-page-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .notification-header-actions {
+    width: 100%;
+  }
+
+  .unread-filter,
+  .btn-mark-all-read {
+    flex: 1;
+  }
+}
+
+.notification-link {
+  width: 100%;
+  padding: 4px 0;
+
+  display: block;
+
+  background: transparent;
+  color: inherit;
+
+  border: none;
+
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification-title-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.notification-unread-dot {
+  width: 8px;
+  height: 8px;
+
+  margin-top: 7px;
+
+  flex-shrink: 0;
+
+  background: #6f2dbd;
+
+  border-radius: 50%;
+}
+
+.notification-text {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 3px;
+}
+
+.notification-title {
+  color: #334155;
+
+  font-size: 0.9rem;
+  font-weight: 500;
+
+  line-height: 1.35;
+}
+
+.notification-title-unread {
+  color: #172033;
+
+  font-weight: 700;
+}
+
+.notification-link:hover .notification-title {
+  color: #5c3c9e;
+  text-decoration: underline;
+}
+
+.notification-message {
+  display: -webkit-box;
+
+  overflow: hidden;
+
+  color: #64748b;
+
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.4;
+
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.notification-link:focus-visible {
+  outline: 2px solid #6f2dbd;
+  outline-offset: 3px;
+
+  border-radius: 4px;
+}
+
+/* ======================================================
+   NOTIFICATION TYPE
+====================================================== */
+
+.notification-type-pill {
+  min-width: 120px;
+  padding: 6px 11px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 999px;
+
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  white-space: nowrap;
+}
+
+.type-success {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.type-testing {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.type-ready {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.type-error {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.type-default {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+
+/* ======================================================
+   READ STATUS
+====================================================== */
+
+.notification-status-pill {
+  min-width: 84px;
+  padding: 5px 10px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  border-radius: 999px;
+
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.status-unread {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.status-read {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.notification-status-pill i {
+  font-size: 0.68rem;
+}

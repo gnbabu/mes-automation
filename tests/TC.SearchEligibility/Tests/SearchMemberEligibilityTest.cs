@@ -1,0 +1,333 @@
+using NUnit.Framework;
+using OpenQA.Selenium;
+using Selenium.BaseComponents.Attributes;
+using Selenium.BaseComponents.Pages;
+using Selenium.BaseComponents.Utilities;
+using SeleniumExtensions.Extensions;
+using System.Globalization;
+using TC.MemberEligibilitySearch.Pages;
+using TestDataModels;
+
+namespace TC.MemberEligibilitySearch.Tests
+{
+    [TestFixture("TechAdmin")]
+    [TestDataFlow(typeof(TestDataModels.MemberEligibilitySearch))]
+    [TestDataNote("SearchCriteria", "One search per test case: the member to look up and the From/To DOS eligibility window. \"No records returned\" counts as a completed search.")]
+    [TestDataNote("SearchCriteria", "Optional. Leave empty to search by Medicaid Billing Number and date of birth only.", Field = "Ssn")]
+    public class SearchMemberEligibilityTest : BaseFeatureFixture
+    {
+        private TestCaseExecutionLog _testCaseExecutionLog = null!;
+
+        private Screeshots? _screenshots;
+        private EligibilitySearchSteps _steps = null!;
+
+        public SearchMemberEligibilityTest(string profile) : base(profile)
+        {
+        }
+
+        private void LogStep(string stepName, string message)
+        {
+            _testCaseExecutionLog.StepName = stepName;
+
+            _testCaseExecutionLog.LogMessage = message;
+
+            var testCaseExecutionLogId = APIGateway.SaveTestCaseLog(_testCaseExecutionLog);
+
+            try
+            {
+                var screenshotBytes = Common.PrintScreenShot(TestWebDriver, stepName);
+
+                if (screenshotBytes == null || screenshotBytes.Length == 0)
+                {
+                    TestContext.WriteLine(
+                        $"Screenshot skipped for '{stepName}': " +
+                        "browser returned no image data.");
+
+                    return;
+                }
+
+                APIGateway.SaveExecutionScreenshot(
+                    new ExecutionScreenshotUpload
+                    {
+                        ExecutionId = ExecutionId,
+                        TestCaseAssignmentId = TestCaseAssignmentId,
+                        TestCaseExecutionLogId = testCaseExecutionLogId,
+                        Caption = stepName,
+                        FileBytes = screenshotBytes,
+                        FileName = $"{SanitizeFileName(stepName)}.png",
+                        ContentType = "image/png"
+                    });
+            }
+            catch (Exception ex)
+            {
+                /*
+                 * Screenshot failure must never fail the
+                 * actual automated test.
+                 */
+                TestContext.WriteLine(
+                    $"Screenshot capture/upload failed for " +
+                    $"'{stepName}': {ex.Message}");
+            }
+        }
+
+        private static string SanitizeFileName(string value)
+        {
+            var result =
+                string.IsNullOrWhiteSpace(value)
+                    ? "Screenshot"
+                    : value.Trim();
+
+            foreach (
+                var invalidCharacter in
+                Path.GetInvalidFileNameChars()
+            )
+            {
+                result =
+                    result.Replace(
+                        invalidCharacter,
+                        '-');
+            }
+
+            return result.Replace(
+                ' ',
+                '-');
+        }
+
+        
+        #region New Test Scenarios
+
+        [Test, Category("IntegrationTests"), CancelAfter(900000)]
+        [Property("Description", "Search member eligibility by Medicaid Billing Number, date of birth and dates of service")]
+        [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_01")]
+        [TestDataFlow(typeof(TestDataModels.MemberEligibilitySearch))]
+        [TestDataNote("SearchCriteria", "One search per test case: the member to look up and the From/To DOS eligibility window. \"No records returned\" counts as a completed search.")]
+        [TestDataNote("SearchCriteria", "Optional. Leave empty to search by Medicaid Billing Number and date of birth only.", Field = "Ssn")]
+        public void SearchMemberEligibility()
+        {
+            _testCaseExecutionLog =
+              new TestCaseExecutionLog
+              {
+                  ExecutionId = ExecutionId,
+                  TestCaseAssignmentId = TestCaseAssignmentId,
+                  LogLevel = TestCaseLogLevel.Info,
+                  ExecutionStatus = ExecutionStatus.Running
+              };
+
+            StartLog("TC_ELIG_01");
+            LogStep("Login to PNM", "Login to PNM succesfully...!");
+
+            var data = TestData.Load<TestDataModels.MemberEligibilitySearch>();
+            Assert.That(data.SearchCriteria?.MedicaidBillingNumber, Is.Not.Null.And.Not.Empty,
+                "Enter a Medicaid Billing Number in the SearchCriteria section of the test data.");
+            var criteria = data.SearchCriteria!;
+
+            var result = OpenAndSearch(data.Provider.ProviderMedicaidId, new EligibilityScenario
+            {
+                MedicaidBillingNumber = criteria.MedicaidBillingNumber,
+                Ssn = criteria.Ssn ?? "",
+                DateOfBirth = criteria.DateOfBirth,
+                FromDateOfService = criteria.FromDateOfService,
+                ToDateOfService = criteria.ToDateOfService,
+            });
+
+            if (result.Outcome == EligibilityOutcome.Found)
+            {
+                _steps.ExpandAllSections(section => LogStep(section.Title, section.Summary()));
+            }
+            else if (result.Outcome == EligibilityOutcome.Error && result.Message.Contains("No records returned", StringComparison.OrdinalIgnoreCase))
+            {
+                LogStep($"Member {criteria.MedicaidBillingNumber}", $"Search completed with no eligibility records: {result.Message}");
+            }
+            else
+            {
+                Fail($"Eligibility search failed: {criteria.MedicaidBillingNumber}: {result.Outcome}: {result.Message}");
+            }
+
+            LogStep("Test case executed successfully...!", $"Eligibility search completed for {criteria.MedicaidBillingNumber}");
+        }
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Recorded working member 910002341162 returns recipient and plan records")]
+        [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_02")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("Baseline", "Positive: known working member from the recorded search. DOS window 10/07/2026 - 10/08/2026, SSN empty.")]
+        public void Baseline_RecordedMember_ReturnsRecords() => Positive("TC_ELIG_02", d => d.Baseline);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Member 910000710376 returns recipient and plan records")]
+        [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_03")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("Member1", "Positive: recipient information must match the member and BENEFIT/ASSIGNMENT PLAN(S) must have at least one row. All other sections are logged.")]
+        public void Member1_ReturnsRecords() => Positive("TC_ELIG_03", d => d.Member1);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Member 910000710376 returns recipient and plan records")]
+        [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_04")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("Member2", "Positive: recipient information must match the member and BENEFIT/ASSIGNMENT PLAN(S) must have at least one row.")]
+        public void Member2_ReturnsRecords() => Positive("TC_ELIG_04", d => d.Member2);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Member 109596526399 returns recipient and plan records")]
+        [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_05")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("Member3", "Positive: recipient information must match the member and BENEFIT/ASSIGNMENT PLAN(S) must have at least one row.")]
+        public void Member3_ReturnsRecords() => Positive("TC_ELIG_05", d => d.Member3);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Member 109596526399 returns recipient and plan records")]
+        [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_06")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("Member4", "Positive: recipient information must match the member and BENEFIT/ASSIGNMENT PLAN(S) must have at least one row.")]
+        public void Member4_ReturnsRecords() => Positive("TC_ELIG_06", d => d.Member4);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Unknown Medicaid ID shows an error and no recipient information")]
+        [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_07")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("UnknownMedicaidId", "Negative: the page message must contain ExpectedMessage.")]
+        public void UnknownMedicaidId_ShowsError() => Negative("TC_ELIG_07", d => d.UnknownMedicaidId);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Valid Medicaid ID with a wrong date of birth shows an error")]
+        [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_08")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("WrongDateOfBirth", "Negative: the page message must contain ExpectedMessage.")]
+        public void WrongDateOfBirth_ShowsError() => Negative("TC_ELIG_08", d => d.WrongDateOfBirth);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Missing Medicaid ID and SSN shows a validation message")]
+        [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_09")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("MissingMedicaidId", "Negative: ExpectedMessage is the page's own validator text.")]
+        public void MissingMedicaidId_ShowsValidation() => Negative("TC_ELIG_09", d => d.MissingMedicaidId);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Missing date of birth shows a validation message")]
+        [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_10")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("MissingDateOfBirth", "Negative: ExpectedMessage is the page's own validator text.")]
+        public void MissingDateOfBirth_ShowsValidation() => Negative("TC_ELIG_10", d => d.MissingDateOfBirth);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "From date of service after To date of service shows a validation message")]
+        [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_11")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("FromAfterToDos", "Negative: ExpectedMessage is the page's own validator text.")]
+        public void FromDosAfterToDos_ShowsValidation() => Negative("TC_ELIG_11", d => d.FromAfterToDos);
+
+        [Test, Category("IntegrationTests"), CancelAfter(600000)]
+        [Property("Description", "Invalid Medicaid ID format shows a validation message")]
+        [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_12")]
+        [TestDataFlow(typeof(MemberEligibilityScenarios))]
+        [TestDataNote("InvalidMedicaidIdFormat", "Negative: ExpectedMessage is the page's own validator text.")]
+        public void InvalidMedicaidIdFormat_ShowsValidation() => Negative("TC_ELIG_12", d => d.InvalidMedicaidIdFormat);
+
+        private void Positive(string testCaseId, Func<MemberEligibilityScenarios, EligibilityScenario> pick)
+        {
+            var (scenario, result) = RunScenario(testCaseId, pick);
+
+            if (result.Outcome != EligibilityOutcome.Found)
+                Fail($"Expected eligibility records for {scenario.MedicaidBillingNumber}, but got {result.Outcome}: {result.Message}");
+
+            var sections = _steps.ExpandAllSections(section => LogStep(section.Title, section.Summary()));
+            var all = new EligibilitySearchResult { Outcome = result.Outcome, Sections = sections };
+            var recipient = all.Section("RECIPIENT");
+            var plans = all.Section("BENEFIT");
+
+            var problems = new List<string>();
+            if (recipient == null)
+            {
+                problems.Add("RECIPIENT INFORMATION section not found");
+            }
+            else
+            {
+                if (recipient.Value("Medicaid Billing") != scenario.MedicaidBillingNumber)
+                    problems.Add($"recipient Medicaid Billing Number is '{recipient.Value("Medicaid Billing")}', expected {scenario.MedicaidBillingNumber}");
+                var dob = EligibilitySearchSteps.Format(scenario.DateOfBirth);
+                if (!string.IsNullOrEmpty(dob) && recipient.Value("Date of Birth") != dob)
+                    problems.Add($"recipient date of birth is '{recipient.Value("Date of Birth")}', expected {dob}");
+                if (recipient.Value("Last Name").Length == 0)
+                    problems.Add("recipient last name is empty");
+                if (recipient.Value("First Name").Length == 0)
+                    problems.Add("recipient first name is empty");
+            }
+            if (plans == null || plans.Rows.Count == 0)
+                problems.Add("no BENEFIT/ASSIGNMENT PLAN(S) records were returned");
+
+            if (problems.Count > 0)
+                Fail("Eligibility records check failed: " + string.Join("; ", problems));
+
+            LogStep("Test case executed successfully...!",
+                $"{scenario.MedicaidBillingNumber}: {recipient!.Value("Last Name")}, {recipient.Value("First Name")} found with {plans!.Rows.Count} benefit/assignment plan record(s); {sections.Count} section(s) read.");
+        }
+
+        private void Negative(string testCaseId, Func<MemberEligibilityScenarios, EligibilityScenario> pick)
+        {
+            var (scenario, result) = RunScenario(testCaseId, pick);
+
+            if (result.Outcome == EligibilityOutcome.Found)
+                Fail($"Expected an error or validation message, but recipient information was shown for '{scenario.MedicaidBillingNumber}'.");
+            if (result.Outcome == EligibilityOutcome.Timeout)
+                Fail(result.Message);
+
+            LogStep("Message shown", $"{result.Outcome}: {result.Message}");
+
+            if (!string.IsNullOrWhiteSpace(scenario.ExpectedMessage) && !result.Message.Contains(scenario.ExpectedMessage, StringComparison.OrdinalIgnoreCase))
+                Fail($"Expected a message containing \"{scenario.ExpectedMessage}\", but the page showed \"{result.Message}\".");
+
+            LogStep("Test case executed successfully...!", $"Search was rejected as expected: {result.Message}");
+        }
+
+        private (EligibilityScenario Scenario, EligibilitySearchResult Result) RunScenario(string testCaseId, Func<MemberEligibilityScenarios, EligibilityScenario> pick)
+        {
+            _testCaseExecutionLog =
+              new TestCaseExecutionLog
+              {
+                  ExecutionId = ExecutionId,
+                  TestCaseAssignmentId = TestCaseAssignmentId,
+                  LogLevel = TestCaseLogLevel.Info,
+                  ExecutionStatus = ExecutionStatus.Running
+              };
+            StartLog(testCaseId);
+            LogStep("Login to PNM", "Login to PNM succesfully...!");
+
+            var data = TestData.Load<MemberEligibilityScenarios>();
+            var scenario = pick(data);
+            return (scenario, OpenAndSearch(data.Provider.ProviderMedicaidId, scenario));
+        }
+
+        private EligibilitySearchResult OpenAndSearch(string providerMedicaidId, EligibilityScenario scenario)
+        {
+            _steps = new EligibilitySearchSteps(TestWebDriver);
+            _steps.OpenSearchEligibility(providerMedicaidId);
+            LogStep("Search Eligibility", $"Opened Search Eligibility for provider {providerMedicaidId}");
+
+            var result = _steps.Search(scenario);
+            LogStep("Search", $"Medicaid ID '{scenario.MedicaidBillingNumber}', DOB '{EligibilitySearchSteps.Format(scenario.DateOfBirth)}', " +
+                              $"DOS '{EligibilitySearchSteps.Format(scenario.FromDateOfService)}' - '{EligibilitySearchSteps.Format(scenario.ToDateOfService)}' → {result.Outcome}");
+            return result;
+        }
+
+        private void Fail(string message)
+        {
+            LogStep("Test case failed", message);
+            Assert.Fail(message);
+        }
+
+        private void StartLog(string testCaseId)
+        {
+            new TestCaseExecutionLog
+            {
+                ExecutionId = ExecutionId,
+                TestCaseAssignmentId = TestCaseAssignmentId,
+                LogLevel = TestCaseLogLevel.Info,
+                ExecutionStatus = ExecutionStatus.Running
+            };
+            _screenshots = new Screeshots { TestCaseAssignmentId = TestCaseAssignmentId, screenShot = new List<byte[]>() };
+        }
+
+        #endregion
+
+    }
+}

@@ -1,0 +1,19 @@
+import { Injectable } from '@angular/core';
+import { ITestScreenshot } from '@interfaces';
+import { HttpService } from '@services';
+import { Observable } from 'rxjs';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class ScreenshotService {
+  constructor(private httpService: HttpService) {}
+
+  getScreenshotsByAssignmentTestCaseIdAsync(
+    assignmentTestCaseId: any
+  ): Observable<ITestScreenshot[]> {
+    return this.httpService.get<ITestScreenshot[]>(
+      `TestScreenshots/screenshots?assignmentTestCaseId=${assignmentTestCaseId}`
+    );
+  }
+}

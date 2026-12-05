@@ -1,0 +1,261 @@
+.header-section {
+  background-color: transparent;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.section-card {
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+}
+
+/* Icon-only action buttons - keeps 5 actions from overflowing the grid's Actions
+   column, which happened when each button also carried its own text label. */
+.action-btns {
+  flex-wrap: nowrap;
+}
+
+.action-btns .btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================
+   FILTER CARD
+========================================================== */
+
+.filter-card {
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.filter-card .card-body {
+  padding: 20px;
+}
+
+.filter-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #64748b;
+
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+
+  margin-bottom: 8px;
+}
+
+/* ==========================================================
+   SUMMARY CARDS
+========================================================== */
+
+.summary-card {
+  border-radius: 16px;
+  border: none;
+  height: 120px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: #fff;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.summary-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.summary-icon.purple {
+  background: #6c3483;
+}
+
+.summary-icon.green {
+  background: #2ecc71;
+}
+
+.summary-icon.yellow {
+  background: #f1c40f;
+}
+
+.summary-icon.gray {
+  background: #708090;
+}
+
+.summary-content {
+  flex: 1;
+}
+
+.summary-content .summary-title {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.summary-content .summary-value {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  color: #111827;
+}
+
+.summary-content .summary-subtitle {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.total-card {
+  border-bottom: 4px solid #a855f7;
+}
+
+.active-card {
+  border-bottom: 4px solid #22c55e;
+}
+
+.paused-card {
+  border-bottom: 4px solid #eab308;
+}
+
+.completed-card {
+  border-bottom: 4px solid #94a3b8;
+}
+
+/* ==========================================================
+   SCHEDULE GRID CARD
+========================================================== */
+
+.section-card {
+  border-radius: 16px;
+  overflow: hidden;
+  border: none;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+}
+
+.section-card .card-body {
+  padding: 0;
+}
+
+/* ==========================================================
+   AUTO REFRESH LABEL
+========================================================== */
+
+.auto-refresh-label {
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ==========================================================
+   STATUS PILLS
+========================================================== */
+
+.status-pill-active {
+  background: #dcfce7;
+  color: #16a34a;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-pill-paused {
+  background: #fef3c7;
+  color: #ca8a04;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-pill-completed {
+  background: #e5e7eb;
+  color: #6b7280;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ==========================================================
+   ICON ACTION BUTTONS
+========================================================== */
+
+.action-btns {
+  flex-wrap: nowrap;
+}
+
+.action-btns .btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+/* ==========================================================
+   GRID HEADER AREA
+========================================================== */
+
+.grid-header {
+  padding: 20px 20px 12px 20px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.grid-header h4 {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* ==========================================================
+   CREATE BUTTON
+========================================================== */
+
+.btn-danger {
+  background: #6c3483;
+  border-color: #6c3483;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.btn-danger:hover {
+  background: #8f3aff;
+  border-color: #8f3aff;
+}
+
+/* ==========================================================
+   RESPONSIVE
+========================================================== */
+
+@media (max-width: 992px) {
+  .summary-card {
+    margin-bottom: 12px;
+  }
+
+  .filter-card .row > div {
+    margin-bottom: 12px;
+  }
+}

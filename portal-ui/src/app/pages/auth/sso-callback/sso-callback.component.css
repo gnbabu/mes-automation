@@ -1,0 +1,65 @@
+.sso-callback-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background-color: #ffffff;
+}
+
+.sso-callback-card {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+.sso-spinner {
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 1.25rem;
+  color: #563d7c;
+}
+
+.sso-title {
+  margin-bottom: 0.75rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #212529;
+}
+
+.sso-message {
+  margin-bottom: 1.75rem;
+  color: #6c757d;
+  line-height: 1.5;
+}
+
+.sso-back-button {
+  min-width: 150px;
+  padding: 0.625rem 1.25rem;
+
+  border: 1px solid #6c757d;
+  border-radius: 6px;
+
+  background-color: #ffffff;
+  color: #495057;
+
+  font-size: 0.95rem;
+  font-weight: 500;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.sso-back-button:hover {
+  background-color: #6c757d;
+  color: #ffffff;
+}
+
+.sso-back-button:focus-visible {
+  outline: 3px solid rgba(86, 61, 124, 0.25);
+  outline-offset: 2px;
+}

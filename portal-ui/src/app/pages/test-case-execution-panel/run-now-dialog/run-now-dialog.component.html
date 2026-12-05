@@ -1,0 +1,200 @@
+<div #runNowModal class="modal fade run-now-modal" id="runNowModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <!-- =====================================================
+           Header
+      ====================================================== -->
+      <div class="run-now-header">
+        <div class="run-now-title-section">
+
+          <div class="run-now-title-icon">
+            <i class="bi bi-play-fill"></i>
+          </div>
+
+          <div>
+            <h4 class="run-now-title">
+              Execute Now
+            </h4>
+
+            <p class="run-now-subtitle">
+              Choose a browser and start this test case.
+            </p>
+          </div>
+
+        </div>
+
+        <button type="button" class="run-now-close" (click)="close()" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="run-now-header-line"></div>
+
+      <!-- =====================================================
+           Body
+      ====================================================== -->
+      <div class="run-now-body">
+
+        <!-- Test Case Summary -->
+        <div class="run-now-summary" *ngIf="context">
+
+          <!-- Row 1 -->
+          <div class="summary-row">
+
+            <div class="summary-field">
+              <span class="summary-label">
+                Test Case
+              </span>
+
+              <strong class="summary-value" [title]="context.testCaseName || ''">
+                {{ context.testCaseName || '—' }}
+              </strong>
+            </div>
+
+            <div class="summary-divider"></div>
+
+            <div class="summary-field">
+              <span class="summary-label">
+                Test Case ID
+              </span>
+
+              <strong class="summary-value">
+                {{ context.testCaseId ?? '—' }}
+              </strong>
+            </div>
+
+          </div>
+
+          <!-- Row 2 -->
+          <div class="summary-row">
+
+            <div class="summary-field">
+              <span class="summary-label">
+                Environment
+              </span>
+
+              <strong class="summary-value" [title]="context.environmentName || ''">
+                {{ context.environmentName || '—' }}
+              </strong>
+            </div>
+
+            <div class="summary-divider"></div>
+
+            <div class="summary-field">
+              <span class="summary-label">
+                Release
+              </span>
+
+              <strong class="summary-value" [title]="getReleaseDisplay()">
+                {{ context.releaseName || '—' }}
+
+                <ng-container *ngIf="context.releaseVersion">
+                  v{{ context.releaseVersion }}
+                </ng-container>
+              </strong>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- =====================================================
+             Browser
+        ====================================================== -->
+        <div class="run-now-section">
+
+          <label class="run-now-section-label">
+            Browser
+            <span class="required-mark">*</span>
+          </label>
+
+          <div class="browser-options">
+
+            <!-- Chrome -->
+            <button type="button" class="browser-card" [class.selected]="browser === 'Chrome'"
+              (click)="selectBrowser('Chrome')">
+              <div class="browser-card-content">
+
+                <div class="browser-logo chrome-logo">
+                  <i class="bi bi-browser-chrome"></i>
+                </div>
+
+                <span class="browser-name">
+                  Chrome
+                </span>
+
+              </div>
+
+              <span class="browser-radio" [class.selected]="browser === 'Chrome'">
+                <span *ngIf="browser === 'Chrome'" class="browser-radio-dot"></span>
+              </span>
+
+            </button>
+
+            <!-- Edge -->
+            <button type="button" class="browser-card" [class.selected]="browser === 'Edge'"
+              (click)="selectBrowser('Edge')">
+              <div class="browser-card-content">
+
+                <div class="browser-logo edge-logo">
+                  <i class="bi bi-browser-edge"></i>
+                </div>
+
+                <span class="browser-name">
+                  Edge
+                </span>
+
+              </div>
+
+              <span class="browser-radio" [class.selected]="browser === 'Edge'">
+                <span *ngIf="browser === 'Edge'" class="browser-radio-dot"></span>
+              </span>
+
+            </button>
+
+          </div>
+
+          <p class="browser-help-text">
+            The selected browser will be used for this execution.
+          </p>
+
+        </div>
+
+        <!-- =====================================================
+             Information
+        ====================================================== -->
+        <div class="run-now-info">
+
+          <div class="run-now-info-icon">
+            <i class="bi bi-info-lg"></i>
+          </div>
+
+          <span>
+            This test case will be queued to run immediately
+            using its assigned configuration.
+          </span>
+
+        </div>
+
+      </div>
+
+      <!-- =====================================================
+           Footer
+      ====================================================== -->
+      <div class="run-now-footer">
+
+        <button type="button" class="run-now-cancel" (click)="close()">
+          Cancel
+        </button>
+
+        <button type="button" class="run-now-execute" (click)="submit()">
+          <i class="bi bi-play-fill"></i>
+          Execute Now
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>

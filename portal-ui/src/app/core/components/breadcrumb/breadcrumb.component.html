@@ -1,0 +1,36 @@
+<div class="page-breadcrumb">
+
+  <div class="breadcrumb-left">
+
+    <a
+      routerLink="/dashboard"
+      class="breadcrumb-home"
+    >
+      <i class="fas fa-home"></i>
+    </a>
+
+    <ng-container *ngFor="let item of items; let last = last">
+
+      <i class="fas fa-chevron-right breadcrumb-separator"></i>
+
+      <span
+        [class.breadcrumb-current]="last"
+        [class.breadcrumb-parent]="!last"
+      >
+        {{ item }}
+      </span>
+
+    </ng-container>
+
+  </div>
+
+  <button
+    type="button"
+    class="breadcrumb-help"
+    (click)="showHelp()"
+    [title]="'Help - ' + currentPage"
+  >
+    <i class="fas fa-question-circle"></i>
+  </button>
+
+</div>

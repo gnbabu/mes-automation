@@ -1,0 +1,108 @@
+{
+  "username": "vishnu",
+  "password": "__PORTAL_PASSWORD__"
+}
+
+SELECT
+    t.name AS TableName,
+    'CREATE TABLE [' + s.name + '].[' + t.name + ']' + CHAR(13) +
+    '(' + CHAR(13) +
+    STRING_AGG(
+        '    [' + c.name + '] ' +
+        TYPE_NAME(c.user_type_id) +
+        CASE
+            WHEN TYPE_NAME(c.user_type_id) IN ('varchar','char')
+                THEN '(' + CASE
+                    WHEN c.max_length = -1 THEN 'MAX'
+                    ELSE CAST(c.max_length AS VARCHAR(10))
+                END + ')'
+
+            WHEN TYPE_NAME(c.user_type_id) IN ('nvarchar','nchar')
+                THEN '(' + CASE
+                    WHEN c.max_length = -1 THEN 'MAX'
+                    ELSE CAST(c.max_length / 2 AS VARCHAR(10))
+                END + ')'
+
+            WHEN TYPE_NAME(c.user_type_id) IN ('decimal','numeric')
+                THEN '(' +
+                     CAST(c.precision AS VARCHAR(10)) +
+                     ',' +
+                     CAST(c.scale AS VARCHAR(10)) +
+                     ')'
+
+            ELSE ''
+        END +
+        CASE
+            WHEN c.is_nullable = 1 THEN ' NULL'
+            ELSE ' NOT NULL'
+        END,
+        ',' + CHAR(13)
+    ) WITHIN GROUP (ORDER BY c.column_id)
+    + CHAR(13) + ');' AS CreateTableScript
+FROM sys.tables t
+JOIN sys.schemas s
+    ON t.schema_id = s.schema_id
+JOIN sys.columns c
+    ON t.object_id = c.object_id
+WHERE s.name = 'aut'
+AND t.name IN (
+    'User',
+    'Execution',
+    'ExecutionType',
+    'ExecutionSchedule',
+    'ExecutionStatus',
+    'ExecutionMode',
+    'ScheduleType',
+    'Environment',
+    'NotificationQueue',
+    'NotificationStatus',
+    'ExecutionResult',
+    'TestCaseAssignment',
+    'Release',
+    'ReleaseTestSuite',
+    'ReleaseTestCase',
+    'TestCase',
+    'TestSuite',
+    'TestSuiteStatus',
+    'TestCaseType',
+    'TestCaseExecutionQueue',
+    'TestScreenshots',
+    'TestCaseExecutionLogs',
+    'AssignmentStatus', 'UserRole','UserStatus'
+)
+GROUP BY
+    s.name,
+    t.name
+ORDER BY
+    t.name;
+
+
+SELECT 'ExecutionType' AS TableName;
+SELECT * FROM aut.ExecutionType;
+
+SELECT 'ExecutionStatus' AS TableName;
+SELECT * FROM aut.ExecutionStatus;
+
+SELECT 'ExecutionMode' AS TableName;
+SELECT * FROM aut.ExecutionMode;
+
+SELECT 'ScheduleType' AS TableName;
+SELECT * FROM aut.ScheduleType;
+
+SELECT 'NotificationStatus' AS TableName;
+SELECT * FROM aut.NotificationStatus;
+
+SELECT 'TestSuiteStatus' AS TableName;
+SELECT * FROM aut.TestSuiteStatus;
+
+SELECT 'TestCaseType' AS TableName;
+SELECT * FROM aut.TestCaseType;
+
+SELECT 'AssignmentStatus' AS TableName;
+SELECT * FROM aut.AssignmentStatus;
+
+SELECT 'UserRole' AS TableName;
+SELECT * FROM aut.UserRole;
+
+SELECT 'UserStatus' AS TableName;
+SELECT * FROM aut.UserStatus;

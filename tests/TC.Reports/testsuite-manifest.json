@@ -1,0 +1,175 @@
+{
+  "testSuiteName": "TC.Reports",
+  "version": "1.0.0",
+  "description": "",
+  "entryAssembly": "TC.Reports.dll",
+  "entryType": "TC.Reports.Tests",
+  "author": "TC.Reports",
+  "testCases": [
+    {
+      "testCaseId": "TCMSPReportTest",
+      "testCaseName": "ShowAllMSPReportsTest",
+      "testCaseDescription": "Display MSP Supplemental Information Report For All Medicaid Ids",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ShowAllMSPReportsTest",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TCMSPReportValidMedIdTest",
+      "testCaseName": "SearchByValidMedicaidId",
+      "testCaseDescription": "Search report by valid Medicaid Id",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "SearchByValidMedicaidId",
+      "displayOrder": 2,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TCMSPReportInValidMedIdTest",
+      "testCaseName": "SearchByInvalidMedicaidId",
+      "testCaseDescription": "Search report by in valid Medicaid Id",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "SearchByInvalidMedicaidId",
+      "displayOrder": 3,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TCMSPReportValidIRNTest",
+      "testCaseName": "SearchByValidIRN",
+      "testCaseDescription": "Search report by valid IRN",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "SearchByValidIRN",
+      "displayOrder": 4,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TCMSPReportInValidIRNTest",
+      "testCaseName": "SearchByInvalidIRN",
+      "testCaseDescription": "Search report by In valid IRN",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "SearchByInvalidIRN",
+      "displayOrder": 5,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TCMSPReportValidIRNMedTest",
+      "testCaseName": "SearchByValidMedicaidIdAndIRN",
+      "testCaseDescription": "Search report by valid IRN & MedicaId",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "SearchByValidMedicaidIdAndIRN",
+      "displayOrder": 6,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TCMSPReportTitle",
+      "testCaseName": "ValidateReportTitle",
+      "testCaseDescription": "",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ValidateReportTitle",
+      "displayOrder": 7,
+      "estimatedDurationSeconds": null,
+      "testCaseType": ""
+    },
+    {
+      "testCaseId": "ValidateMedIdFieldDisplayed",
+      "testCaseName": "ValidateMedIdFieldDisplayed",
+      "testCaseDescription": "",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ValidateMedIdFieldDisplayed",
+      "displayOrder": 8,
+      "estimatedDurationSeconds": null,
+      "testCaseType": ""
+    },
+    {
+      "testCaseId": "ValidateIRNFieldDisplayed",
+      "testCaseName": "ValidateIRNFieldDisplayed",
+      "testCaseDescription": "",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ValidateIRNFieldDisplayed",
+      "displayOrder": 9,
+      "estimatedDurationSeconds": null,
+      "testCaseType": ""
+    },
+    {
+      "testCaseId": "ValidateDisplayRefreshButtonDisplayed",
+      "testCaseName": "ValidateDisplayRefreshButtonDisplayed",
+      "testCaseDescription": "",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ValidateDisplayRefreshButtonDisplayed",
+      "displayOrder": 10,
+      "estimatedDurationSeconds": null,
+      "testCaseType": ""
+    },
+    {
+      "testCaseId": "ValidateRowsPerPageDropdownDisplayed",
+      "testCaseName": "ValidateRowsPerPageDropdownDisplayed",
+      "testCaseDescription": "",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ValidateRowsPerPageDropdownDisplayed",
+      "displayOrder": 11,
+      "estimatedDurationSeconds": null,
+      "testCaseType": ""
+    },
+    {
+      "testCaseId": "ValidateSearchBoxDisplayed",
+      "testCaseName": "ValidateSearchBoxDisplayed",
+      "testCaseDescription": "",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ValidateSearchBoxDisplayed",
+      "displayOrder": 12,
+      "estimatedDurationSeconds": null,
+      "testCaseType": ""
+    },
+    {
+      "testCaseId": "ValidateDisplayColumnsButtonDisplayed",
+      "testCaseName": "ValidateDisplayColumnsButtonDisplayed",
+      "testCaseDescription": "",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ValidateDisplayColumnsButtonDisplayed",
+      "displayOrder": 13,
+      "estimatedDurationSeconds": null,
+      "testCaseType": ""
+    },
+    {
+      "testCaseId": "ValidateExportButtonDisplayed",
+      "testCaseName": "ValidateExportButtonDisplayed",
+      "testCaseDescription": "",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ValidateExportButtonDisplayed",
+      "displayOrder": 14,
+      "estimatedDurationSeconds": null,
+      "testCaseType": ""
+    },
+    {
+      "testCaseId": "ValidateResetFiltersButtonDisplayed",
+      "testCaseName": "ValidateResetFiltersButtonDisplayed",
+      "testCaseDescription": "",
+      "flowName": "",
+      "entryClass": "TC.Reports.Tests.MSPReportsTests",
+      "entryMethod": "ValidateResetFiltersButtonDisplayed",
+      "displayOrder": 15,
+      "estimatedDurationSeconds": null,
+      "testCaseType": ""
+    }
+  ]
+}

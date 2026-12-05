@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/" targetNamespace="http://mes.gov/providerregistration" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:tns="http://mes.gov/providerregistration">
+
+	<types>
+		<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" targetNamespace="http://mes.gov/providerregistration">
+			<xsd:include schemaLocation="ProviderRegistration.xsd"/>
+		</xsd:schema>
+		<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" targetNamespace="http://mes.gov/providerregistration">
+			<xsd:include schemaLocation="ProviderRegistration_MessageHeader.xsd"/>
+		</xsd:schema>
+	</types>
+	
+	<message name="CreateProviderRegistrationRequestMsg">
+		<part element="tns:CreateProviderRegistration" name="parameters"/>
+	</message>
+	<message name="CreateProviderRegistrationResponseMsg">
+		<part element="tns:CreateProviderRegistrationResponse" name="parameters"/>
+	</message>
+	
+	<message name="UpdateProviderRegistrationRequestMsg">
+		<part element="tns:UpdateProviderRegistration" name="parameters"/>
+	</message>
+	<message name="UpdateProviderRegistrationResponseMsg">
+		<part element="tns:CreateProviderRegistrationResponse" name="parameters"/>
+	</message>
+			
+	<message name="UpdateProviderRegistrationFault">
+		<part name="parameters" element="tns:Fault"/>
+	</message>
+	
+	<message name="CreateProviderRegistrationFault">
+		<part name="parameters" element="tns:Fault"/>
+	</message>
+
+	
+	<portType name="ProviderRegistrationSoapPortType">
+
+				
+		<operation name="CreateProviderRegistration">
+			<input message="tns:CreateProviderRegistrationRequestMsg"/>
+			<output message="tns:CreateProviderRegistrationResponseMsg"/>
+			<fault name="fault" message="tns:CreateProviderRegistrationFault"/>
+		</operation>
+        
+		<operation name="UpdateProviderRegistration">
+			<input message="tns:UpdateProviderRegistrationRequestMsg"/>
+			<output message="tns:UpdateProviderRegistrationResponseMsg"/>
+			<fault name="fault" message="tns:UpdateProviderRegistrationFault"/>
+		</operation>
+		
+	</portType>
+	<binding name="ProviderRegistrationSoap" type="tns:ProviderRegistrationSoapPortType">
+		<soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+
+					
+		<operation name="CreateProviderRegistration">
+			<soap:operation soapAction="http://mes.gov/CreateProviderRegistration" style="document"/>
+			<input>
+				<soap:body use="literal"/>
+			</input>
+			<output>
+				<soap:body use="literal"/>
+			</output>
+
+			<fault name="fault">
+              <soap:fault name="fault" use="literal"/>
+            </fault>
+
+		</operation>
+		<operation name="UpdateProviderRegistration">
+			<soap:operation soapAction="http://mes.gov/UpdateProviderRegistration" style="document"/>
+			<input>
+				<soap:body use="literal"/>
+			</input>
+			<output>
+				<soap:body use="literal"/>
+			</output>
+
+			<fault name="fault">
+        <soap:fault name="fault" use="literal"/>
+      </fault>
+
+		</operation>
+				
+	</binding>
+	<service name="ProviderRegistrationService">
+		<port binding="tns:ProviderRegistrationSoap" name="ProviderRegistrationSoap">
+			<soap:address location="http://localhost:7800/providerRegistration/serviceentrypoint"/>
+		</port>
+	</service>
+
+</definitions>
+<!--Version: 1.11.1-->
+<!--Change Description: Initial Draft: 01/22/2026 -->

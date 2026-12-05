@@ -1,0 +1,57 @@
+.activity-log-container {
+  max-width: 100%;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.filter-card {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+  padding: 20px 24px;
+}
+
+.section-card {
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+}
+
+.state-panel {
+  background-color: #ffffff;
+  border: 1px solid #eeeeee;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.05);
+}
+
+.entity-cell {
+  max-width: 220px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.details-cell {
+  max-width: 260px;
+  white-space: normal;
+}
+
+.details-list {
+  padding-left: 18px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.details-list li {
+  color: #4b5563;
+}

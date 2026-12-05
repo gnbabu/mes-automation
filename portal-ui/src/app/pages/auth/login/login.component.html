@@ -1,0 +1,174 @@
+<main class="container-fluid p-0">
+  <div class="row g-0 vh-100">
+    <!-- LEFT SIDE: LOGIN FORM -->
+    <div
+      class="col-lg-6 col-md-12 d-flex align-items-center justify-content-center bg-white left-panel"
+    >
+      <div class="login-wrapper">
+        <!-- LOGO -->
+        <div class="registration-logo-container">
+          <img
+            src="assets/images/logo-full-black.png"
+            alt="Automation Portal"
+            class="registration-logo"
+          />
+        </div>
+        <div class="brand-underline"></div>
+
+        <!-- Heading -->
+        <h1 class="login-title">Login</h1>
+        <p class="subtitle">
+          Access your automation portal to manage, monitor and streamline test
+          workflows securely.
+        </p>
+
+        <!-- SSO Button -->
+        <div class="d-grid mb-4">
+          <button
+            type="button"
+            class="btn btn-maximus-sso"
+            (click)="signInWithSso()">
+            Sign In with Maximus SSO
+          </button>
+        </div>
+
+        <div class="solid-divider my-4">
+          <span>or sign in with username</span>
+        </div>
+
+        <!-- FORM -->
+        <form (ngSubmit)="onSubmit()" [formGroup]="loginForm" novalidate>
+          <!-- Username -->
+          <div class="mb-4">
+            <label for="username" class="form-label">Username</label>
+            <input
+              type="text"
+              id="username"
+              formControlName="username"
+              class="form-control"
+              placeholder="Enter your Username"
+              [ngClass]="{
+                'is-invalid': username?.touched && username?.invalid
+              }"
+            />
+            <div
+              *ngIf="username?.touched && username?.invalid"
+              class="invalid-feedback d-block"
+            >
+              <div *ngIf="username?.errors?.['required']">
+                Username is required.
+              </div>
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="mb-4">
+            <label for="password" class="form-label">Password</label>
+            <div class="position-relative">
+              <input
+                [type]="showPassword ? 'text' : 'password'"
+                id="password"
+                formControlName="password"
+                class="form-control pe-5"
+                placeholder="Enter your password"
+                [ngClass]="{
+                  'is-invalid': password?.touched && password?.invalid
+                }"
+              />
+              <button
+                type="button"
+                class="toggle-eye"
+                (click)="togglePasswordVisibility()"
+                tabindex="-1"
+              >
+                <i
+                  class="fa"
+                  [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"
+                ></i>
+              </button>
+            </div>
+            <div
+              *ngIf="password?.touched && password?.invalid"
+              class="invalid-feedback d-block"
+            >
+              <div *ngIf="password?.errors?.['required']">
+                Password is required.
+              </div>
+              <div *ngIf="password?.errors?.['minlength']">
+                Password must be at least 5 characters.
+              </div>
+            </div>
+          </div>
+
+          <!-- Remember Me -->
+          <div class="mb-4 form-check">
+            <input
+              type="checkbox"
+              id="rememberMe"
+              formControlName="rememberMe"
+              class="form-check-input"
+            />
+            <label class="form-check-label" for="rememberMe">
+              Uncheck this box if you're using a shared or public device.
+            </label>
+          </div>
+
+          <!-- Login Button -->
+          <div class="d-grid mb-4 login-button-wrapper">
+            <button
+              type="submit"
+              class="btn-purple"
+              [disabled]="!loginForm.valid || isSubmitting"
+            >
+              Secure Log In
+            </button>
+          </div>
+
+          <!-- Forgot Links -->
+          <div class="forgot-links text-center mb-4">
+            <a (click)="openForgotUsername()">Forgot user name?</a>
+            <span class="vertical-divider"></span>
+            <a (click)="openForgotPassword()">Forgot your password?</a>
+            <span class="vertical-divider"></span>
+            <a (click)="openLoginTips()">Log in tips</a>
+          </div>
+
+          <hr />
+
+          <!-- Register -->
+          <div
+            class="register-section d-flex justify-content-between align-items-center"
+          >
+            <div class="register-text">
+              <div>First-time users</div>
+              <div>Please register for an account.</div>
+              <div>You will create a username and a password.</div>
+            </div>
+            <button
+              type="button"
+              class="btn-purple register-btn"
+              (click)="onRegisterClick()"
+            >
+              Register
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE: CAROUSEL -->
+    <div
+      class="col-lg-6 d-none d-lg-flex login-background text-white"
+    >
+      <app-login-carousel-view></app-login-carousel-view>
+    </div>
+  </div>
+</main>
+
+<!-- Forgot Password Modal -->
+<app-forgot-password-modal></app-forgot-password-modal>
+<!-- Forgot Username Modal -->
+<app-forgot-username-modal></app-forgot-username-modal>
+<!-- Forgot Login Tips Modal -->
+<app-login-tips-modal></app-login-tips-modal>
+<app-loading-overlay></app-loading-overlay>

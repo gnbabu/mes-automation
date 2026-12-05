@@ -1,0 +1,256 @@
+<app-breadcrumb
+  [items]="[
+    'Environment Management',
+    isEdit ? 'Edit Environment' : 'Create Environment'
+  ]"
+  (helpClick)="openEnvironmentHelp()"
+>
+</app-breadcrumb>
+<div class="environment-management-container">
+  <!-- Header Section -->
+  <div
+    class="header-section d-flex justify-content-between align-items-start mb-3"
+  >
+    <div>
+      <h1 class="mb-1">
+        {{ isEdit ? 'Edit Environment' : 'Create Environment' }}
+      </h1>
+
+      <small class="text-muted">
+        Manage application environments
+      </small>
+    </div>
+  </div>
+
+<div class="brand-header-underline mb-3"></div>
+<div class="user-form-wrapper">
+  <!-- Form -->
+  <form #envForm="ngForm" (ngSubmit)="save()">
+    <div class="row">
+      <!-- Left Column -->
+      <div class="col-md-6">
+        <!-- Environment Name -->
+        <div class="mb-3">
+          <label class="form-label">Environment Name *</label>
+
+          <input
+            name="environmentName"
+            class="form-control"
+            [(ngModel)]="model.environmentName"
+            required
+            maxlength="50"
+            #envName="ngModel"
+            [ngModelOptions]="{ updateOn: 'blur' }"
+            placeholder="e.g. UAT"
+          />
+
+          <div
+            class="text-danger small"
+            *ngIf="envName.touched && envName.invalid"
+          >
+            Environment Name is required.
+          </div>
+        </div>
+
+        <!-- Status -->
+        <div class="mb-3">
+          <label class="form-label">Status *</label>
+
+          <app-dropdown
+            name="isActive"
+            [options]="activeStatusOptions"
+            [textAccessor]="activeStatusLabel"
+            [showPlaceholder]="false"
+            [(ngModel)]="model.isActive"
+            required
+            #status="ngModel"
+            [ngModelOptions]="{ updateOn: 'blur' }"
+          ></app-dropdown>
+
+          <div
+            class="text-danger small"
+            *ngIf="status.touched && status.invalid"
+          >
+            Status is required.
+          </div>
+        </div>
+
+        <!-- Environment URL -->
+        <div class="mb-3">
+          <label class="form-label">Environment URL</label>
+
+          <input
+            name="environmentUrl"
+            class="form-control"
+            [(ngModel)]="model.environmentUrl"
+            maxlength="500"
+            placeholder="e.g. https://ohpnm-e2ep3.omes.maximus.com/OH_PNM_E2EP3/Account/Login.aspx"
+          />
+
+          <div class="form-text">
+            Falls back to the Selenium framework's own hard-coded URL if left blank.
+          </div>
+        </div>
+
+        <!-- Authentication Required - mutually exclusive with Enable SSO (below):
+             checking this unchecks SSO, since a manual username/password login and "no
+             login screen at all" can't both be true for the same environment. -->
+        <div class="mb-3 form-check">
+          <input
+            type="checkbox"
+            class="form-check-input"
+            id="requiresAuthentication"
+            name="requiresAuthentication"
+            [(ngModel)]="model.requiresAuthentication"
+            (ngModelChange)="onRequiresAuthenticationChange($event)"
+          />
+          <label class="form-check-label" for="requiresAuthentication">
+            Authentication Required
+          </label>
+          <div class="form-text">
+            When unchecked, Run Now/Schedule won't ask for a login user and Selenium
+            tests will skip the login step entirely for this environment.
+          </div>
+        </div>
+
+        <!-- Enable SSO - mutually exclusive with Authentication Required (above):
+             checking this unchecks it, since there's no login screen for Selenium to log
+             into either way. -->
+        <div class="mb-3 form-check">
+          <input
+            type="checkbox"
+            class="form-check-input"
+            id="enableSso"
+            name="enableSso"
+            [(ngModel)]="model.enableSso"
+            (ngModelChange)="onEnableSsoChange($event)"
+          />
+          <label class="form-check-label" for="enableSso">
+            Enable SSO
+          </label>
+          <div class="form-text">
+            Check this if the real application uses SSO/third-party authentication in
+            Production and has no login screen of its own for this environment. Run
+            Now/Schedule won't ask for a login user, and Selenium tests will skip the
+            login step entirely. Automatically unchecks Authentication Required, since
+            there's no login screen for it to apply to.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div class="col-md-6">
+
+        <!-- Description -->
+        <div class="mb-3">
+          <label class="form-label">Description</label>
+
+          <textarea
+            rows="4"
+            name="description"
+            class="form-control"
+            [(ngModel)]="model.description"
+            maxlength="255"
+            placeholder="Describe the environment"
+          ></textarea>
+        </div>
+
+        <!-- Theme Configuration -->
+        <div class="mt-4">
+          <div class="card-header bg-light fw-semibold">
+            Environment Theme
+          </div>
+
+          <div class="card-body">
+
+            <!-- Start Color -->
+            <div class="mb-3">
+              <label class="form-label">
+                Header Gradient Start Color
+              </label>
+
+              <div class="d-flex align-items-center gap-3">
+                <input
+                  type="color"
+                  name="headerColorStart"
+                  [(ngModel)]="model.headerColorStart"
+                  class="form-control form-control-color"
+                />
+
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="model.headerColorStart"
+                  placeholder="#5c3c9e"
+                />
+              </div>
+            </div>
+
+            <!-- End Color -->
+            <div class="mb-3">
+              <label class="form-label">
+                Header Gradient End Color
+              </label>
+
+              <div class="d-flex align-items-center gap-3">
+                <input
+                  type="color"
+                  name="headerColorEnd"
+                  [(ngModel)]="model.headerColorEnd"
+                  class="form-control form-control-color"
+                />
+
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="model.headerColorEnd"
+                  placeholder="#7c4dff"
+                />
+              </div>
+            </div>
+
+            <!-- Preview -->
+            <div class="mt-4">
+              <label class="form-label">
+                Preview
+              </label>
+
+              <div
+                class="theme-preview-card"
+                [style.background]="'linear-gradient(135deg,' + model.headerColorStart + ',' + model.headerColorEnd + ')'"
+              >
+                {{ model.environmentName || 'Environment Name' }}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="d-flex justify-content-end mt-4 gap-2 flex-wrap">
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="cancel()"
+      >
+        Cancel
+      </button>
+
+      <button
+        *ngIf="
+          (!isEdit && permission?.canCreate) ||
+          (isEdit && permission?.canEdit)
+        "
+        type="submit"
+        class="btn-purple"
+        [disabled]="!envForm.valid || isSaving"
+      >
+        {{ isEdit ? "Update Environment" : "Create Environment" }}
+      </button>
+    </div>
+  </form>
+</div>
+
+</div>

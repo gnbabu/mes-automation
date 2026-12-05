@@ -1,0 +1,134 @@
+.environment-management-container {
+  max-width: 100%;
+}
+
+/* Header */
+.header-section {
+  background-color: transparent;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* Header */
+.headerTitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: #6a0dad; /* purple */
+}
+
+.brand-underline {
+  /* width: 60px; */
+  height: 3px;
+  background: #6c3483;
+  margin-bottom: 25px;
+}
+
+/* Labels */
+.user-form-wrapper .form-label {
+  font-weight: 600;
+  color: #6a0dad; /* purple */
+}
+
+/* Inputs */
+.user-form-wrapper .form-control,
+.user-form-wrapper .form-select {
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: none;
+  transition: all 0.2s ease-in-out;
+  border: 2px solid #6c3483;
+  height: 44px;
+  border-radius: 6px;
+}
+
+.user-form-wrapper .form-control:focus,
+.user-form-wrapper .form-select:focus {
+  border-color: #6a0dad;
+  box-shadow: 0 0 0 0.2rem rgba(150, 70, 255, 0.2);
+}
+
+/* The two rules above are scoped by Angular to elements directly in *this*
+   component's own template (default view encapsulation) - they no longer reach a
+   <select> that now lives inside <app-dropdown>'s own child-component template.
+   Mirrored here via ::ng-deep so the Status dropdown keeps its exact look. */
+.user-form-wrapper ::ng-deep app-dropdown select {
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: none;
+  transition: all 0.2s ease-in-out;
+  border: 2px solid #6c3483;
+  height: 44px;
+}
+
+.user-form-wrapper ::ng-deep app-dropdown select:focus {
+  border-color: #6a0dad;
+  box-shadow: 0 0 0 0.2rem rgba(150, 70, 255, 0.2);
+}
+
+/* Upload button */
+.user-form-wrapper .input-group-text {
+  border-radius: 10px;
+  background: #6a0dad;
+  color: #fff;
+  cursor: pointer;
+  border: none;
+}
+
+/* Purple button same as login */
+.btn-purple {
+  background-color: #6c3483;
+  color: white;
+  padding: 11px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.btn-purple:hover {
+  background: linear-gradient(to right, #8f3aff, #b46aff);
+}
+
+/* Cancel button */
+.btn-outline-secondary {
+  border-radius: 10px;
+  padding: 10px 22px;
+}
+
+/* Responsive columns spacing */
+@media (max-width: 768px) {
+  .user-form-wrapper {
+    padding: 20px;
+  }
+}
+
+.text-danger {
+  font-size: 1rem !important;
+}
+
+textarea.form-control {
+  height: auto !important;
+}
+
+.theme-preview-card {
+  height: 70px;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .15);
+}

@@ -1,0 +1,186 @@
+<app-breadcrumb
+  [items]="['Environment Management']"
+  (helpClick)="openEnvironmentHelp()"
+>
+</app-breadcrumb>
+<div class="environment-management-container">
+  <!-- Header Section -->
+  <div
+    class="header-section d-flex justify-content-between align-items-start mb-3"
+  >
+    <div>
+      <h1 class="mb-1">Environment Management</h1>
+      <small class="text-muted">Manage application environments</small>
+    </div>
+  </div>
+
+  <div class="brand-header-underline mb-3"></div>
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0"></h4>
+    <a *ngIf="permission?.canCreate" routerLink="/environment-management/new" class="btn btn-danger">
+      <i class="fas fa-plus me-2"></i> Create Environment
+    </a>
+  </div>
+
+  <!-- Search / status filter -->
+  <div class="filter-card d-flex flex-wrap gap-3 align-items-center mb-4 user-form-wrapper">
+    <div class="flex-grow-1" style="min-width: 220px">
+      <label class="form-label">Search</label>
+      <input
+        type="text"
+        class="form-control"
+        placeholder="Search by name or description..."
+        [(ngModel)]="search"
+      />
+    </div>
+    <div>
+      <label class="form-label">Status</label>
+      <app-dropdown
+        [options]="statusFilterOptions"
+        [textAccessor]="identityTextAccessor"
+        [showPlaceholder]="false"
+        [(selected)]="statusFilter"
+      ></app-dropdown>
+    </div>
+  </div>
+
+  <!-- Loading / empty states -->
+  <div *ngIf="loading" class="state-panel text-center py-5">
+    <div class="spinner-border text-danger mb-3" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <div class="text-muted fw-semibold">Loading environments...</div>
+  </div>
+
+  <div
+    *ngIf="!loading && filteredEnvironments.length === 0"
+    class="state-panel text-center py-5"
+  >
+    <i class="fas fa-layer-group fa-2x text-muted mb-3"></i>
+    <div class="text-muted fw-semibold">No environments found.</div>
+    <div class="text-muted small mt-1" *ngIf="search || statusFilter !== 'All'">
+      Try adjusting your search or status filter.
+    </div>
+  </div>
+
+  <!-- ✅ 3 Columns Per Row -->
+  <div class="row g-4" *ngIf="!loading && filteredEnvironments.length > 0">
+    <div class="col-12 col-md-6 col-lg-4" *ngFor="let env of filteredEnvironments">
+      <div class="card env-card h-100">
+        <div
+          class="env-header"
+          [style.background]="
+            'linear-gradient(135deg,' +
+            (env.headerColorStart || '#5c3c9e') +
+            ',' +
+            (env.headerColorEnd || '#7c4dff') +
+            ')'
+          "
+        >
+
+          <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-layer-group env-icon"></i>&nbsp;
+            <div>
+              <div class="fw-bold">
+                {{ env.environmentName }}
+              </div>
+              <small class="env-subtitle">
+                {{ env.description || 'Environment' }}
+              </small>
+            </div>
+          </div>
+
+          <span
+            class="status-pill"
+            [class.status-active]="env.isActive"
+            [class.status-inactive]="!env.isActive"
+          >
+            <span class="status-dot"></span>
+            {{ env.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+
+        <div class="card-body env-body">
+          <div class="env-metrics">
+            <div class="env-metric">
+              <i class="fas fa-calendar-alt"></i>
+              <div>
+                <div class="metric-label">Created On</div>
+                <div class="metric-value">
+                  {{ env.createdOn | date:'dd-MMM-yyyy' }}
+                </div>
+              </div>
+            </div>
+            <div class="env-metric">
+              <i class="fas fa-user"></i>
+              <div>
+                <div class="metric-label">Created By</div>
+                <div class="metric-value">
+                  {{ env.userName }}
+                </div>
+              </div>
+            </div>
+            <div class="env-metric">
+              <i class="fas fa-layer-group"></i>
+              <div>
+                <div class="metric-label">Used By</div>
+                <div class="metric-value">
+                  {{ env.releaseCount }} release(s)
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="env-actions d-flex justify-content-end gap-2 mt-3 flex-wrap">
+
+            <a *ngIf="permission?.canEdit"
+              class="btn btn-outline-secondary btn-sm"
+              [routerLink]="['/environment-management/edit', env.environmentId]"
+            >
+              <i class="fas fa-pen me-1"></i>
+              Edit
+            </a>
+
+            <button *ngIf="permission?.canEdit"
+              class="btn btn-sm"
+              [ngClass]="
+                env.isActive
+                  ? 'btn-outline-warning'
+                  : 'btn-outline-success'
+              "
+              (click)="toggle(env)"
+            >
+              <i
+                class="fas me-1"
+                [ngClass]="
+                  env.isActive
+                    ? 'fa-pause'
+                    : 'fa-play'
+                "
+              ></i>
+
+              {{ env.isActive ? 'Disable' : 'Enable' }}
+            </button>
+
+            <button *ngIf="permission?.canDelete"
+              class="btn btn-outline-danger btn-sm"
+              [disabled]="env.releaseCount > 0"
+              [title]="
+                env.releaseCount > 0
+                  ? 'Cannot delete: used by ' +
+                      env.releaseCount +
+                      ' release(s). Disable it instead.'
+                  : ''
+              "
+              (click)="delete(env)"
+            >
+              <i class="fas fa-trash-alt me-1"></i>
+              Delete
+            </button>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

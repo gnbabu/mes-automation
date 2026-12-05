@@ -1,0 +1,674 @@
+<app-breadcrumb [items]="[
+    'Release Management'
+  ]" (helpClick)="openEnvironmentHelp()">
+</app-breadcrumb>
+
+<div class="release-builder-container">
+  <!-- Header Section -->
+  <div class="header-section d-flex justify-content-between align-items-start mb-3">
+    <div>
+      <h1 class="mb-1">{{ isEdit ? 'Edit Release' : 'Create Release' }}</h1>
+      <small class="text-muted">Define release details and select test suites and/or individual test cases to include in
+        this release.</small>
+    </div>
+  </div>
+
+  <div class="brand-header-underline mb-3"></div>
+
+  <div id="release-validation-summary" class="alert alert-danger validation-summary" role="alert" aria-live="assertive"
+    *ngIf="
+      validationErrors.length > 0 ||
+      apiError
+    ">
+
+    <div class="validation-summary-header">
+
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+
+      Please correct the following before saving:
+
+    </div>
+
+    <ul class="mb-0 mt-2" *ngIf="validationErrors.length > 0">
+
+      <li *ngFor="let error of validationErrors">
+
+        {{ error }}
+
+      </li>
+
+    </ul>
+
+    <div class="mt-2" *ngIf="apiError">
+
+      {{ apiError }}
+
+    </div>
+
+  </div>
+
+  <!-- Release Information -->
+  <form #releaseForm="ngForm" class="filter-card user-form-wrapper mb-4" novalidate (ngSubmit)="save()">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+      <div></div>
+
+      <div class="d-flex gap-2 release-info-actions">
+
+        <button type="button" class="btn btn-outline-secondary" (click)="cancel()">
+
+          Cancel
+
+        </button>
+
+        <button *ngIf="
+            (!isEdit && permission?.canCreate) ||
+            (isEdit && permission?.canEdit)
+          " type="submit" class="btn-purple" [disabled]="isSaving">
+
+          <span *ngIf="isSaving" class="spinner-border spinner-border-sm" aria-hidden="true">
+          </span>
+
+          <i *ngIf="!isSaving" class="bi bi-save-fill me-2">
+          </i>
+
+          {{
+          isSaving
+          ? 'Saving...'
+          : (
+          isEdit
+          ? 'Update Release'
+          : 'Create Release'
+          )
+          }}
+
+        </button>
+
+      </div>
+
+    </div>
+
+    <div class="row">
+
+      <div class="col-md-4">
+
+        <label class="form-label">
+          Release Name *
+        </label>
+
+        <input #releaseName="ngModel" id="releaseName" name="releaseName" type="text" class="form-control"
+          [class.is-invalid]="
+    saveAttempted &&
+    releaseName.invalid
+  " [(ngModel)]="model.releaseName" placeholder="e.g. OHPNM Release" maxlength="100" required
+          [disabled]="!canEditIdentity" aria-describedby="releaseNameError" />
+
+        <div id="releaseNameError" class="invalid-feedback" *ngIf="
+    saveAttempted &&
+    releaseName.errors?.['required']
+  ">
+
+          Release Name is required.
+
+        </div>
+
+      </div>
+
+      <div class="col-md-4">
+
+        <label class="form-label">
+          Version *
+        </label>
+
+        <input #version="ngModel" id="version" name="version" type="text" class="form-control" [class.is-invalid]="
+    saveAttempted &&
+    version.invalid
+  " [(ngModel)]="model.version" placeholder="e.g. 2.5.0" maxlength="50" required [disabled]="!canEditIdentity"
+          aria-describedby="versionError" />
+
+        <div id="versionError" class="invalid-feedback" *ngIf="
+    saveAttempted &&
+    version.errors?.['required']
+  ">
+
+          Version is required.
+
+        </div>
+
+      </div>
+
+      <div class="col-md-4">
+
+        <label class="form-label">
+          Environment *
+        </label>
+
+        <div [class.dropdown-invalid]="
+    saveAttempted &&
+    (
+      model.environmentId === undefined ||
+      model.environmentId === null
+    )
+  ">
+
+          <app-dropdown [options]="selectableEnvironments" [textAccessor]="environmentOptionLabel"
+            bindValue="environmentId" placeholder="Select an environment" [(selected)]="model.environmentId"
+            [disabled]="!canEditIdentity">
+          </app-dropdown>
+
+        </div>
+
+        <div class="field-error" *ngIf="
+    saveAttempted &&
+    (
+      model.environmentId === undefined ||
+      model.environmentId === null
+    )
+  ">
+
+          Environment is required.
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="row mt-4">
+
+      <!-- Description -->
+      <div class="col-lg-6">
+        <label class="form-label">
+          Description
+        </label>
+
+        <textarea #description="ngModel" id="description" name="description" rows="7" maxlength="255"
+          class="form-control release-description" [class.is-invalid]="
+    saveAttempted &&
+    description.invalid
+  " [(ngModel)]="model.description" placeholder="Describe the release, scope, and objectives...">
+</textarea>
+
+        <div class="d-flex justify-content-between">
+
+          <div class="invalid-feedback" *ngIf="
+      saveAttempted &&
+      description.errors?.['maxlength']
+    ">
+
+            Description cannot exceed 255 characters.
+
+          </div>
+
+          <small class="text-muted ms-auto">
+
+            {{ model.description?.length || 0 }}/255
+
+          </small>
+
+        </div>
+      </div>
+
+      <!-- Release Theme -->
+      <div class="col-lg-6">
+        <label class="form-label">
+          Release Theme
+        </label>
+
+        <div class="row">
+
+          <!-- Start Color -->
+          <div class="col-md-6">
+
+            <label for="headerColorStart" class="form-label">
+
+              Start Color
+
+            </label>
+
+            <div class="d-flex align-items-center gap-2">
+
+              <input type="color" id="headerColorStartPicker" name="headerColorStartPicker"
+                [(ngModel)]="model.headerColorStart" class="form-control form-control-color" />
+
+              <input #headerColorStart="ngModel" type="text" id="headerColorStart" name="headerColorStart"
+                class="form-control" [(ngModel)]="model.headerColorStart" placeholder="#5c3c9e" maxlength="7" required
+                pattern="^#[0-9A-Fa-f]{6}$" [class.is-invalid]="
+          saveAttempted &&
+          headerColorStart.invalid
+        " />
+
+            </div>
+
+            <div class="field-error" *ngIf="
+        saveAttempted &&
+        headerColorStart.invalid
+      ">
+
+              Enter a valid six-digit hex color.
+
+            </div>
+
+          </div>
+
+          <!-- End Color -->
+          <div class="col-md-6">
+
+            <label for="headerColorEnd" class="form-label">
+
+              End Color
+
+            </label>
+
+            <div class="d-flex align-items-center gap-2">
+
+              <input type="color" id="headerColorEndPicker" name="headerColorEndPicker"
+                [(ngModel)]="model.headerColorEnd" class="form-control form-control-color" />
+
+              <input #headerColorEnd="ngModel" type="text" id="headerColorEnd" name="headerColorEnd"
+                class="form-control" [(ngModel)]="model.headerColorEnd" placeholder="#7c4dff" maxlength="7" required
+                pattern="^#[0-9A-Fa-f]{6}$" [class.is-invalid]="
+          saveAttempted &&
+          headerColorEnd.invalid
+        " />
+
+            </div>
+
+            <div class="field-error" *ngIf="
+        saveAttempted &&
+        headerColorEnd.invalid
+      ">
+
+              Enter a valid six-digit hex color.
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <label class="form-label mt-3">
+          Release Card Preview
+        </label>
+
+        <div class="release-theme-preview" [style.background]="
+                'linear-gradient(135deg,' +
+                model.headerColorStart +
+                ',' +
+                model.headerColorEnd +
+                ')'
+            ">
+
+          <div class="preview-release-name">
+            {{ model.releaseName || 'Release Name' }}
+          </div>
+
+          <div class="preview-release-version">
+            {{ model.version || 'Version' }}
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </form>
+
+  <!-- Main Area -->
+  <div class="selection-grid">
+
+    <!-- Test Suites -->
+
+    <div class="selection-card">
+
+      <div class="list-header">
+
+        <div>
+
+          <div class="card-title mb-1">
+
+            <i class="bi bi-box-seam-fill me-2"></i>
+
+            Test Suites
+
+          </div>
+
+          <div class="list-description">
+
+            Select entire test suites to include all their test cases.
+
+          </div>
+
+        </div>
+
+        <button *ngIf="canModifyRelease" type="button" class="btn btn-purple btn-sm" (click)="selectAllTestSuites()">
+          <i class="bi bi-check2-square me-1"></i>
+          {{ areAllTestSuitesSelected ? 'Unselect All' : 'Select All' }}
+        </button>
+
+      </div>
+
+      <div class="filters-row2">
+        <input class="form-control" placeholder="Search test suites..." [(ngModel)]="testSuiteSearch" />
+      </div>
+      <div class="selection-card-content">
+        <div class="selection-list">
+
+          <div class="selection-row modern-selection-row" *ngFor="let suite of filteredTestSuites">
+
+            <input *ngIf="canModifyRelease" type="checkbox" [checked]="isTestSuiteSelected(suite.testSuiteId)"
+              (change)="toggleTestSuite(suite)" />
+
+            <div class="selection-content">
+
+              <div class="selection-name">
+                {{ suite.testSuiteName }}
+              </div>
+              <div class="selection-subtitle">
+                v{{ suite.version }}
+                <span class="test-count">
+                  | {{ suite.testCaseCount }} test cases
+                </span>
+              </div>
+
+            </div>
+
+            <span class="status-pill" [ngClass]="getStatusClass(suite.status)">
+              {{ suite.status }}
+            </span>
+
+          </div>
+
+        </div>
+        <br />
+        <div class="selection-footer">
+
+          <span>
+            {{ selectedTestSuiteCount }}
+            test suite{{ selectedTestSuiteCount !== 1 ? 's' : '' }}
+            selected
+          </span>
+
+          <span>
+            {{ totalSelectedTestCases }}
+            test cases will be added
+          </span>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Test Cases -->
+
+    <div class="selection-card">
+
+      <div class="list-header">
+
+        <div>
+
+          <div class="card-title mb-1">
+
+            <i class="bi bi-file-earmark-text-fill me-2"></i>
+
+            Test Cases
+
+          </div>
+
+          <div class="list-description">
+
+            Select individual test cases to include in this release.
+
+          </div>
+
+        </div>
+
+        <button *ngIf="canModifyRelease" type="button" class="btn btn-purple btn-sm" (click)="selectAllTestCases()">
+          <i class="bi bi-check2-square me-1"></i>
+          {{ areAllTestCasesSelected ? 'Unselect All' : 'Select All' }}
+        </button>
+
+      </div>
+
+      <div class="filters-row">
+
+        <input class="form-control" placeholder="Search test cases..." [(ngModel)]="testCaseSearch" />
+
+        <app-dropdown [options]="statusOptions" [textAccessor]="statusTextAccessor" bindValue="testCaseTypeName"
+          placeholder="All Types" [(selected)]="selectedStatusFilter">
+        </app-dropdown>
+
+      </div>
+      <div class="selection-card-content">
+        <div class="selection-list">
+
+          <div class="selection-row modern-selection-row" *ngFor="let tc of filteredTestCases">
+
+            <input *ngIf="canModifyRelease" type="checkbox" [checked]="isTestCaseSelected(tc.testCaseId)"
+              (change)="toggleTestCase(tc)" />
+
+            <div class="selection-content">
+
+              <div class="selection-name">
+                {{ tc.testCaseName }}
+              </div>
+
+              <div class="selection-subtitle">
+                {{ tc.testCaseDescription }}
+              </div>
+
+            </div>
+
+            <span class="badge bg-primary">
+              Functional
+            </span>
+
+          </div>
+
+        </div>
+        <br />
+        <div class="selection-footer">
+
+          <span>
+            {{ selectedTestCaseCount }}
+            test case{{ selectedTestCaseCount !== 1 ? 's' : '' }}
+            selected
+          </span>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Selected -->
+
+    <div class="selection-card">
+
+      <div class="selected-release-header">
+
+        <div>
+
+          <div class="card-title mb-1">
+
+            <i class="bi bi-check-circle-fill me-2"></i>
+
+            Selected for Release
+
+          </div>
+
+          <div class="selected-release-subtitle">
+
+            Test suites and test cases that will be included in this release.
+
+          </div>
+
+        </div>
+
+        <button *ngIf="canModifyRelease" class="btn btn-sm btn-outline-danger" (click)="clearSelections()">
+
+          <i class="bi bi-trash me-1"></i>
+
+          Clear All
+
+        </button>
+
+      </div>
+
+      <div class="selection-card-content">
+
+        <!-- Test Suites -->
+        <div class="selected-panel-content">
+          <div class="accordion-section mt-3">
+
+            <div class="accordion-title">
+
+              <i class="bi bi-box-seam-fill me-2"></i>
+
+              Test Suites
+              ({{ selectedTestSuiteCount }})
+
+            </div>
+
+            <div class="selected-row" *ngFor="let suite of selectedTestSuites">
+
+              <div>
+
+                <div class="selected-main-text">
+                  {{ suite.testSuiteName }}
+                </div>
+
+                <div class="selected-sub-text">
+                  v{{ suite.version }}
+                </div>
+
+              </div>
+
+              <div class="d-flex align-items-center gap-2">
+
+                <span class="status-pill" [ngClass]="getStatusClass(suite.status)">
+
+                  {{ suite.status }}
+
+                </span>
+
+                <button *ngIf="canModifyRelease" class="remove-btn" (click)="removeTestSuite(
+                                suite.testSuiteId)">
+
+                  <i class="bi bi-x-lg"></i>
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+          <!-- Test Cases -->
+          <div class="accordion-section mt-3">
+
+            <div class="accordion-title">
+
+              <i class="bi bi-file-earmark-text-fill me-2"></i>
+
+              Individual Test Cases
+              ({{ selectedTestCaseCount }})
+
+            </div>
+
+            <div class="selected-row" *ngFor="let tc of selectedTestCases">
+
+              <div>
+
+                <div class="selected-main-text">
+                  {{ tc.testCaseName }}
+                </div>
+
+                <div class="selected-sub-text">
+                  {{ tc.testCaseDescription }}
+                </div>
+
+              </div>
+
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary">
+                  Functional
+                </span>
+                <button *ngIf="canModifyRelease" class="remove-btn" (click)="removeTestCase(
+                                tc.testCaseId)">
+
+                  <i class="bi bi-x-lg"></i>
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+        <!-- Summary -->
+        <br />
+        <div class="release-summary-card">
+
+          <div class="summary-header">
+
+            <i class="bi bi-bar-chart-fill me-2"></i>
+
+            Release Summary
+
+          </div>
+
+          <div class="summary-line">
+
+            <span>
+              Test Suites Selected
+            </span>
+
+            <strong>
+              {{ selectedTestSuiteCount }}
+            </strong>
+
+          </div>
+
+          <div class="summary-line">
+
+            <span>
+              Individual Test Cases Selected
+            </span>
+
+            <strong>
+              {{ selectedTestCaseCount }}
+            </strong>
+
+          </div>
+
+          <div class="summary-header2">
+            <div>
+              Total Test Cases In Release
+            </div>
+            <div class="summary-header-count">
+              {{ totalSelectedTestCases }}
+            </div>
+          </div>
+
+          <div class="summary-line estimated-row">
+
+            <span>
+              Estimated Execution Time
+            </span>
+
+            <strong>
+
+              <i class="bi bi-clock-history me-1"></i>
+
+              {{ estimatedExecutionTime }}
+
+            </strong>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,23 @@
+{
+  "userGuid": "358f0783-ec0d-474b-82a5-f23a9c21b2f0",
+  "packages": [
+    {
+      "fileName": "TC.MemberEligibilitySearch.zip",
+      "testSuiteName": "Member Eligibility Search",
+      "version": "1.0.0",
+      "releaseNotes": "Initial release of Member Eligibility Search tests."
+    },
+    {
+      "fileName": "TC.ProviderEnrollment.zip",
+      "testSuiteName": "Provider Enrollment",
+      "version": "1.0.0",
+      "releaseNotes": "Initial release of Provider Enrollment tests."
+    },
+    {
+      "fileName": "TC.AddressValidation.zip",
+      "testSuiteName": "Address Validation",
+      "version": "2.1.0",
+      "releaseNotes": "Updated address validation scenarios."
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+<app-breadcrumb [items]="[
+    'User & Role Management'
+  ]" (helpClick)="openEnvironmentHelp()">
+</app-breadcrumb>
+
+<div class="header-section d-flex justify-content-between align-items-start">
+  <div *ngIf="!showForm">
+    <h1>User & Role Management</h1>
+    <small><i class="bi bi-person-gear me-1"></i> Administrative Task</small>
+  </div>
+</div>
+<div *ngIf="!showForm" class="brand-header-underline"></div>
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-1"></h4>
+  </div>
+  <button class="btn btn-danger" (click)="onAddUser()" *ngIf="!showForm && permission?.canCreate">
+    <i class="fas fa-plus me-2"></i> Add New User
+  </button>
+</div>
+<div *ngIf="!showForm" class="filter-card user-form-wrapper d-flex flex-wrap align-items-center gap-3 p-3">
+  <!-- Search -->
+  <div class="filter-group">
+    <label class="filter-label">User</label>
+    <input type="text" class="form-control search" placeholder="Search by name or email" [(ngModel)]="filters.search"
+      (ngModelChange)="onFilterChange()" style="min-width: 220px" />
+  </div>
+
+  <!-- Status -->
+  <div class="filter-group">
+    <label class="filter-label">Status</label>
+    <app-dropdown
+        class="filter-select"
+        [options]="statuses"
+        textAccessor="statusName"
+        bindValue="statusId"
+        [showPlaceholder]="false"
+        [(selected)]="filters.status"
+        (selectionChange)="onFilterChange()">
+    </app-dropdown>
+  </div>
+
+  <!-- Role -->
+  <div class="filter-group">
+    <label class="filter-label">Roles</label>
+    <app-dropdown
+        class="filter-select"
+        [options]="roles"
+        textAccessor="roleName"
+        bindValue="roleId"
+        [showPlaceholder]="false"
+        [(selected)]="filters.role"
+        (selectionChange)="onFilterChange()">
+    </app-dropdown>
+  </div>
+
+  <!-- Priority -->
+  <div class="filter-group">
+    <label class="filter-label">Priority</label>
+    <app-dropdown
+        class="filter-select"
+        [options]="priorities"
+        textAccessor="priorityName"
+        bindValue="priorityId"
+        [showPlaceholder]="false"
+        [(selected)]="filters.priority"
+        (selectionChange)="onFilterChange()">
+    </app-dropdown>
+  </div>
+</div>
+<div *ngIf="!showForm" class="active-filters-bar">
+
+  <div class="active-filters-left">
+
+    <span class="active-filters-title">
+      Active Filters
+    </span>
+
+    <div class="filter-tags">
+
+      <button *ngIf="filters.search" class="filter-chip" (click)="clearSearch()">
+
+        User: {{ filters.search }}
+
+        <i class="fas fa-times"></i>
+
+      </button>
+
+      <button *ngIf="hasStatusFilter" class="filter-chip" (click)="clearStatus()">
+
+        {{ getStatusFilterLabel() }}
+
+        <i class="fas fa-times"></i>
+
+      </button>
+
+      <button *ngIf="hasRoleFilter" class="filter-chip" (click)="clearRole()">
+
+        {{ getRoleFilterLabel() }}
+
+        <i class="fas fa-times"></i>
+
+      </button>
+
+      <button *ngIf="hasPriorityFilter" class="filter-chip" (click)="clearPriority()">
+
+        {{ getPriorityFilterLabel() }}
+
+        <i class="fas fa-times"></i>
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <div class="active-filters-right">
+
+    <span class="user-count">
+
+      {{ filteredUsers.length }}
+
+      Users Found
+
+    </span>
+
+  </div>
+
+</div>
+<div *ngIf="!showForm" class="table-card">
+  <h5>Users List</h5>
+  <app-user-list *ngIf="!showForm" [users]="filteredUsers" (editUser)="onEditUser($event)">
+  </app-user-list>
+</div>

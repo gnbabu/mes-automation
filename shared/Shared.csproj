@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Clients\**" />
+    <Compile Remove="Connected Services\**" />
+    <Compile Remove="Contracts\Claims\**" />
+    <Compile Remove="Contracts\Hospice\**" />
+    <Compile Remove="Contracts\PriorAuthorization\**" />
+    <EmbeddedResource Remove="Clients\**" />
+    <EmbeddedResource Remove="Connected Services\**" />
+    <EmbeddedResource Remove="Contracts\Claims\**" />
+    <EmbeddedResource Remove="Contracts\Hospice\**" />
+    <EmbeddedResource Remove="Contracts\PriorAuthorization\**" />
+    <None Remove="Clients\**" />
+    <None Remove="Connected Services\**" />
+    <None Remove="Contracts\Claims\**" />
+    <None Remove="Contracts\Hospice\**" />
+    <None Remove="Contracts\PriorAuthorization\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" Version="4.0.16" />
+    <PackageReference Include="AWSSDK.SecretsManager" Version="4.0.4.1" />
+    <PackageReference Include="AWSSDK.SecretsManager.Caching" Version="2.0.0" />
+    <PackageReference Include="Cronos" Version="0.11.1" />
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <PackageReference Include="IBMMQDotnetClient" Version="9.4.5" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="8.0.2" />
+    <PackageReference Include="Polly" Version="8.6.5" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.2.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.ServiceModel.Duplex" Version="6.0.0" />
+    <PackageReference Include="System.ServiceModel.Http" Version="10.0.652802" />
+    <PackageReference Include="System.ServiceModel.NetTcp" Version="10.0.652802" />
+    <PackageReference Include="System.ServiceModel.Primitives" Version="10.0.652802" />
+    <PackageReference Include="System.ServiceModel.Security" Version="6.0.0" />
+    <PackageReference Include="System.ServiceModel.Federation" Version="10.0.652802" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Contracts\MemberEligibility\" />
+    <Folder Include="Contracts\ProviderManagement\" />
+    <Folder Include="Contracts\ProviderFinancial\" />
+  </ItemGroup>
+</Project>

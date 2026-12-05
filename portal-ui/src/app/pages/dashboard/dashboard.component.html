@@ -1,0 +1,450 @@
+<app-breadcrumb [items]="[
+    'Test Case Execution Summary'
+  ]" (helpClick)="openEnvironmentHelp()">
+</app-breadcrumb>
+<div class="dashboard-container">
+  <div class="header-section d-flex justify-content-between align-items-start">
+    <div>
+      <h1>Test Case Execution Summary</h1>
+    </div>
+  </div>
+  <div class="brand-header-underline"></div>
+
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <p class="mt-1 mb-0 fw-semibold" *ngIf="selectedRelease">
+        Release:
+        <span class="text-primary">{{ summary?.releaseName }} v{{ summary?.releaseVersion }}</span>
+        <span class="status-pill ms-2" [ngClass]="releaseLifecycleBadgeClass(summary?.releaseLifecycle ?? '')">
+          {{ summary?.releaseLifecycle }}
+        </span>
+      </p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-primary" [disabled]="!selectedRelease" (click)="onExportCsv()">
+        <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+      </button>
+      <button class="btn btn-primary" [disabled]="!selectedRelease" (click)="onExportPdf()">
+        <i class="bi bi-file-earmark-pdf"></i> Export PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-card user-form-wrapper p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-end flex-wrap">
+      <div class="d-flex gap-2 align-items-end flex-wrap">
+        <div class="filter-group">
+          <label for="environmentSelect" class="filter-label">
+            Environment
+          </label>
+          <app-dropdown id="environmentSelect" [options]="environments" valueAccessor="environmentId"
+            textAccessor="environmentName" placeholder="Select Environment" [(selected)]="selectedEnvironment"
+            (selectionChange)="onEnvironmentChange($event)">
+          </app-dropdown>
+        </div>
+        <div class="filter-group">
+          <label for="releaseSelect" class="filter-label">
+            Release
+          </label>
+          <app-dropdown id="releaseSelect" [options]="releases" valueAccessor="releaseId" textAccessor="releaseName"
+            placeholder="Select Release" [(selected)]="selectedRelease" (selectionChange)="onReleaseChange($event)">
+          </app-dropdown>
+        </div>
+      </div>
+
+      <!-- Stats aligned to right -->
+      <div class="dashboard-actions" *ngIf="selectedRelease">
+
+        <button class="btn btn-outline-secondary refresh-btn" [disabled]="!selectedRelease" (click)="onRefreshClick()"
+          title="Refresh data for the selected release">
+
+          <i class="bi bi-arrow-clockwise"></i>
+          <span>Refresh</span>
+
+        </button>
+
+        <div class="freshness-card" [ngClass]="{
+      live: executionDetails?.executionDuration !== 'Not Started'
+    }" [title]="
+      executionDetails?.executionDuration !== 'Not Started'
+      ? 'Execution data available'
+      : 'No execution data yet'
+    ">
+
+          <div class="freshness-icon">
+            <i class="bi" [ngClass]="
+          executionDetails?.executionDuration !== 'Not Started'
+          ? 'bi-arrow-repeat'
+          : 'bi-clock-history'
+        ">
+            </i>
+          </div>
+
+          <div class="freshness-content">
+            <div class="freshness-label">
+              Last Updated
+            </div>
+
+            <div class="freshness-value">
+              {{ lastUpdatedLabel }}
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 CARD SUMMARY - Testers see their own "My Results" scoped to just their
+       assigned test cases; Admin/Manager/Viewer see the release-wide totals as
+       before. -->
+  <div class="row g-3" [ngClass]="isPersonalizedView ? 'mb-2' : 'mb-4'" *ngIf="selectedRelease">
+    <!-- TOTAL TESTS -->
+    <div class="col-md-3">
+      <div class="summary-card bg-white shadow-sm border-total">
+        <p class="text-muted small mb-1">{{ isPersonalizedView ? 'MY TOTAL TESTS' : 'TOTAL TESTS' }}</p>
+        <h3 class="fw-bold">{{ summary?.totalTests ?? 0 }}</h3>
+      </div>
+    </div>
+
+    <!-- PASSED -->
+    <div class="col-md-3">
+      <div class="summary-card bg-white shadow-sm border-passed">
+        <p class="text-muted small mb-1">PASSED</p>
+
+        <h3 class="fw-bold text-success">
+          {{ summary?.passedTests ?? 0 }}
+        </h3>
+
+        <p class="text-muted small">
+          {{ summary?.passedChangePercent ?? 0 | number:'1.0-1' }}%
+          vs last release
+        </p>
+      </div>
+    </div>
+
+    <!-- FAILED -->
+    <div class="col-md-3">
+      <div class="summary-card bg-white shadow-sm border-failed">
+        <p class="text-muted small mb-1">FAILED</p>
+
+        <h3 class="fw-bold text-danger">
+          {{ summary?.failedTests ?? 0 }}
+        </h3>
+
+        <p class="text-muted small">
+          {{ summary?.failedChangePercent ?? 0 | number:'1.0-1' }}%
+          vs last release
+        </p>
+      </div>
+    </div>
+
+    <!-- RUNNING / SKIPPED -->
+    <div class="col-md-3">
+      <div class="summary-card bg-white shadow-sm border-running">
+        <p class="text-muted small mb-1">RUNNING / SKIPPED</p>
+
+        <h3 class="fw-bold text-warning">
+          {{ summary?.runningSkippedTests ?? 0 }}
+        </h3>
+
+        <p class="text-muted small">
+          {{ summary?.runningSkippedChangePercent ?? 0 | number:'1.0-1' }}%
+          vs last release
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Release-wide context for the personalized view - Testers still see overall
+       release health, not just their own slice. -->
+  <p class="text-muted small mb-4" *ngIf="selectedRelease && isPersonalizedView">
+
+    <i class="bi bi-info-circle me-1"></i>
+
+    Release-wide:
+    {{ summary?.totalTests ?? 0 }} total,
+    {{ summary?.passedTests ?? 0 }} passed,
+    {{ summary?.passedChangePercent ?? 0 | number:'1.0-1' }}%
+    vs last release.
+  </p>
+
+  <div class="row g-3 mb-4" *ngIf="selectedRelease">
+
+    <!-- EXECUTION OVERVIEW -->
+
+    <div class="col-md-6 d-flex">
+
+      <div class="card-equal flex-fill">
+
+        <div class="rd-header d-flex align-items-center justify-content-between">
+
+          <h6 class="mb-0 fw-bold">
+            Execution Overview
+          </h6>
+
+        </div>
+
+        <div class="p-3">
+
+          <div *ngIf="hasExecutionData; else noExecutionData">
+
+            <apx-chart [series]="donutChartOptions.series!" [chart]="donutChartOptions.chart!"
+              [labels]="donutChartOptions.labels!" [legend]="donutChartOptions.legend!"
+              [dataLabels]="donutChartOptions.dataLabels!" [plotOptions]="donutChartOptions.plotOptions!"
+              [responsive]="donutChartOptions.responsive!">
+            </apx-chart>
+
+          </div>
+
+          <ng-template #noExecutionData>
+
+            <div class="text-center py-5 text-muted">
+
+              <i class="bi bi-pie-chart fs-1"></i>
+
+              <div class="mt-2">
+                No execution data available.
+              </div>
+
+            </div>
+
+          </ng-template>
+
+          <div class="d-flex justify-content-around text-center mt-2">
+
+            <div class="execution-count">
+              <div class="fw-bold text-success">
+                {{ executionOverview?.passedTests ?? 0 }}
+              </div>
+
+              <small>Passed</small>
+            </div>
+
+            <div class="execution-count">
+              <div class="fw-bold text-danger">
+                {{ executionOverview?.failedTests ?? 0 }}
+              </div>
+
+              <small>Failed</small>
+            </div>
+
+            <div class="execution-count">
+              <div class="fw-bold text-warning">
+                {{ executionOverview?.skippedTests ?? 0 }}
+              </div>
+
+              <small>Skipped</small>
+            </div>
+
+            <div class="execution-count">
+              <div class="fw-bold text-primary">
+                {{ executionOverview?.runningTests ?? 0 }}
+              </div>
+
+              <small>Running</small>
+            </div>
+
+            <div class="execution-count">
+              <div class="fw-bold text-secondary">
+                {{ executionOverview?.notStartedTests ?? 0 }}
+              </div>
+
+              <small>Not Started</small>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- EXECUTION TREND -->
+
+    <div class="col-md-6 d-flex">
+
+      <div class="col-md-12">
+
+        <div class="card-equal">
+
+          <div class="rd-header d-flex align-items-center justify-content-between">
+
+            <h6 class="mb-0 fw-bold">
+              Execution Trend
+            </h6>
+
+          </div>
+
+          <div class="p-3">
+
+            <div *ngIf="hasExecutionTrend;
+                    else noTrendData">
+
+              <apx-chart [series]="trendChartOptions.series!" [chart]="trendChartOptions.chart!"
+                [xaxis]="trendChartOptions.xaxis!" [legend]="trendChartOptions.legend!"
+                [dataLabels]="trendChartOptions.dataLabels!">
+              </apx-chart>
+
+            </div>
+
+            <ng-template #noTrendData>
+
+              <div class="text-center py-5 text-muted">
+
+                <i class="bi bi-graph-up fs-1">
+                </i>
+
+                <div class="mt-2">
+
+                  No execution trend data
+                  available.
+
+                </div>
+
+              </div>
+
+            </ng-template>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+  </div>
+
+
+
+  <div class="row g-3 mb-4" *ngIf="selectedRelease">
+
+    <!-- RUN DETAILS -->
+    <div class="col-md-6 d-flex">
+      <div class="run-details-card card-equal flex-fill">
+        <!-- Header (matches app-execution-logs-viewer's header style) -->
+        <div class="rd-header d-flex align-items-center justify-content-between">
+          <h6 class="mb-0 fw-bold">Run Details & Timeline</h6>
+        </div>
+
+        <div class="rd-body">
+
+          <div class="rd-row">
+            <span class="rd-label">Start Time:</span>
+            <span>
+              {{
+              executionDetails?.startTime
+              ? (executionDetails?.startTime | date : "hh:mm a, yyyy-MM-dd")
+              : "—"
+              }}
+            </span>
+          </div>
+
+          <div class="rd-row">
+            <span class="rd-label">End Time:</span>
+            <span>
+              {{
+              executionDetails?.endTime
+              ? (executionDetails?.endTime | date : "hh:mm a, yyyy-MM-dd")
+              : "—"
+              }}
+            </span>
+          </div>
+
+          <div class="rd-row">
+            <span class="rd-label">Execution Duration:</span>
+            <span>
+              {{ executionDetails?.executionDuration ?? 'Not Started' }}
+            </span>
+          </div>
+
+          <div class="rd-row">
+            <span class="rd-label">Testers Involved:</span>
+            <span>
+              {{ executionDetails?.testersInvolved ?? 0 }}
+            </span>
+          </div>
+
+          <div class="rd-row">
+            <span class="rd-label">Average Test Duration:</span>
+            <span>
+              {{ executionDetails?.averageTestDuration ?? '0 s' }}
+            </span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG SUMMARY -->
+    <div class="col-md-6 d-flex">
+      <app-execution-logs-viewer class="flex-fill" [logs]="recentLogs" [showViewFullButton]="true"
+        (viewFullLog)="openFullLogsModal()"></app-execution-logs-viewer>
+      <app-execution-logs-dialog #logsDialog></app-execution-logs-dialog>
+    </div>
+
+
+  </div>
+
+  <!-- TABLE - Testers see only their own assigned test cases; Admin/Manager/Viewer
+       see every test case in the release, as before. -->
+  <div class="table-card" *ngIf="selectedRelease">
+    <h5 *ngIf="!isPersonalizedView">Individual Test Case Results ( {{ summary?.totalTests ?? 0 }} Total)</h5>
+    <h5 *ngIf="isPersonalizedView">My Test Case Results ( {{ results.length }} Total)</h5>
+
+    <div class="text-muted small py-4 text-center" *ngIf="results.length === 0">
+      <i class="bi bi-inbox me-1"></i>
+      You have no test cases assigned in this release.
+    </div>
+
+    <div class="table-responsive" *ngIf="results.length > 0">
+      <div class="table-responsive">
+        <app-data-grid [selectionEnabled]="false" [columns]="columns" [data]="results" [pagingEnabled]="true"
+          [pageSize]="10" [sortingMode]="'client'"></app-data-grid>
+      </div>
+    </div>
+  </div>
+
+  <!-- Test Case ID Bold Template -->
+  <ng-template #testCaseIdTemplate let-row let-value="value">
+    <span class="fw-bold">{{ value }}</span>
+  </ng-template>
+
+  <!-- Priority Template -->
+  <ng-template #priorityTemplate let-row let-value="value">
+    <span [ngClass]="{
+      'priority-high': value === 'High',
+      'priority-medium': value === 'Medium',
+      'priority-low': value === 'Low'
+    }">
+      {{ value }}
+    </span>
+  </ng-template>
+
+  <ng-template #statusTemplate let-row let-value="value">
+    <span class="text-uppercase px-2 py-1 rounded-pill testcase-status" [ngClass]="getBadgeClass(value)">
+      {{ value }}
+    </span>
+  </ng-template>
+
+  <!-- Action Buttons Template -->
+  <ng-template #actionsTemplate let-row>
+    <div class="d-flex gap-2">
+      <!-- View Screenshots -->
+      <button class="icon-camera" (click)="onViewScreenshots(row)" *ngIf="row.hasScreenshots" title="View Screenshots">
+        <i class="bi bi-camera"></i>
+      </button>
+      <!-- View Execution Logs -->
+      <button class="icon-logs" *ngIf="row.hasLogs" (click)="onViewLogs(row)" title="View Execution Logs">
+        <i class="bi bi-journal-text"></i>
+      </button>
+    </div>
+  </ng-template>
+
+  <app-test-screenshot-gallery #galleryComponent [screenshots]="screenshots">
+  </app-test-screenshot-gallery>

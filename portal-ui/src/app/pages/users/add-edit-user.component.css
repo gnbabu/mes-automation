@@ -1,0 +1,220 @@
+
+/* Header */
+.header-section {
+  background-color: transparent;
+  padding-bottom: 0.5rem;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.brand-header-underline {
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(to right, #5c3c9e, transparent);
+  margin-bottom: 24px;
+}
+
+.modern-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow:
+    0 2px 8px rgba(0,0,0,.04),
+    0 12px 24px rgba(0,0,0,.03);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.section-header i {
+  font-size: 1.2rem;
+  color: #5c3c9e;
+}
+
+.section-header h5 {
+  margin: 0;
+  font-weight: 600;
+}
+
+.form-label {
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 8px;
+}
+
+.form-control {
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid #d6dbe1;
+}
+
+.form-control:focus {
+  border-color: #5c3c9e;
+  box-shadow: 0 0 0 4px rgba(92,60,158,.15);
+}
+
+::ng-deep app-dropdown,
+::ng-deep app-dropdown select {
+  width: 100%;
+}
+
+::ng-deep app-dropdown select {
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid #d6dbe1;
+}
+
+.avatar-section {
+  text-align: center;
+}
+
+.avatar-preview {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #f1f5f9;
+}
+
+.form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 20px;
+  margin-bottom: 16px;
+}
+
+.footer-right {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-purple {
+  background: #5c3c9e;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  min-width: 160px;
+  height: 44px;
+  font-weight: 600;
+}
+
+.btn-purple:hover {
+  background: #4c2f85;
+}
+
+@media (max-width: 992px) {
+
+  .avatar-section {
+    margin-bottom: 24px;
+  }
+
+  .form-footer {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .footer-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+.profile-photo-section {
+  text-align: center;
+}
+
+.profile-image-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.profile-picture {
+
+  width: 170px;
+  height: 170px;
+
+  border-radius: 50%;
+
+  object-fit: cover;
+
+  padding: 4px;
+
+  background: linear-gradient(
+    135deg,
+    #5c3c9e,
+    #7c4dff
+  );
+
+  box-shadow:
+    0 10px 25px rgba(92,60,158,.25);
+}
+
+.photo-edit-btn {
+
+  position: absolute;
+
+  bottom: 10px;
+  right: 0;
+
+  width: 52px;
+  height: 52px;
+
+  border: none;
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    135deg,
+    #5c3c9e,
+    #7c4dff
+  );
+
+  color: white;
+
+  box-shadow:
+    0 10px 22px rgba(
+      92,
+      60,
+      158,
+      .35
+    );
+}
+
+.photo-edit-btn:hover {
+
+  transform: scale(1.05);
+
+  transition: .2s ease;
+}
+
+.profile-name-preview {
+
+  font-weight: 700;
+
+  color: #1e293b;
+
+  font-size: 1.1rem;
+}
+
+.form-switch .form-check-input {
+    width: 3rem;
+    height: 1.5rem;
+}

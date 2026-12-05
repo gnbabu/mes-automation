@@ -1,0 +1,63 @@
+<app-breadcrumb [items]="['Help Center']">
+</app-breadcrumb>
+
+<div class="help-container">
+
+    <!-- Header -->
+
+    <div class="header-section d-flex justify-content-between align-items-start mb-3">
+
+        <div>
+
+            <h1 class="mb-1">
+                Help Center
+            </h1>
+
+            <small class="text-muted">
+                Documentation, release notes, FAQs and support resources
+            </small>
+
+        </div>
+
+    </div>
+
+    <div class="brand-header-underline mb-4"></div>
+
+    <!-- Search -->
+
+    <div class="filter-card mb-4 help-search-wrapper">
+
+        <label class="form-label">
+            Search Help Resources
+        </label>
+
+        <input type="text" class="form-control" placeholder="Search release notes, FAQs, guides and support..."
+            [(ngModel)]="searchText">
+
+    </div>
+
+    <!-- Cards -->
+
+    <div class="row g-4">
+
+        <div class="col-12 col-md-6 col-lg-4" *ngFor="let item of filteredHelpItems">
+
+            <div class="card help-card h-100" [routerLink]="item.route">
+
+                <div class="help-card-body">
+
+                    <i [class]="item.icon + ' help-icon'"></i>
+
+                    <h5>{{ item.title }}</h5>
+
+                    <p>{{ item.description }}</p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

@@ -1,0 +1,580 @@
+<app-breadcrumb [items]="[
+    'Release Management'
+  ]" (helpClick)="openEnvironmentHelp()">
+</app-breadcrumb>
+<div class="environment-management-container">
+  <!-- Header Section -->
+  <div class="header-section d-flex justify-content-between align-items-start mb-3">
+    <div>
+      <h1 class="mb-1">Release Management</h1>
+      <small class="text-muted">Manage the release lifecycle from creation to sign-off</small>
+    </div>
+  </div>
+
+  <div class="brand-header-underline mb-3"></div>
+
+
+<!-- Create Release -->
+<div class="d-flex justify-content-end align-items-center mb-4">
+
+  <a *ngIf="permission?.canCreate"
+    routerLink="/release-management/new"
+    class="btn btn-danger">
+
+    <i class="fas fa-plus me-2"></i>
+    Create Release
+
+  </a>
+
+</div>
+
+  <div class="filter-card user-form-wrapper mb-4">
+
+    <!-- ROW 2 -->
+    <div class="row g-3">
+
+      <!-- Search -->
+      <div class="col-md-4">
+
+        <label class="filter-label">
+          Search
+        </label>
+
+        <input type="text" class="form-control" placeholder="Search by name or version..." [(ngModel)]="search" />
+
+      </div>
+
+      <!-- Environment -->
+      <div class="col-md-3">
+
+        <label class="filter-label">
+          Environment
+        </label>
+
+        <app-dropdown [options]="environments" textAccessor="environmentName" bindValue="environmentName"
+          placeholder="All Environments" [(selected)]="environmentFilter">
+        </app-dropdown>
+
+      </div>
+
+      <!-- Status -->
+      <div class="col-md-3">
+
+        <label class="filter-label">
+          Status
+        </label>
+
+        <app-dropdown [options]="statusFilterOptions" [textAccessor]="identityTextAccessor" placeholder="All Statuses"
+          [(selected)]="statusFilter">
+        </app-dropdown>
+
+      </div>
+
+      <!-- Refresh -->
+      <div class="col-md-2">
+
+        <label class="filter-label">
+          Actions
+        </label>
+
+        <button type="button" class="btn btn-outline-secondary w-100 filter-action-button" (click)="refresh()">
+
+          <i class="fas fa-sync-alt me-2"></i>
+
+          Refresh
+
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- ROW 3 -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap mt-3">
+
+      <div class="d-flex align-items-center flex-wrap gap-2">
+
+        <span class="active-filter-label">
+          Active Filters:
+        </span>
+
+        <ng-container *ngIf="environmentFilter || statusFilter || search; else noFilters">
+
+          <span class="active-filter-pill" *ngIf="environmentFilter">
+
+            Environment:
+            {{ environmentFilter }}
+
+            <i class="bi bi-x ms-2" (click)="environmentFilter = null">
+            </i>
+
+          </span>
+
+          <span class="active-filter-pill" *ngIf="statusFilter">
+
+            Status:
+            {{ statusFilter }}
+
+            <i class="bi bi-x ms-2" (click)="statusFilter = null">
+            </i>
+
+          </span>
+
+          <span class="active-filter-pill" *ngIf="search">
+
+            Search:
+            {{ search }}
+
+            <i class="bi bi-x ms-2" (click)="search = ''">
+            </i>
+
+          </span>
+
+          <a href="javascript:void(0)" (click)="
+        search = '';
+        environmentFilter = null;
+        statusFilter = null;
+      ">
+            Clear All
+          </a>
+
+        </ng-container>
+
+        <ng-template #noFilters>
+
+          <span class="text-muted">
+            None
+          </span>
+
+        </ng-template>
+
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+
+        <span class="view-label">
+          View:
+        </span>
+
+        <button class="btn btn-view" [class.active]="viewMode === 'card'" (click)="viewMode='card'">
+
+          <i class="bi bi-grid"></i>
+          Card View
+
+        </button>
+
+        <button class="btn btn-view" [class.active]="viewMode === 'list'" (click)="viewMode='list'">
+
+          <i class="bi bi-list"></i>
+          List View
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Empty / loading states -->
+  <div *ngIf="loading" class="state-panel text-center py-5">
+    <div class="spinner-border text-danger mb-3" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <div class="text-muted fw-semibold">Loading releases...</div>
+  </div>
+
+  <div *ngIf="!loading && filteredReleases.length === 0" class="state-panel text-center py-5">
+    <i class="fas fa-box-open fa-2x text-muted mb-3"></i>
+    <div class="text-muted fw-semibold">No releases found.</div>
+    <div class="text-muted small mt-1" *ngIf="search || environmentFilter || statusFilter">
+      Try adjusting your search or filters.
+    </div>
+  </div>
+
+  <!-- ✅ 3 Columns Per Row -->
+  <div class="row g-4" *ngIf="viewMode === 'card'">
+    <div class="col-12 col-md-6 col-lg-4" *ngFor="let r of filteredReleases">
+
+      <div class="card env-card h-100">
+
+        <!-- HEADER -->
+        <div class="env-header d-flex justify-content-between align-items-center"
+          [style.background]="getReleaseHeaderGradient(r)">
+
+          <div class="d-flex align-items-center gap-2">
+
+            <i class="fas fa-cube env-icon"></i>&nbsp;
+
+            <div>
+
+              <div class="fw-bold">
+                {{ r.releaseName }}
+              </div>
+
+              <small class="env-subtitle">
+                REL-{{ r.releaseId }}
+              </small>
+
+            </div>
+
+          </div>
+
+          <span class="status-pill" [ngClass]="getLifecycleClass(r.releaseLifecycle)">
+
+            <span class="status-dot" *ngIf="r.releaseLifecycle === 'Active'"></span>
+
+            {{ r.releaseLifecycle }}
+
+          </span>
+
+        </div>
+
+        <!-- BODY -->
+        <div class="card-body release-card-body">
+
+          <div class="release-row">
+
+            <span class="release-label">
+              Version
+            </span>
+
+            <span class="release-value">
+              {{ r.version || '—' }}
+            </span>
+
+          </div>
+
+          <div class="release-row">
+
+            <span class="release-label">
+              Environment
+            </span>
+
+            <span class="environment-pill">
+              {{ r.environmentName }}
+            </span>
+
+          </div>
+
+          <div class="release-row">
+
+            <span class="release-label">
+              Readiness
+            </span>
+
+            <span class="readiness-pill" [class.readiness-ready]="r.folderReady"
+              [class.readiness-waiting]="!r.folderReady">
+
+              <i class="fas" [ngClass]="
+                  r.folderReady
+                    ? 'fa-check-circle'
+                    : 'fa-exclamation-triangle'
+                "></i>
+
+              {{
+              r.folderReady
+              ? 'Ready'
+              : 'Waiting For DLLs'
+              }}
+
+            </span>
+
+          </div>
+
+          <div class="release-row">
+
+            <span class="release-label">
+              Tests
+            </span>
+
+            <span class="release-value">
+              {{ r.totalDiscoveredTests }}
+            </span>
+
+          </div>
+
+          <div class="release-row">
+
+            <span class="release-label">
+              Assigned
+            </span>
+
+            <div class="test-summary" *ngIf="r.totalTests > 0; else noAssignments">
+
+              <span class="passed-pill">
+                Passed {{ r.passedTests }}
+              </span>
+
+              <span class="failed-pill">
+                Failed {{ r.failedTests }}
+              </span>
+
+              <span class="skipped-pill">
+                Skipped {{ r.skippedTests }}
+              </span>
+
+            </div>
+
+            <ng-template #noAssignments>
+
+              <span class="no-assignment-pill">
+                No Assigned Tests
+              </span>
+
+            </ng-template>
+
+          </div>
+
+
+          <div class="release-row">
+
+            <span class="release-label">
+              Sign-Off
+            </span>
+
+            <span class="status-pill" [ngClass]="signOffPillClass(r.signOffStatus)">
+              {{ r.signOffStatus || 'Pending' }}
+            </span>
+
+          </div>
+
+          <div class="release-row">
+
+            <span class="release-label">
+              Created By
+            </span>
+
+            <span class="release-value">
+              {{ r.createdBy }}
+            </span>
+
+          </div>
+
+          <div class="release-row">
+
+            <span class="release-label">
+              Created On
+            </span>
+
+            <span class="release-value">
+              {{ r.createdOn | date:'dd-MMM-yyyy' }}
+            </span>
+
+          </div>
+
+          <div class="mt-2" *ngIf="!r.isActive">
+
+            <span class="status-pill bg-secondary text-white">
+
+              <i class="fas fa-ban me-1"></i>
+
+              Deactivated
+
+            </span>
+
+          </div>
+
+          <div class="env-actions d-flex flex-wrap gap-2 mt-3">
+
+            <a *ngIf="permission?.canEdit" class="btn btn-outline-secondary btn-sm" [routerLink]="['/release-management/edit', r.releaseId]">
+              <i class="fas fa-pen me-1"></i>
+              Edit
+            </a>
+
+            <button *ngIf="permission?.canEdit" class="btn btn-sm" [ngClass]="r.isActive ? 'btn-outline-warning' : 'btn-outline-success'"
+              (click)="toggle(r)">
+              <i class="fas me-1" [ngClass]="r.isActive ? 'fa-pause' : 'fa-play'"></i>
+
+              {{ r.isActive ? 'Disable' : 'Enable' }}
+            </button>
+
+            <button *ngIf="permission?.canDelete"
+              class="btn btn-outline-danger btn-sm"
+              (click)="delete(r)">
+
+              <i class="fas fa-trash-alt me-1"></i>
+              Delete
+
+            </button>
+
+            <a class="btn btn-outline-primary btn-sm ms-auto" [routerLink]="['/release-management', r.releaseId]">
+              <i class="fas fa-eye me-1"></i>
+              View Details
+            </a>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <div class="table-card" *ngIf="
+        viewMode === 'list' &&
+        filteredReleases.length > 0
+    ">
+
+    <app-data-grid [columns]="columns" [data]="filteredReleases" [pagingEnabled]="true" [pageSize]="10"
+      [sortingMode]="'client'">
+    </app-data-grid>
+
+  </div>
+</div>
+<ng-template #releaseNameTemplate let-row let-value="value">
+
+  <span class="fw-bold">
+    {{ value }}
+  </span>
+
+</ng-template>
+<ng-template #environmentTemplate let-row>
+
+  <span class="environment-pill">
+    {{ row.environmentName }}
+  </span>
+
+</ng-template>
+<ng-template #readinessTemplate let-row>
+
+  <span class="readiness-pill" [class.readiness-ready]="row.folderReady" [class.readiness-waiting]="!row.folderReady">
+
+    <i class="fas" [ngClass]="
+                row.folderReady
+                    ? 'fa-check-circle'
+                    : 'fa-exclamation-triangle'
+            ">
+    </i>
+
+    {{
+    row.folderReady
+    ? 'Ready'
+    : 'Waiting For DLLs'
+    }}
+
+  </span>
+
+</ng-template>
+<ng-template #assignedTemplate let-row>
+
+  <span *ngIf="row.totalTests > 0">
+
+    <span class="text-success">
+      P {{ row.passedTests }}
+    </span>
+
+    /
+
+    <span class="text-danger">
+      F {{ row.failedTests }}
+    </span>
+
+    /
+
+    <span class="text-secondary">
+      S {{ row.skippedTests }}
+    </span>
+
+  </span>
+
+  <span *ngIf="row.totalTests === 0">
+    —
+  </span>
+
+</ng-template>
+<ng-template #statusTemplate let-row>
+
+  <span class="status-pill" [ngClass]="getLifecycleClass(row.releaseLifecycle)">
+
+    {{ row.releaseLifecycle }}
+
+  </span>
+
+</ng-template>
+<ng-template #actionsTemplate let-row>
+
+  <div class="d-flex gap-2 flex-wrap">
+
+    <a *ngIf="permission?.canEdit" class="btn btn-outline-secondary btn-sm" [routerLink]="[
+                '/release-management/edit',
+                row.releaseId
+            ]">
+
+      <i class="fas fa-pen me-1"></i>
+      Edit
+
+    </a>
+
+    <button class="btn btn-sm" [ngClass]="
+                row.isActive
+                    ? 'btn-outline-warning'
+                    : 'btn-outline-success'
+            " (click)="toggle(row)">
+
+      <i class="fas me-1" [ngClass]="
+                    row.isActive
+                        ? 'fa-pause'
+                        : 'fa-play'
+                ">
+      </i>
+
+      {{
+      row.isActive
+      ? 'Disable'
+      : 'Enable'
+      }}
+
+    </button>
+
+    <button *ngIf="permission?.canDelete"
+      class="btn btn-outline-danger btn-sm"
+      (click)="delete(row)">
+
+      <i class="fas fa-trash-alt me-1"></i>
+      Delete
+
+    </button>
+
+    <a *ngIf="permission?.canView" class="btn btn-outline-primary btn-sm" [routerLink]="[
+                '/release-management',
+                row.releaseId
+            ]">
+
+      <i class="fas fa-eye me-1"></i>
+      View
+
+    </a>
+
+  </div>
+
+</ng-template>
+<ng-template #assignedTemplate let-row>
+
+  <span *ngIf="row.totalTests > 0">
+
+    {{ row.totalTests }}
+    (
+
+    <span class="text-success">
+      P {{ row.passedTests }}
+    </span>,
+
+    <span class="text-danger">
+      F {{ row.failedTests }}
+    </span>,
+
+    <span class="text-secondary">
+      S {{ row.skippedTests }}
+    </span>
+
+    )
+
+  </span>
+
+  <span *ngIf="row.totalTests === 0">
+    —
+  </span>
+
+</ng-template>

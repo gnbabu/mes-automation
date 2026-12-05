@@ -1,0 +1,251 @@
+.app-grid {
+  max-height: 70vh;
+  overflow: auto;
+  border-radius: 6px;
+}
+
+.app-grid table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.app-grid table thead th {
+  background: #5c3c9e;
+  color: #fff;
+  font-weight: 600;
+  text-align: left;
+  vertical-align: middle;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.app-grid table thead tr.filter-row th {
+  background: #f4f2fa;
+  font-weight: 500;
+  position: sticky;
+  top: 42px; /* equal to header height */
+  z-index: 9;
+}
+
+.app-grid table .filter-input {
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  font-size: 0.85rem;
+}
+
+.app-grid table tbody tr:nth-child(odd) {
+  background: #f9fbfd;
+}
+
+.app-grid table tbody tr:nth-child(even) {
+  background: #eef3f9;
+}
+
+.app-grid table tbody tr:hover {
+  background: #e0e7f1 !important;
+}
+
+.app-grid table tbody td {
+  padding: 0.55rem;
+  vertical-align: middle;
+  font-size: 0.9rem;
+}
+
+.app-grid .reg-link {
+  color: #0d6efd;
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.app-grid .pagination .page-item .page-link {
+  color: #5c3c9e;
+  border: 1px solid #5c3c9e;
+  background-color: #fff;
+}
+
+.app-grid .pagination .page-item .page-link:hover {
+  background-color: #f0f0f0;
+  color: #5c3c9e;
+}
+
+.app-grid .pagination .page-item.active .page-link {
+  background-color: #5c3c9e;
+  border-color: #5c3c9e;
+  color: #fff;
+}
+
+.app-grid .pagination-header {
+  background-color: #f9f9fb;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #333;
+}
+
+.app-grid .pagination-header .page-size-selector {
+  font-weight: 500;
+  color: #444;
+}
+
+.app-grid .pagination-header .page-size-selector .custom-page-size {
+  margin-left: 6px;
+  border: 1px solid #5c3c9e;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 14px;
+  color: #5c3c9e;
+}
+
+.app-grid .pagination-header .page-size-selector .custom-page-size:focus {
+  outline: none;
+  border-color: #43297d;
+  box-shadow: 0 0 4px rgba(92, 60, 158, 0.5);
+}
+
+.app-grid .pagination-header .page-info {
+  font-style: italic;
+  color: #5c3c9e;
+}
+
+/* light theme */
+.table-card {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+  padding: 20px 24px;
+}
+
+.grid-table-scroll {
+  overflow-x: auto;
+}
+
+.table-card .table thead th {
+  background-color: #f0f3f7 !important;
+  color: #374151;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 16px 14px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.table-card .table tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+table td {
+  max-width: 200px;
+  overflow: visible;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 12px;
+}
+.cell-text {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:host ::ng-deep .table-card table td a,
+:host ::ng-deep .grid-table td a {
+  display: inline-block;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.checkbox-custom {
+  margin: 3px 3px 3px 4px;
+  height: 20px;
+  width: 15px;
+}
+
+.pagination-header .form-select {
+  width: auto !important;
+}
+
+.pagination-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 575.98px) {
+  .pagination-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .page-info-row {
+    font-size: 0.85rem;
+  }
+}
+
+/* Mobile card view */
+.grid-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grid-card-empty {
+  padding: 24px 12px;
+}
+
+.grid-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.grid-card-select {
+  margin-bottom: 8px;
+}
+
+.grid-card-field {
+  padding: 6px 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.grid-card-field:last-child {
+  border-bottom: none;
+}
+
+.grid-card-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin-bottom: 2px;
+}
+
+.grid-card-value {
+  font-size: 0.95rem;
+  color: #1f2937;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.grid-card-value-primary {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.grid-card-text {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.grid-card ::ng-deep a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

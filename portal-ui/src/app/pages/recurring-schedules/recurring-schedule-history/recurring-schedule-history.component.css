@@ -1,0 +1,632 @@
+/* ==========================================================
+   PAGE
+========================================================== */
+
+:host {
+  display: block;
+}
+
+.recurring-schedule-history-container {
+  padding-bottom: 24px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+
+  margin-bottom: 16px;
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin: 0 0 4px;
+
+  color: #17233d;
+
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.page-title i {
+  color: #6c3483;
+
+  font-size: 1.6rem;
+}
+
+.page-subtitle {
+  margin: 0;
+
+  color: #64748b;
+
+  font-size: 0.9rem;
+}
+
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 9px 16px;
+
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+
+  background: #ffffff;
+  color: #475569;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.back-button:hover {
+  border-color: #64748b;
+
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+
+/* ==========================================================
+   LOADING
+========================================================== */
+
+.loading-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 260px;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+
+  background: #ffffff;
+}
+
+.history-spinner {
+  width: 34px;
+  height: 34px;
+
+  color: #6c3483;
+}
+
+.loading-text {
+  margin-top: 12px;
+
+  color: #64748b;
+
+  font-size: 0.82rem;
+}
+
+
+/* ==========================================================
+   SCHEDULE SUMMARY
+========================================================== */
+
+.schedule-summary-card {
+  overflow: hidden;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #fdfaff 0%,
+      #ffffff 55%
+    );
+
+  box-shadow:
+    0 3px 12px rgba(15, 23, 42, 0.05);
+}
+
+.schedule-summary-card .card-body {
+  padding: 20px;
+}
+
+.schedule-summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  padding-bottom: 17px;
+
+  border-bottom: 1px solid #e8e9ed;
+}
+
+.schedule-identity {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  min-width: 0;
+}
+
+.schedule-icon {
+  display: flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  border-radius: 10px;
+
+  background: #f3e8ff;
+  color: #6c3483;
+
+  font-size: 1.1rem;
+}
+
+.schedule-name {
+  overflow: hidden;
+
+  color: #3f1d50;
+
+  font-size: 1rem;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-description {
+  margin-top: 3px;
+
+  color: #64748b;
+
+  font-size: 0.75rem;
+}
+
+.summary-separator {
+  padding: 0 5px;
+
+  color: #a78bba;
+}
+
+.schedule-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 11px;
+
+  border-radius: 20px;
+
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.status-active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-paused {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.schedule-info-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+  gap: 18px;
+
+  padding-top: 18px;
+}
+
+.schedule-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  min-width: 0;
+}
+
+.schedule-info-icon {
+  display: flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+
+  width: 32px;
+  height: 32px;
+
+  border-radius: 7px;
+
+  background: #f8f3fc;
+  color: #6c3483;
+
+  font-size: 0.78rem;
+}
+
+.schedule-info-item > div:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.schedule-info-label {
+  margin-bottom: 2px;
+
+  color: #64748b;
+
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+
+  letter-spacing: 0.04em;
+}
+
+.schedule-info-item strong {
+  overflow: hidden;
+
+  color: #1e293b;
+
+  font-size: 0.76rem;
+  font-weight: 600;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* ==========================================================
+   KPI CARDS
+========================================================== */
+
+.history-kpi-card {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  height: 100%;
+
+  padding: 17px 18px;
+
+  overflow: hidden;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+
+  background: #ffffff;
+
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.history-kpi-card::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+
+  height: 3px;
+
+  content: "";
+}
+
+.kpi-icon {
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+
+  width: 40px;
+  height: 40px;
+
+  border-radius: 9px;
+
+  font-size: 1rem;
+}
+
+.history-kpi-card > div:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.kpi-label {
+  color: #64748b;
+
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+
+  letter-spacing: 0.05em;
+}
+
+.kpi-value {
+  margin-top: 1px;
+
+  color: #17233d;
+
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.kpi-total .kpi-icon {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+.kpi-total::after {
+  background: #6366f1;
+}
+
+.kpi-completed .kpi-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.kpi-completed::after {
+  background: #22c55e;
+}
+
+.kpi-failed .kpi-icon {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.kpi-failed::after {
+  background: #ef4444;
+}
+
+.kpi-running .kpi-icon {
+  background: #fef3c7;
+  color: #a16207;
+}
+
+.kpi-running::after {
+  background: #f59e0b;
+}
+
+
+/* ==========================================================
+   HISTORY CARD
+========================================================== */
+
+.execution-history-card {
+  overflow: hidden;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+
+  background: #ffffff;
+
+  box-shadow:
+    0 3px 12px rgba(15, 23, 42, 0.05);
+}
+
+.history-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  padding: 15px 18px;
+
+  border-bottom: 1px solid #e5e7eb;
+
+  background: #fbfcfd;
+}
+
+.history-card-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  margin: 0 0 2px;
+
+  color: #4d2360;
+
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.history-card-header p {
+  margin: 0;
+
+  color: #64748b;
+
+  font-size: 0.7rem;
+}
+
+.execution-count-badge {
+  flex-shrink: 0;
+
+  padding: 5px 10px;
+
+  border-radius: 16px;
+
+  background: #f3e8ff;
+  color: #6c3483;
+
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+
+/* ==========================================================
+   GRID CELLS
+========================================================== */
+
+.execution-id-link {
+  padding: 0;
+
+  border: none;
+
+  background: transparent;
+  color: #6c3483;
+
+  font-size: 0.76rem;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+.execution-id-link:hover {
+  color: #4d2360;
+
+  text-decoration: underline;
+}
+
+.date-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  color: #475569;
+
+  font-size: 0.72rem;
+}
+
+.date-cell i {
+  width: 13px;
+
+  color: #94a3b8;
+
+  text-align: center;
+}
+
+.execution-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  padding: 5px 9px;
+
+  border-radius: 14px;
+
+  font-size: 0.65rem;
+  font-weight: 700;
+
+  white-space: nowrap;
+}
+
+.execution-status-success {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.execution-status-failed {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.execution-status-running {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.execution-status-pending {
+  background: #fef3c7;
+  color: #a16207;
+}
+
+.execution-status-cancelled {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.execution-status-default {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.duration-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  color: #475569;
+
+  font-size: 0.72rem;
+}
+
+.duration-value i {
+  color: #94a3b8;
+}
+
+.view-results-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 10px;
+
+  border: 1px solid #8b4ba5;
+  border-radius: 6px;
+
+  background: #ffffff;
+  color: #6c3483;
+
+  font-size: 0.67rem;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  white-space: nowrap;
+}
+
+.view-results-button:hover {
+  background: #6c3483;
+  color: #ffffff;
+}
+
+
+/* ==========================================================
+   RESPONSIVE
+========================================================== */
+
+@media (max-width: 991px) {
+
+  .schedule-info-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+@media (max-width: 767px) {
+
+  .page-header {
+    flex-direction: column;
+  }
+
+  .page-title {
+    font-size: 1.55rem;
+  }
+
+  .back-button {
+    align-self: flex-start;
+  }
+
+  .schedule-summary-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .schedule-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .history-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+}

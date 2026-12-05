@@ -1,0 +1,243 @@
+<app-breadcrumb [items]="['Test Case Assignment', 'Assignment History']" (helpClick)="openEnvironmentHelp()">
+</app-breadcrumb>
+
+<div class="test-case-assignment-history-page">
+
+    <!-- HEADER -->
+    <div class="header-section d-flex justify-content-between align-items-center">
+
+        <div>
+            <h1>
+                Assignment History
+            </h1>
+
+            <small *ngIf="!isIndividualHistory">
+                Review Test Case assignment activity for the selected Release.
+            </small>
+
+            <small *ngIf="isIndividualHistory">
+                Review assignment history for
+                <strong>
+                    {{ testCaseName || ('Test Case ' + testCaseId) }}
+                </strong>.
+            </small>
+        </div>
+
+        <button type="button" class="btn btn-outline-primary" (click)="goBack()">
+
+            <i class="bi bi-arrow-left me-2"></i>
+            Back to Assignments
+
+        </button>
+
+    </div>
+
+    <div class="brand-header-underline"></div>
+
+
+    <!-- RELEASE CONTEXT -->
+    <div class="context-card">
+
+        <!-- ENVIRONMENT -->
+        <div class="context-item">
+
+            <div class="context-label">
+                Environment
+            </div>
+
+            <div class="context-value">
+
+                <i class="bi bi-hdd-stack me-2"></i>
+
+                {{ environmentName || 'Not Specified' }}
+
+            </div>
+
+        </div>
+
+
+        <div class="context-divider"></div>
+
+
+        <!-- RELEASE -->
+        <div class="context-item">
+
+            <div class="context-label">
+                Release
+            </div>
+
+            <div class="context-value">
+
+                <i class="bi bi-box-seam me-2"></i>
+
+                {{ releaseName || 'Not Specified' }}
+
+            </div>
+
+        </div>
+
+
+        <div class="context-divider"></div>
+
+
+        <!-- RECORD COUNT -->
+        <div class="context-item">
+
+            <div class="context-label">
+                History Records
+            </div>
+
+            <div class="context-value record-count">
+
+                {{ assignmentHistory.length }}
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ASSIGNMENT HISTORY -->
+    <div class="panel-card history-card">
+
+        <div class="panel-header">
+
+            <i class="bi bi-clock-history"></i>
+
+            <span>
+                Assignment Activity
+            </span>
+
+        </div>
+
+
+        <!-- DESCRIPTION -->
+        <div class="history-description">
+
+            View assignment, reassignment, and unassignment activity
+            for Test Cases in this Release.
+
+        </div>
+
+
+        <!-- LOADING -->
+        <div *ngIf="isLoading" class="history-message">
+
+            <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+            </div>
+
+            Loading assignment history...
+
+        </div>
+
+
+        <!-- EMPTY STATE -->
+        <div *ngIf="
+        !isLoading &&
+        assignmentHistory.length === 0
+      " class="empty-history">
+
+            <div class="empty-history-icon">
+
+                <i class="bi bi-clock-history"></i>
+
+            </div>
+
+            <div class="empty-history-title">
+                No Assignment History
+            </div>
+
+            <div class="empty-history-description">
+                No assignment activity was found for this Release.
+            </div>
+
+        </div>
+
+
+        <!-- GRID -->
+        <div *ngIf="
+        !isLoading &&
+        assignmentHistory.length > 0
+      " class="history-grid">
+
+            <app-data-grid [columns]="historyColumns" [data]="assignmentHistory" [pagingEnabled]="true" [pageSize]="10"
+                [sortingMode]="'client'">
+            </app-data-grid>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================
+     OPERATION COLUMN
+========================================= -->
+
+<ng-template #operationTemplate let-row>
+
+    <span class="operation-pill" [ngClass]="getOperationClass(row.operation)">
+
+        <i *ngIf="row.operation === 'I'" class="bi bi-plus-circle me-1">
+        </i>
+
+        <i *ngIf="row.operation === 'U'" class="bi bi-pencil-square me-1">
+        </i>
+
+        <i *ngIf="row.operation === 'D'" class="bi bi-trash me-1">
+        </i>
+
+        {{ row.operationDisplay }}
+
+    </span>
+
+</ng-template>
+
+
+<!-- =========================================
+     ASSIGNMENT STATUS COLUMN
+========================================= -->
+
+<ng-template #assignmentStatusTemplate let-row>
+
+    <span class="assignment-status-pill" [ngClass]="
+      getAssignmentStatusClass(
+        row.assignmentStatusName
+      )
+    ">
+
+        {{
+        row.assignmentStatusName ||
+        'Not Specified'
+        }}
+
+    </span>
+
+</ng-template>
+
+
+<!-- =========================================
+     RECORD STATUS COLUMN
+========================================= -->
+
+<ng-template #recordStatusTemplate let-row>
+
+    <span class="record-status-pill" [ngClass]="
+      row.isActive
+        ? 'record-active'
+        : 'record-inactive'
+    ">
+
+        <span class="status-dot"></span>
+
+        {{
+        row.isActive
+        ? 'Active'
+        : 'Inactive'
+        }}
+
+    </span>
+
+</ng-template>

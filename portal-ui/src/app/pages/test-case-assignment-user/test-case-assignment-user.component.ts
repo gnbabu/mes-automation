@@ -1,0 +1,1754 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  GridColumn,
+  IAssignedTestCase,
+  IAssignmentCreateUpdateRequest,
+  IEnvironmentModel,
+  IReleaseModel,
+  ITestCaseModel,
+  ITestSuiteModel,
+  IUsers,
+  INavigation
+} from '@interfaces';
+import {
+  AuthService,
+  CommonToasterService,
+  TestCaseAssignmentService,
+  NavigationService
+} from '@services';
+import { AppDropdownComponent } from 'app/core/components/app-dropdown/app-dropdown.component';
+import { DataGridComponent } from 'app/core/components/data-grid/data-grid.component';
+import { pairBadgeTextColor } from 'app/core/utils/badge-class.util';
+import { BreadcrumbComponent } from 'app/core/components/breadcrumb/breadcrumb.component';
+import {
+  forkJoin
+} from 'rxjs';
+
+@Component({
+  selector: 'app-test-case-assignment-user',
+  standalone: true,
+  imports: [AppDropdownComponent, CommonModule, FormsModule, DataGridComponent, BreadcrumbComponent],
+  templateUrl: './test-case-assignment-user.component.html',
+  styleUrl: './test-case-assignment-user.component.css',
+})
+export class TestCaseAssignmentUserComponent implements OnInit {
+
+  @ViewChild(
+    'assignmentActionsTemplate',
+    { static: true }
+  )
+
+  assignmentActionsTemplate!: TemplateRef<any>;
+
+  releases: IReleaseModel[] = [];
+  selectedRelease: IReleaseModel | null = null;
+
+  availableTestSuites: ITestSuiteModel[] = [];
+
+  users: IUsers[] = [];
+  selectedUser: IUsers | null = null;
+  permission?: INavigation;
+
+  searchSuiteText = '';
+  searchTestCaseText = '';
+
+  environments: IEnvironmentModel[] = [];
+  selectedEnvironment: IEnvironmentModel | null = null;
+
+  selectedMethods: ITestCaseModel[] = [];
+
+  selectedTestSuites: ITestSuiteModel[] = [];
+
+  totalCases = 0;
+  assignedCount = 0;
+  unassignedCount = 0;
+
+  releaseTestCases: ITestCaseModel[] = [];
+
+  availableTestCases: ITestCaseModel[] = [];
+
+  currentAssignments: IAssignedTestCase[] = [];
+
+  assignmentScope:
+    'selected' | 'allInSuites' =
+    'selected';
+
+  assignmentBehavior:
+    'replace' | 'add' =
+    'add';
+
+  statusOptions = [
+    { statusName: 'All' },
+    { statusName: 'Assigned' },
+    { statusName: 'Unassigned' }
+  ];
+
+  selectedStatusFilter: string | null = null;
+
+  // Snapshot of the current tester's assignment set as of the last successful load
+  // (tryLoadTestCases()'s Step 3 "myAssigned"), kept around purely so onSaveAssignments()
+  // can diff the current selection against it to report real "N added, M removed" counts
+  // instead of a generic "saved successfully" message.
+  private originallyAssignedIds = new Set<number>();
+
+  constructor(
+    private authService: AuthService,
+    private toaster: CommonToasterService,
+    private testCaseAssignmentService: TestCaseAssignmentService,
+    private router: Router,
+    private route: ActivatedRoute,
+    private navigationService: NavigationService
+  ) { }
+
+  ngOnInit(): void {
+
+    this.permission =
+      this.navigationService.getPermission(
+        'TEST_CASE_ASSIGNMENT'
+      );
+
+    this.setupAssignmentColumns();
+    this.restoreSelection();
+    this.loadUsers();
+  }
+
+  canUnassign(
+    assignment: IAssignedTestCase
+  ): boolean {
+
+    return assignment.isActive === true;
+  }
+
+  canReassign(
+    assignment: IAssignedTestCase
+  ): boolean {
+
+    return assignment.isActive === false;
+  }
+
+  viewAssignmentHistory(): void {
+
+    if (!this.permission?.canView) {
+      return;
+    }
+
+    if (
+      !this.selectedEnvironment ||
+      !this.selectedRelease
+    ) {
+      this.toaster.error(
+        'Please select an Environment and Release.'
+      );
+
+      return;
+    }
+
+    this.router.navigate(
+      ['/test-case-assignment-user-history'],
+      {
+        queryParams: {
+          environmentId:
+            this.selectedEnvironment.environmentId,
+
+          releaseId:
+            this.selectedRelease.releaseId,
+
+          environmentName:
+            this.selectedEnvironment.environmentName,
+
+          releaseName:
+            this.selectedRelease.releaseName
+        }
+      }
+    );
+  }
+
+  loadEnvironments(): void {
+
+    this.testCaseAssignmentService
+      .getEnvironments()
+      .subscribe({
+        next: response => {
+
+          this.environments =
+            response || [];
+        },
+
+        error: () => {
+
+          this.environments = [];
+
+          this.toaster.error(
+            'Unable to load environments.'
+          );
+        }
+      });
+  }
+
+  private resetCounts(): void {
+
+    this.totalCases = 0;
+
+    this.assignedCount = 0;
+
+    this.unassignedCount = 0;
+  }
+
+  onEnvironmentChange(
+    environment: IEnvironmentModel | null
+  ): void {
+
+    this.selectedEnvironment =
+      environment;
+
+    this.selectedRelease = null;
+
+    this.selectedUser = null;
+
+    this.releases = [];
+
+    this.availableTestSuites = [];
+
+    this.selectedTestSuites = [];
+
+    this.availableTestCases = [];
+
+    this.selectedMethods = [];
+
+    this.currentAssignments = [];
+
+    this.resetCounts();
+
+    if (!environment) {
+      return;
+    }
+
+    this.loadReleasesByEnvironment(
+      environment.environmentId
+    );
+  }
+
+
+  loadReleasesByEnvironment(
+    environmentId: number
+  ): void {
+
+    this.testCaseAssignmentService
+      .getReleasesByEnvironment(
+        environmentId
+      )
+      .subscribe({
+        next: response => {
+
+          this.releases =
+            response || [];
+        },
+
+        error: () => {
+
+          this.releases = [];
+
+          this.toaster.error(
+            'Unable to load releases.'
+          );
+        }
+      });
+  }
+
+  get selectedTestSuiteCount(): number {
+    return this.selectedTestSuites.length;
+  }
+
+  toggleTestCase(
+    testCase: ITestCaseModel
+  ): void {
+
+    if (!this.permission?.canCreate) {
+      return;
+    }
+
+    if (
+      this.isTestCaseSelected(
+        testCase.testCaseId
+      )
+    ) {
+
+      this.selectedMethods =
+        this.selectedMethods.filter(
+          item =>
+            item.testCaseId !==
+            testCase.testCaseId
+        );
+
+    } else {
+
+      this.selectedMethods = [
+        ...this.selectedMethods,
+        testCase
+      ];
+    }
+
+    this.updateCounts();
+  }
+
+  selectAllTestCases(): void {
+
+    if (!this.permission?.canCreate) {
+      return;
+    }
+
+    const selectableTestCases =
+      this.selectableVisibleTestCases;
+
+    if (selectableTestCases.length === 0) {
+      return;
+    }
+
+    if (this.areAllTestCasesSelected) {
+
+      const selectableIds =
+        new Set(
+          selectableTestCases.map(
+            testCase =>
+              testCase.testCaseId
+          )
+        );
+
+      this.selectedMethods =
+        this.selectedMethods.filter(
+          testCase =>
+            !selectableIds.has(
+              testCase.testCaseId
+            )
+        );
+
+    } else {
+
+      const selectedMap =
+        new Map<number, ITestCaseModel>();
+
+      this.selectedMethods.forEach(
+        testCase =>
+          selectedMap.set(
+            testCase.testCaseId,
+            testCase
+          )
+      );
+
+      selectableTestCases.forEach(
+        testCase =>
+          selectedMap.set(
+            testCase.testCaseId,
+            testCase
+          )
+      );
+
+      this.selectedMethods =
+        Array.from(
+          selectedMap.values()
+        );
+    }
+
+    this.updateCounts();
+  }
+
+  private updateCounts(): void {
+
+    this.totalCases =
+      this.releaseTestCases.length;
+
+    this.assignedCount =
+      this.releaseTestCases.filter(
+        testCase =>
+          !!testCase.assignedUserName
+      ).length;
+
+    this.unassignedCount =
+      this.totalCases -
+      this.assignedCount;
+  }
+
+  get totalSelectedTestCases(): number {
+
+    return this.availableTestCases.length;
+  }
+
+  clearSelectedTestCases(): void {
+
+    this.selectedMethods = [];
+
+    this.updateCounts();
+  }
+
+  get selectedTestCaseCount(): number {
+    return this.selectedMethods.length;
+  }
+
+  get assignmentPercent(): number {
+
+    if (this.totalCases === 0) {
+      return 0;
+    }
+
+    return Math.round(
+      (this.assignedCount / this.totalCases) * 100
+    );
+  }
+
+  private setupAssignmentColumns(): void {
+
+    this.assignmentColumns = [
+      {
+        field: 'testCaseId',
+        header: 'Test Case ID',
+        sortable: true
+      },
+      {
+        field: 'testCaseName',
+        header: 'Test Case',
+        sortable: true
+      },
+      {
+        field: 'assignedUserName',
+        header: 'Assigned User',
+        sortable: true
+      },
+      {
+        field: 'assignmentStatusName',
+        header: 'Status',
+        sortable: true
+      },
+      {
+        field: 'testCaseAssignmentId',
+        header: 'Actions',
+        width: '230px',
+        sortable: false,
+        cellTemplate:
+          this.assignmentActionsTemplate
+      }
+    ];
+  }
+
+  viewAssignmentRecordHistory(
+    assignment: IAssignedTestCase
+  ): void {
+
+    if (!this.permission?.canView) {
+      return;
+    }
+
+    if (
+      !this.selectedEnvironment ||
+      !this.selectedRelease
+    ) {
+
+      this.toaster.error(
+        'Environment and Release information is missing.'
+      );
+
+      return;
+    }
+
+    if (!assignment.testCaseAssignmentId) {
+
+      this.toaster.error(
+        'Test Case Assignment ID is missing.'
+      );
+
+      return;
+    }
+
+    this.router.navigate(
+      [
+        '/test-case-assignment-user-history'
+      ],
+      {
+        queryParams: {
+
+          environmentId:
+            this.selectedEnvironment.environmentId,
+
+          releaseId:
+            this.selectedRelease.releaseId,
+
+          environmentName:
+            this.selectedEnvironment.environmentName,
+
+          releaseName:
+            this.selectedRelease.releaseName,
+
+          testCaseAssignmentId:
+            assignment.testCaseAssignmentId,
+
+          testCaseId:
+            assignment.testCaseId,
+
+          testCaseName:
+            assignment.testCaseName
+        }
+      }
+    );
+  }
+
+
+
+  get unassignedPercent(): number {
+
+    if (this.totalCases === 0) {
+      return 0;
+    }
+
+    return 100 - this.assignmentPercent;
+  }
+
+  assignmentColumns: GridColumn[] = [];
+
+  get visibleTestSuites():
+    ITestSuiteModel[] {
+
+    const search =
+      this.searchSuiteText
+        .trim()
+        .toLowerCase();
+
+    if (!search) {
+      return this.availableTestSuites;
+    }
+
+    return this.availableTestSuites.filter(
+      suite =>
+        suite.testSuiteName
+          ?.toLowerCase()
+          .includes(search) ||
+        suite.version
+          ?.toLowerCase()
+          .includes(search)
+    );
+  }
+
+  get visibleTestCases():
+    ITestCaseModel[] {
+
+    const search =
+      this.searchTestCaseText
+        .trim()
+        .toLowerCase();
+
+    return this.availableTestCases.filter(
+      testCase => {
+
+        const matchesSearch =
+          !search ||
+          testCase.testCaseName
+            ?.toLowerCase()
+            .includes(search) ||
+          testCase.testCaseDescription
+            ?.toLowerCase()
+            .includes(search);
+
+        const matchesStatus =
+          !this.selectedStatusFilter ||
+          this.selectedStatusFilter ===
+          'All' ||
+          (
+            this.selectedStatusFilter ===
+            'Assigned' &&
+            !!testCase.assignedUserName
+          ) ||
+          (
+            this.selectedStatusFilter ===
+            'Unassigned' &&
+            !testCase.assignedUserName
+          );
+
+        return matchesSearch &&
+          matchesStatus;
+      }
+    );
+  }
+
+  unassign(
+    assignment: IAssignedTestCase
+  ): void {
+
+    if (!this.permission?.canEdit) {
+      return;
+    }
+
+    const testCaseAssignmentId =
+      assignment.testCaseAssignmentId;
+
+    if (!testCaseAssignmentId) {
+
+      this.toaster.error(
+        'Test Case Assignment ID is missing.'
+      );
+
+      return;
+    }
+
+    const confirmed =
+      window.confirm(
+        `Unassign "${assignment.testCaseName}" from ` +
+        `"${assignment.assignedUserName}"?`
+      );
+
+    if (!confirmed) {
+      return;
+    }
+
+    const modifiedBy =
+      this.authService
+        .getLoggedInUserId();
+
+    if (!modifiedBy) {
+
+      this.toaster.error(
+        'Logged-in user information is missing.'
+      );
+
+      return;
+    }
+
+    this.testCaseAssignmentService
+      .unassignTestCase(
+        testCaseAssignmentId,
+        modifiedBy
+      )
+      .subscribe({
+        next: response => {
+
+          this.toaster.success(
+            response?.message ||
+            'Test Case unassigned successfully.'
+          );
+
+          this.selectedMethods =
+            this.selectedMethods.filter(
+              testCase =>
+                testCase.testCaseId !==
+                assignment.testCaseId
+            );
+
+          this.loadCurrentAssignments();
+        },
+
+        error: error => {
+
+          console.error(
+            'Unassign failed:',
+            error
+          );
+
+          const message =
+            typeof error?.error === 'string'
+              ? error.error
+              : error?.error?.message;
+
+          this.toaster.error(
+            message ||
+            'Unable to unassign the Test Case.'
+          );
+        }
+      });
+  }
+
+  reassign(
+    assignment: IAssignedTestCase
+  ): void {
+
+    if (!this.permission?.canEdit) {
+      return;
+    }
+
+    const testCase =
+      this.releaseTestCases.find(
+        testCase =>
+          testCase.testCaseId ===
+          assignment.testCaseId
+      );
+
+    if (!testCase) {
+
+      this.toaster.error(
+        'Test Case could not be found.'
+      );
+
+      return;
+    }
+
+    const suite =
+      this.availableTestSuites.find(
+        testSuite =>
+          testSuite.testSuiteId ===
+          testCase.testSuiteId
+      );
+
+    if (
+      suite &&
+      !this.isTestSuiteSelected(
+        suite.testSuiteId
+      )
+    ) {
+
+      this.selectedTestSuites = [
+        ...this.selectedTestSuites,
+        suite
+      ];
+    }
+
+    this.loadTestCasesForSelectedSuites();
+
+    this.selectedMethods = [
+      testCase
+    ];
+
+    this.assignmentScope =
+      'selected';
+
+    this.assignmentBehavior =
+      'add';
+
+    setTimeout(() => {
+
+      document
+        .getElementById(
+          'assign-user-panel'
+        )
+        ?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center'
+        });
+
+    });
+  }
+
+
+
+  private restoreSelection(): void {
+
+    const environmentId =
+      Number(
+        this.route.snapshot.queryParamMap.get(
+          'environmentId'
+        )
+      );
+
+    const releaseId =
+      Number(
+        this.route.snapshot.queryParamMap.get(
+          'releaseId'
+        )
+      );
+
+    this.testCaseAssignmentService
+      .getEnvironments()
+      .subscribe({
+        next: response => {
+
+          this.environments =
+            response || [];
+
+          if (
+            !environmentId ||
+            environmentId <= 0
+          ) {
+            return;
+          }
+
+          this.selectedEnvironment =
+            this.environments.find(
+              environment =>
+                environment.environmentId ===
+                environmentId
+            ) || null;
+
+          if (!this.selectedEnvironment) {
+            return;
+          }
+
+          this.restoreRelease(
+            environmentId,
+            releaseId
+          );
+        },
+
+        error: () => {
+
+          this.environments = [];
+
+          this.toaster.error(
+            'Unable to load environments.'
+          );
+        }
+      });
+  }
+
+
+  private restoreRelease(
+    environmentId: number,
+    releaseId: number
+  ): void {
+
+    this.testCaseAssignmentService
+      .getReleasesByEnvironment(
+        environmentId
+      )
+      .subscribe({
+        next: response => {
+
+          this.releases =
+            response || [];
+
+          if (
+            !releaseId ||
+            releaseId <= 0
+          ) {
+            return;
+          }
+
+          this.selectedRelease =
+            this.releases.find(
+              release =>
+                release.releaseId ===
+                releaseId
+            ) || null;
+
+          if (!this.selectedRelease) {
+            return;
+          }
+
+          this.loadTestSuites(
+            this.selectedRelease.releaseId
+          );
+
+          this.loadCurrentAssignments();
+        },
+
+        error: () => {
+
+          this.releases = [];
+
+          this.selectedRelease = null;
+
+          this.toaster.error(
+            'Unable to load releases.'
+          );
+        }
+      });
+  }
+
+  onReleaseChange(
+    release: IReleaseModel | null
+  ): void {
+
+    this.selectedRelease =
+      release;
+
+    this.selectedUser = null;
+
+    this.availableTestSuites = [];
+
+    this.selectedTestSuites = [];
+
+    this.availableTestCases = [];
+
+    this.selectedMethods = [];
+
+    this.currentAssignments = [];
+
+    this.resetCounts();
+
+    if (
+      !release ||
+      !release.releaseId
+    ) {
+      return;
+    }
+
+    this.router.navigate(
+      [],
+      {
+        relativeTo:
+          this.route,
+
+        queryParams: {
+          environmentId:
+            this.selectedEnvironment
+              ?.environmentId,
+
+          releaseId:
+            release.releaseId
+        },
+
+        queryParamsHandling:
+          'merge',
+
+        replaceUrl:
+          true
+      }
+    );
+
+    this.loadTestSuites(
+      release.releaseId
+    );
+
+    this.loadCurrentAssignments();
+  }
+
+  onUserChange(
+    user: IUsers | null
+  ): void {
+
+    this.selectedUser = user;
+  }
+
+  get selectedUserName(): string {
+
+    return (
+      this.selectedUser?.userName ??
+      'None Selected'
+    );
+  }
+
+  get selectedReleaseDisplay(): string {
+
+    if (!this.selectedRelease) {
+      return 'No Release Selected';
+    }
+
+    return `${this.selectedRelease.releaseName}
+            v${this.selectedRelease.version}`;
+  }
+
+  get selectionSummary(): string {
+
+    if (
+      this.selectedMethods.length === 0
+    ) {
+      return 'No Test Cases Selected';
+    }
+
+    return `${this.selectedMethods.length}
+            Test Case(s) Selected`;
+  }
+
+  getStatusBadgeClass(status?: string): string {
+
+    switch (status) {
+
+      case 'Passed':
+        return 'bg-success';
+
+      case 'Failed':
+        return 'bg-danger';
+
+      case 'InProgress':
+        return 'bg-warning text-dark';
+
+      case 'Queued':
+      case 'Scheduled':
+        return 'bg-info text-dark';
+
+      case 'Cancelled':
+        return 'bg-dark';
+
+      case 'Skipped':
+        return 'bg-secondary';
+
+      case 'Inconclusive':
+        return 'bg-warning text-dark';
+
+      default:
+        return 'bg-success';
+    }
+  }
+
+  // Same convention as test-case-execution-panel.component.ts's releaseLifecycleBadgeClass/
+  // release-management.component.ts's statusPillClass, so this badge matches the color
+  // used everywhere else in the app.
+  releaseLifecycleBadgeClass(lifecycle?: string): string {
+    switch ((lifecycle || '').toLowerCase()) {
+      case 'active':
+        return pairBadgeTextColor('bg-success');
+      case 'completed':
+        return pairBadgeTextColor('bg-primary');
+      case 'rejected':
+        return pairBadgeTextColor('bg-danger');
+      case 'draft':
+        return pairBadgeTextColor('bg-secondary');
+      default:
+        return pairBadgeTextColor('bg-info');
+    }
+  }
+
+  // Anything past 'Assigned' means it's entered the execution pipeline at all (not just
+  // finished) - Queued/Scheduled/InProgress/Passed/Failed/Cancelled all lock it. Mirrors
+  // the DB-side enforcement in usp_CreateOrUpdateAssignmentWithTestCases (the actual
+  // source of truth); this is purely so the UI shows *why* a row can't be touched instead
+  // of letting the user interact with something the server will silently ignore.
+  private static readonly LOCKED_STATUSES = new Set([
+    'Queued',
+    'Scheduled',
+    'InProgress',
+    'Passed',
+    'Failed',
+    'Cancelled',
+    // NUnit's own outcomes ([Ignore]/[Explicit] -> Skipped; unresolved assertion ->
+    // Inconclusive), now that the runner reports these honestly - see.
+    'Skipped',
+    'Inconclusive',
+  ]);
+
+  private isLocked(status?: string): boolean {
+    return (
+      !!status && TestCaseAssignmentUserComponent.LOCKED_STATUSES.has(status)
+    );
+  }
+
+  // Arrow function (not a regular method) so `this` stays bound to the component
+  // instance even when DataGridComponent invokes it directly as a plain callback (via
+  // [rowSelectableFn]) without preserving the calling context - same convention as
+  // test-case-execution-panel.component.ts's isTestCaseSelectable. Safe to key off
+  // row.testCaseStatus directly (no wrong-tester ambiguity) since Step 4's filter means a
+  // visible row is only ever unassigned or assigned to the currently selected tester.
+  isTestCaseSelectable = (row: ITestCaseModel): boolean => {
+    return !this.isLocked(row.testCaseStatus);
+  };
+
+  private applyReleaseAssignmentState(): void {
+
+    const assignmentMap =
+      new Map<number, IAssignedTestCase>(
+        this.currentAssignments.map(
+          assignment => [
+            assignment.testCaseId,
+            assignment
+          ]
+        )
+      );
+
+    this.releaseTestCases =
+      this.releaseTestCases.map(
+        testCase => {
+
+          const assignment =
+            assignmentMap.get(
+              testCase.testCaseId
+            );
+
+          return {
+            ...testCase,
+
+            assignedUserName:
+              assignment
+                ?.assignedUserName ??
+              ''
+          };
+        }
+      );
+
+    this.updateCounts();
+  }
+
+
+  private loadReleaseTestCases(): void {
+
+    if (
+      this.availableTestSuites.length === 0
+    ) {
+
+      this.releaseTestCases = [];
+
+      this.updateCounts();
+
+      return;
+    }
+
+    const requests =
+      this.availableTestSuites.map(
+        suite =>
+          this.testCaseAssignmentService
+            .getTestCasesByTestSuite(
+              suite.testSuiteId
+            )
+      );
+
+    forkJoin(requests)
+      .subscribe({
+        next: responses => {
+
+          const testCaseMap =
+            new Map<
+              number,
+              ITestCaseModel
+            >();
+
+          responses
+            .flat()
+            .forEach(
+              testCase => {
+
+                testCaseMap.set(
+                  testCase.testCaseId,
+                  testCase
+                );
+
+              }
+            );
+
+          this.releaseTestCases =
+            Array.from(
+              testCaseMap.values()
+            );
+
+          this.applyReleaseAssignmentState();
+        },
+
+        error: () => {
+
+          this.releaseTestCases = [];
+
+          this.resetCounts();
+
+          this.toaster.error(
+            'Unable to load Test Cases for the selected Release.'
+          );
+        }
+      });
+  }
+
+  loadTestSuites(
+    releaseId: number
+  ): void {
+
+    this.testCaseAssignmentService
+      .getTestSuitesByRelease(
+        releaseId
+      )
+      .subscribe({
+        next: response => {
+
+          this.availableTestSuites =
+            response || [];
+
+          this.loadReleaseTestCases();
+
+        },
+
+        error: () => {
+
+          this.availableTestSuites = [];
+
+          this.availableTestCases = [];
+
+          this.resetCounts();
+
+          this.toaster.error(
+            'Unable to load Test Suites.'
+          );
+        }
+      });
+  }
+
+  loadUsers(): void {
+
+    this.testCaseAssignmentService
+      .getUsers()
+      .subscribe({
+        next: response => {
+
+          this.users =
+            response || [];
+        },
+
+        error: () => {
+
+          this.users = [];
+
+          this.toaster.error(
+            'Unable to load users.'
+          );
+        }
+      });
+  }
+
+  onSaveAssignments(): void {
+
+    if (!this.permission?.canCreate) {
+      return;
+    }
+
+    if (
+      !this.selectedRelease ||
+      !this.selectedUser
+    ) {
+      this.toaster.error(
+        'Please select Release and User.'
+      );
+
+      return;
+    }
+
+    const testCasesToAssign =
+      this.assignmentScope ===
+        'allInSuites'
+        ? this.availableTestCases
+        : this.selectedMethods;
+
+    if (testCasesToAssign.length === 0) {
+
+      this.toaster.error(
+        'No Test Cases selected.'
+      );
+
+      return;
+    }
+
+    const request:
+      IAssignmentCreateUpdateRequest = {
+
+      assignedUser:
+        this.selectedUser.userId,
+
+      assignedBy:
+        this.authService
+          .getLoggedInUserId(),
+
+      assignmentStatus:
+        'Assigned',
+
+      assignmentBehavior:
+        this.assignmentBehavior,
+
+      releaseId:
+        this.selectedRelease.releaseId,
+
+      releaseName:
+        this.selectedRelease.releaseName,
+
+      environment:
+        this.selectedRelease.environmentName,
+
+      testCases:
+        testCasesToAssign.map(
+          testCase => ({
+            testCaseId:
+              testCase.testCaseId,
+
+            testCaseDescription:
+              testCase.testCaseDescription,
+
+            testCaseStatus:
+              'Assigned'
+          })
+        )
+    };
+
+    const selectedIds =
+      new Set(
+        testCasesToAssign.map(
+          testCase =>
+            testCase.testCaseId
+        )
+      );
+
+    const addedCount =
+      [...selectedIds].filter(
+        id =>
+          !this.originallyAssignedIds
+            .has(id)
+      ).length;
+
+    const removedCount =
+      this.assignmentBehavior === 'replace'
+        ? [...this.originallyAssignedIds]
+          .filter(
+            id =>
+              !selectedIds.has(id)
+          )
+          .length
+        : 0;
+
+    this.testCaseAssignmentService
+      .saveAssignment(request)
+      .subscribe({
+        next: response => {
+
+          this.showSaveResultToast(
+            response,
+            'Assignments saved successfully.',
+            addedCount,
+            removedCount
+          );
+
+          this.loadCurrentAssignments();
+        },
+
+        error: error => {
+
+          console.error(
+            'Assignment save failed:',
+            error
+          );
+
+          const message =
+            typeof error?.error === 'string'
+              ? error.error
+              : error?.error?.message;
+
+          this.toaster.error(
+            message ||
+            'Failed to save assignments.'
+          );
+        }
+      });
+  }
+
+  // Server-side lock enforcement (usp_CreateOrUpdateAssignmentWithTestCases) reports back
+  // how many test cases it left untouched because they'd already entered the execution
+  // pipeline - surfaced here so a Save/Reset that silently skipped something isn't a
+  // silent no-op from the user's point of view. addedCount/removedCount (Save only - Reset
+  // doesn't pass these) give a concrete "what actually changed" summary instead of a
+  // generic success message.
+  private showSaveResultToast(
+    res: any,
+    defaultMessage: string,
+    addedCount = 0,
+    removedCount = 0,
+  ): void {
+    const lockedCount = res?.lockedCount ?? 0;
+    if (lockedCount > 0) {
+      this.toaster.info(
+        `${lockedCount} test case(s) could not be changed because they have already been executed.`,
+      );
+    } else if (addedCount > 0 || removedCount > 0) {
+      const parts: string[] = [];
+      if (addedCount > 0) parts.push(`${addedCount} added`);
+      if (removedCount > 0) parts.push(`${removedCount} removed`);
+      this.toaster.success(`Assignments saved: ${parts.join(', ')}.`);
+    } else {
+      this.toaster.success(defaultMessage);
+    }
+  }
+
+  private applyAssignmentState(): void {
+
+    const assignmentMap =
+      new Map(
+        this.currentAssignments.map(
+          assignment => [
+            assignment.testCaseId,
+            assignment
+          ]
+        )
+      );
+
+    this.availableTestCases =
+      this.availableTestCases.map(
+        testCase => {
+
+          const assignment =
+            assignmentMap.get(
+              testCase.testCaseId
+            );
+
+          return {
+            ...testCase,
+
+            assignedUserName:
+              assignment
+                ?.assignedUserName ??
+              ''
+          };
+        }
+      );
+
+  }
+
+
+
+  loadCurrentAssignments(): void {
+
+    if (!this.selectedRelease) {
+      return;
+    }
+
+    this.testCaseAssignmentService
+      .getAssignmentsByRelease(
+        this.selectedRelease.releaseId,
+        true
+      )
+      .subscribe({
+        next: response => {
+
+          this.currentAssignments =
+            response || [];
+
+          this.originallyAssignedIds =
+            new Set(
+              this.currentAssignments.map(
+                assignment =>
+                  assignment.testCaseId
+              )
+            );
+
+          this.applyReleaseAssignmentState();
+
+          this.applyAssignmentState();
+        },
+
+        error: () => {
+
+          this.currentAssignments = [];
+
+          this.originallyAssignedIds.clear();
+
+          this.applyReleaseAssignmentState();
+
+          this.applyAssignmentState();
+
+          this.toaster.error(
+            'Unable to load current assignments.'
+          );
+        }
+      });
+  }
+
+  onResetAssignments(): void {
+
+    if (!this.permission?.canEdit) {
+      return;
+    }
+
+    if (
+      !this.selectedRelease ||
+      !this.selectedUser
+    ) {
+      this.toaster.error(
+        'Please select Release and User.'
+      );
+
+      return;
+    }
+
+    const request:
+      IAssignmentCreateUpdateRequest = {
+
+      assignedUser:
+        this.selectedUser.userId,
+
+      assignedBy:
+        this.authService
+          .getLoggedInUserId(),
+
+      assignmentStatus:
+        'Removed',
+
+      assignmentBehavior:
+        'replace',
+
+      releaseName:
+        this.selectedRelease.releaseName,
+
+      environment:
+        this.selectedRelease.environmentName,
+
+      releaseId:
+        this.selectedRelease.releaseId,
+
+      testCases: []
+    };
+
+    this.testCaseAssignmentService
+      .saveAssignment(request)
+      .subscribe({
+        next: response => {
+
+          this.showSaveResultToast(
+            response,
+            'All assignments reset.'
+          );
+
+          this.selectedMethods = [];
+
+          this.originallyAssignedIds.clear();
+
+          this.loadCurrentAssignments();
+        },
+
+        error: error => {
+
+          console.error(
+            'Reset assignments failed:',
+            error
+          );
+
+          this.toaster.error(
+            'Failed to reset assignments.'
+          );
+        }
+      });
+  }
+
+  isTestCaseSelected(
+    testCaseId: number
+  ): boolean {
+
+    return this.selectedMethods.some(
+      testCase =>
+        testCase.testCaseId ===
+        testCaseId
+    );
+  }
+
+  get selectableVisibleTestCases():
+    ITestCaseModel[] {
+
+    return this.visibleTestCases.filter(
+      testCase =>
+        this.isTestCaseSelectable(
+          testCase
+        )
+    );
+  }
+
+  isTestSuiteSelected(
+    testSuiteId: number
+  ): boolean {
+
+    return this.selectedTestSuites.some(
+      x => x.testSuiteId === testSuiteId
+    );
+  }
+
+  toggleTestSuite(
+    suite: ITestSuiteModel
+  ): void {
+
+    if (!this.permission?.canCreate) {
+      return;
+    }
+
+    if (
+      this.isTestSuiteSelected(
+        suite.testSuiteId
+      )
+    ) {
+
+      this.selectedTestSuites =
+        this.selectedTestSuites.filter(
+          item =>
+            item.testSuiteId !==
+            suite.testSuiteId
+        );
+
+    } else {
+
+      this.selectedTestSuites = [
+        ...this.selectedTestSuites,
+        suite
+      ];
+    }
+
+    this.loadTestCasesForSelectedSuites();
+  }
+
+  loadTestCasesForSelectedSuites(): void {
+
+    if (
+      this.selectedTestSuites.length === 0
+    ) {
+
+      this.availableTestCases = [];
+
+      this.selectedMethods = [];
+
+      return;
+    }
+
+    const requests =
+      this.selectedTestSuites.map(
+        suite =>
+          this.testCaseAssignmentService
+            .getTestCasesByTestSuite(
+              suite.testSuiteId
+            )
+      );
+
+    forkJoin(requests)
+      .subscribe({
+        next: responses => {
+
+          const testCaseMap =
+            new Map<
+              number,
+              ITestCaseModel
+            >();
+
+          responses
+            .flat()
+            .forEach(
+              testCase =>
+                testCaseMap.set(
+                  testCase.testCaseId,
+                  testCase
+                )
+            );
+
+          this.availableTestCases =
+            Array.from(
+              testCaseMap.values()
+            );
+
+          const availableIds =
+            new Set(
+              this.availableTestCases.map(
+                testCase =>
+                  testCase.testCaseId
+              )
+            );
+
+          this.selectedMethods =
+            this.selectedMethods.filter(
+              testCase =>
+                availableIds.has(
+                  testCase.testCaseId
+                )
+            );
+
+          this.applyAssignmentState();
+        },
+
+        error: () => {
+
+          this.availableTestCases = [];
+
+          this.selectedMethods = [];
+
+          this.toaster.error(
+            'Unable to load Test Cases.'
+          );
+        }
+      });
+  }
+
+  get areAllTestSuitesSelected():
+    boolean {
+
+    return (
+      this.visibleTestSuites.length > 0 &&
+      this.visibleTestSuites.every(
+        suite =>
+          this.isTestSuiteSelected(
+            suite.testSuiteId
+          )
+      )
+    );
+  }
+
+
+  selectAllTestSuites(): void {
+
+    if (!this.permission?.canCreate) {
+      return;
+    }
+
+    if (
+      this.areAllTestSuitesSelected
+    ) {
+
+      const visibleSuiteIds =
+        new Set(
+          this.visibleTestSuites.map(
+            suite =>
+              suite.testSuiteId
+          )
+        );
+
+      this.selectedTestSuites =
+        this.selectedTestSuites.filter(
+          suite =>
+            !visibleSuiteIds.has(
+              suite.testSuiteId
+            )
+        );
+
+    } else {
+
+      const selectedSuiteMap =
+        new Map<
+          number,
+          ITestSuiteModel
+        >();
+
+      this.selectedTestSuites.forEach(
+        suite =>
+          selectedSuiteMap.set(
+            suite.testSuiteId,
+            suite
+          )
+      );
+
+      this.visibleTestSuites.forEach(
+        suite =>
+          selectedSuiteMap.set(
+            suite.testSuiteId,
+            suite
+          )
+      );
+
+      this.selectedTestSuites =
+        Array.from(
+          selectedSuiteMap.values()
+        );
+    }
+
+    this.loadTestCasesForSelectedSuites();
+  }
+
+  openEnvironmentHelp(): void {
+    // future wiki page, modal, PDF, etc.
+    alert('Test Case Execution Panel');
+  }
+
+  getStatusClass(
+    status?: string
+  ): string {
+
+    switch ((status || '').toLowerCase()) {
+
+      case 'active':
+        return 'bg-success';
+
+      case 'completed':
+        return 'bg-primary';
+
+      case 'draft':
+        return 'bg-secondary';
+
+      case 'rejected':
+        return 'bg-danger';
+
+      default:
+        return 'bg-info';
+    }
+  }
+
+  get areAllTestCasesSelected():
+    boolean {
+
+    return (
+      this.selectableVisibleTestCases.length > 0 &&
+      this.selectableVisibleTestCases.every(
+        testCase =>
+          this.isTestCaseSelected(
+            testCase.testCaseId
+          )
+      )
+    );
+  }
+}

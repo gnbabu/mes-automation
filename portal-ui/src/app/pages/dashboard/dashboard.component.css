@@ -1,0 +1,606 @@
+.dashboard-container {
+  max-width: 100%;
+}
+
+/* Header */
+.header-section {
+  background-color: transparent;
+  padding-bottom: 0.5rem;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* Filter Card */
+.filter-card {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+  padding: 20px 24px;
+  margin-bottom: 1.5rem;
+}
+
+.summary-card {
+  border-radius: 12px;
+  padding: 20px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-bottom: 6px solid transparent;
+}
+
+.border-total {
+  border-bottom-color: #007bff; /* Blue */
+}
+
+.border-passed {
+  border-bottom-color: #28a745; /* Green */
+}
+
+.border-failed {
+  border-bottom-color: #dc3545; /* Red */
+}
+
+.border-running {
+  border-bottom-color: #ffc107; /* Yellow */
+}
+
+.row.g-3 > [class^="col"] {
+  display: flex;
+}
+
+.row.g-3 > [class^="col"] > .summary-card {
+  width: 100%;
+}
+.table thead th {
+  background: #f1f4f9;
+  font-weight: 600;
+}
+.status-badge {
+  font-size: 0.8rem;
+  padding: 5px 10px;
+  border-radius: 20px;
+}
+.log-box {
+  height: 180px;
+  overflow-y: auto;
+}
+:host ::ng-deep select.form-select {
+  /* max-width (not width) - was a hard 350px regardless of viewport, wider on its own
+     than any phone in the 320-430px test range, guaranteed page overflow contributor.
+     100% lets it shrink within its actual container (e.g. .filter-card's flex-wrap row)
+     on narrow screens while keeping the same 350px look on desktop/tablet. */
+  width: 100%;
+  max-width: 350px;
+  height: 44px !important;
+}
+
+/* Stats Box */
+.stats-box {
+  background: #ffffff;
+  border-radius: 12px;
+  text-align: center;
+  padding: 12px 18px;
+  min-width: 100px;
+}
+
+.stats-number {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.2rem;
+}
+
+.stats-label {
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+/* Table Card */
+.table-card {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+  padding: 20px 24px;
+}
+
+.table-card h5 {
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.testcase-bold {
+  font-weight: 700;
+  color: #1f2937; /* dark grey */
+}
+
+/* Priority badges - display/min-width/text-align give these a consistent footprint
+   matching .testcase-status's own identical fix, so a short label ("High") and a longer
+   one ("Assigned") sitting right below it in the mobile card view don't render as
+   noticeably different-sized pills. */
+.priority-high {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  display: inline-block;
+  min-width: 90px;
+  text-align: center;
+}
+
+.priority-medium {
+  background-color: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  display: inline-block;
+  min-width: 90px;
+  text-align: center;
+}
+
+.priority-low {
+  background-color: #dcfce7;
+  color: #065f46;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  display: inline-block;
+  min-width: 90px;
+  text-align: center;
+}
+
+/* Status */
+.status-pill {
+  background-color: #e0e7ff;
+  color: #3730a3;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  display: inline-block;
+}
+
+/* Freshness indicator - matches the same subtle pill language as .status-pill above,
+   with its own muted grey (calm/neutral, not a state) and a slightly deeper teal-green
+   "live" variant while auto-refreshing, plus a slow pulse on the icon so the polling
+   is visibly happening rather than just implied by the label text. */
+.freshness-badge {
+  background-color: #f3f4f6;
+  color: #4b5563;
+  font-weight: 500;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.freshness-badge.live {
+  background-color: #ecfdf5;
+  color: #047857;
+}
+
+.freshness-badge.live i {
+  animation: freshness-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes freshness-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.status-unassigned {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+.user-badge {
+  font-size: 0.9rem;
+}
+
+.footer-note {
+  color: #6b7280;
+  font-size: 0.85rem;
+  text-align: center;
+  margin-top: 12px;
+}
+
+.priority-high {
+  color: #dc3545;
+  font-weight: 600;
+}
+
+.priority-medium {
+  color: #ffc107;
+  font-weight: 600;
+}
+
+.priority-low {
+  color: #198754;
+  font-weight: 600;
+}
+:host ::ng-deep select.form-select {
+  /* max-width (not width) - was a hard 350px regardless of viewport, wider on its own
+     than any phone in the 320-430px test range, guaranteed page overflow contributor.
+     100% lets it shrink within its actual container (e.g. .filter-card's flex-wrap row)
+     on narrow screens while keeping the same 350px look on desktop/tablet. */
+  width: 100%;
+  max-width: 350px;
+  height: 44px !important;
+}
+
+/* Bulk scheduler */
+.bulk-card {
+  background: white;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.form-control {
+  height: 44px !important;
+}
+/* Stat cards */
+.stat-box {
+  border-radius: 16px;
+  padding: 22px;
+  background: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  height: 100%;
+}
+
+.stat-title {
+  font-size: 14px;
+  color: #6c757d;
+}
+
+.stat-value {
+  font-size: 30px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.testcase-status {
+  font-weight: 500;
+  padding: 6px 14px !important;
+  border-radius: 50px !important;
+  font-size: 0.9rem;
+  /* Same fix as test-case-execution-panel.component.css's identical rule - without a
+     fixed footprint, a longer status word renders a visibly wider pill than priority's
+     shorter one sitting right above it in the mobile card view. */
+  display: inline-block;
+  min-width: 90px;
+  text-align: center;
+}
+/* These previously only set spacing/radius, never an actual color - Export CSV/PDF and
+   Refresh rendered in Bootstrap's stock blue instead of this app's own purple branding
+   used everywhere else (Test Data Management's .btn-purple, Flow & Section
+   Management's .copy-env-btn/.btn-purple, etc. all use this same #6c3483/#55296a
+   pair). Bootstrap's own .btn-primary/.btn-outline-primary/.btn-outline-secondary
+   rules are equal specificity to these, so !important is needed to actually win. */
+.btn-primary {
+  font-weight: 500;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  background-color: #6c3483 !important;
+  border-color: #6c3483 !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: #55296a !important;
+  border-color: #55296a !important;
+}
+
+.btn-outline-primary {
+  color: #6c3483 !important;
+  border-color: #6c3483 !important;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus {
+  background-color: #6c3483 !important;
+  border-color: #6c3483 !important;
+  color: #ffffff !important;
+}
+
+.btn-outline-secondary {
+  color: #4b5563 !important;
+  border-color: #d8d8e0 !important;
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus {
+  background-color: #f3f4f6 !important;
+  border-color: #d8d8e0 !important;
+  color: #4b5563 !important;
+}
+
+/* Base icon button (shared) */
+.icon-camera,
+.icon-logs {
+  padding: 0;
+  border: none;
+  background-color: #fff;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* Camera icon */
+.icon-camera i {
+  font-size: 20px;
+  color: #dc3545; /* red for screenshots */
+}
+
+/* Logs icon */
+.icon-logs i {
+  font-size: 20px;
+  color: #6f42c1; /* purple for logs */
+}
+
+/* Hover effect */
+.icon-camera:hover i,
+.icon-logs:hover i {
+  opacity: 0.75;
+}
+
+/* Disabled state (optional future use) */
+.icon-camera:disabled,
+.icon-logs:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* Equal height fix */
+.card-equal {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e5e8ed;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Header - matches app-execution-logs-viewer's .log-header style, for visual
+   consistency between the two cards on the same row */
+.rd-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+  background: #f9fafb;
+  border-radius: 12px 12px 0 0;
+}
+
+.rd-body {
+  padding: 10px 16px;
+}
+
+/* Details rows */
+.rd-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f1f1;
+  font-size: 0.9rem;
+}
+
+.rd-row:last-child {
+  border-bottom: none;
+}
+
+.rd-label {
+  font-weight: 600;
+  color: #555;
+}
+
+/* Log summary */
+.log-summary-box {
+  background: #fafafa;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 10px;
+  overflow-y: auto;
+  max-height: 250px;
+}
+
+
+.dashboard-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.refresh-btn {
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 12px !important;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  font-weight: 500;
+}
+
+.freshness-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-height: 48px;
+  padding: 10px 16px;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+
+  background: #ffffff;
+
+  transition: all 0.2s ease;
+}
+
+.freshness-card.live {
+  border-color: #d1fae5;
+  background: #f0fdf4;
+}
+
+.freshness-icon {
+  width: 32px;
+  height: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 8px;
+
+  background: #f3f4f6;
+}
+
+.freshness-card.live .freshness-icon {
+  background: #dcfce7;
+}
+
+.freshness-icon i {
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.freshness-card.live .freshness-icon i {
+  color: #10b981;
+}
+
+.freshness-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #9ca3af;
+  line-height: 1;
+}
+
+.freshness-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+  margin-top: 2px;
+}
+
+.freshness-card.live .freshness-icon i {
+  animation: freshness-spin 2s linear infinite;
+}
+
+@keyframes freshness-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-actions {
+    width: 100%;
+    margin-left: 0;
+    margin-top: 12px;
+    justify-content: space-between;
+  }
+}
+
+
+/* Labels */
+.user-form-wrapper .form-label {
+  font-weight: 600;
+  color: #6a0dad; /* purple */
+}
+
+/* Inputs */
+.user-form-wrapper .form-control,
+.user-form-wrapper .form-select {
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: none;
+  transition: all 0.2s ease-in-out;
+  border: 2px solid #6c3483;
+  height: 44px;
+  border-radius: 6px;
+}
+
+.user-form-wrapper .form-control:focus,
+.user-form-wrapper .form-select:focus {
+  border-color: #6a0dad;
+  box-shadow: 0 0 0 0.2rem rgba(150, 70, 255, 0.2);
+}
+
+/* The two rules above are scoped by Angular to elements directly in *this*
+   component's own template (default view encapsulation) - they no longer reach a
+   <select> that now lives inside <app-dropdown>'s own child-component template.
+   Mirrored here via ::ng-deep so the Status dropdown keeps its exact look. */
+.user-form-wrapper ::ng-deep app-dropdown select {
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: none;
+  transition: all 0.2s ease-in-out;
+  border: 2px solid #6c3483;
+  height: 44px;
+}
+
+.user-form-wrapper ::ng-deep app-dropdown select:focus {
+  border-color: #6a0dad;
+  box-shadow: 0 0 0 0.2rem rgba(150, 70, 255, 0.2);
+}
+
+/* Upload button */
+.user-form-wrapper .input-group-text {
+  border-radius: 10px;
+  background: #6a0dad;
+  color: #fff;
+  cursor: pointer;
+  border: none;
+}
+
+.release-select-container {
+  width: 350px;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 350px;
+}
+
+.filter-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #64748b;
+
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+
+  margin-bottom: 8px;
+}

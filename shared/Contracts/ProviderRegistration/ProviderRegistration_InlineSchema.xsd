@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?><xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" targetNamespace="http://mes.gov/providerregistration" xmlns:tns="http://mes.gov/providerregistration">
+	<xsd:include schemaLocation="ProviderRegistration_Datatypes.xsd"/>
+	
+    <xsd:complexType name="CreateProviderRegistrationPayload">                            					         
+		<xsd:sequence> 
+			<xsd:element name="ProviderInformation" type="tns:CreateProviderRegistrationInfo">                
+			</xsd:element>
+		</xsd:sequence>                            					         
+	</xsd:complexType>
+	<xsd:complexType name="UpdateProviderRegistrationPayload">                            					         
+		<xsd:sequence> 
+			<xsd:element name="ProviderInformation" type="tns:UpdateProviderRegistrationInfo">
+			     
+			</xsd:element>
+		</xsd:sequence>                            					         
+	</xsd:complexType>
+    <!-- Start of CreateProviderRegistration Schema -->
+	<xsd:complexType name="CreateProviderRegistrationInfo">                            					         
+		<xsd:sequence> 
+			<xsd:element name="ProviderDemographics" type="tns:ProviderRegistrationDemographics"/>	
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderAddress">
+				<xsd:complexType>
+					<xsd:sequence>
+						<xsd:element name="Address" maxOccurs="50" minOccurs="0">
+							<xsd:complexType>
+								<xsd:complexContent>
+									<xsd:extension base="tns:ProviderRegistrationAddress">
+										<xsd:sequence>
+											<xsd:element minOccurs="0" name="ProvAddressSrcKey" type="tns:String36"/>
+										</xsd:sequence>
+									</xsd:extension>
+								</xsd:complexContent>
+							</xsd:complexType>
+						</xsd:element>
+					</xsd:sequence>
+				</xsd:complexType>
+				<xsd:unique name="AddressRegistrationUniqueKeyCreate">
+					<xsd:selector xpath="tns:Address"/>
+					<xsd:field xpath="tns:AddressType"/>
+					<xsd:field xpath="tns:EffectiveDate"/>
+				</xsd:unique>
+			</xsd:element>
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderType" type="tns:ProviderTypeList">
+					<xsd:unique name="TypeRegistrationUniqueKeyCreate">
+						<xsd:selector xpath="tns:Type"/>
+						<xsd:field xpath="tns:ProviderTypeCode"/>
+					</xsd:unique>
+			</xsd:element>			
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderBusinessStatus" type="tns:ProviderBusinessRegistrationStatusList">
+						<xsd:unique name="BusinessStatusRegistrationUniqueKeyCreate">
+							<xsd:selector xpath="tns:BusinessRegistrationStatus"/>
+							<xsd:field xpath="tns:BusinessStatusCode"/>
+							<xsd:field xpath="tns:EffectiveDate"/>
+						</xsd:unique>
+			</xsd:element>	
+				
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderServiceLocation">
+				<xsd:complexType>
+					<xsd:sequence>
+						<xsd:element maxOccurs="500" minOccurs="0" name="ServiceLocation" type="tns:ProviderRegistrationServiceLocation">
+						</xsd:element>	
+					</xsd:sequence>
+				</xsd:complexType>
+						<xsd:unique name="ServiceLocationRegistrationUniqueKeyCreate">
+							<xsd:selector xpath="tns:ServiceLocation"/>
+							<xsd:field xpath="tns:LocationCode"/>
+							<xsd:field xpath="tns:EffectiveDate"/>
+						</xsd:unique>
+			</xsd:element>				
+		</xsd:sequence>                            					         
+	</xsd:complexType> 
+		
+	 <!-- Start of Update provider Registration schema -->	
+	<xsd:complexType name="UpdateProviderRegistrationInfo">                            					         
+		<xsd:sequence> 
+			<xsd:element name="ProviderDemographics" type="tns:ProviderRegistrationDemographics"/>	
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderAddress">
+				<xsd:complexType>
+					<xsd:sequence>
+						<xsd:element name="Address" maxOccurs="50" minOccurs="0">
+							<xsd:complexType>
+								<xsd:complexContent>
+									<xsd:extension base="tns:ProviderRegistrationAddress">
+										<xsd:sequence>
+											<xsd:element minOccurs="0" name="ProvAddressSrcKey" type="tns:String36"/>
+										</xsd:sequence>
+									</xsd:extension>
+								</xsd:complexContent>
+							</xsd:complexType>
+						</xsd:element>
+					</xsd:sequence>
+				</xsd:complexType>
+				<xsd:unique name="AddressRegistrationUniqueKeyUpdate">
+					<xsd:selector xpath="tns:Address"/>
+					<xsd:field xpath="tns:AddressType"/>
+					
+					<xsd:field xpath="tns:EffectiveDate"/>
+				</xsd:unique>
+			</xsd:element>
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderType" type="tns:ProviderTypeList">
+					<xsd:unique name="TypeRegistrationUniqueKeyUpdate">
+						<xsd:selector xpath="tns:Type"/>
+						<xsd:field xpath="tns:ProviderTypeCode"/>
+					</xsd:unique>
+			</xsd:element>
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderBusinessStatus" type="tns:ProviderBusinessRegistrationStatusList">
+						<xsd:unique name="BusinessStatusRegistrationUniqueKeyUpdate">
+							<xsd:selector xpath="tns:BusinessStatus"/>
+							<xsd:field xpath="tns:BusinessStatusCode"/>
+							<xsd:field xpath="tns:EffectiveDate"/>
+						</xsd:unique>
+			</xsd:element>	
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderServiceLocation">
+				<xsd:complexType>
+					<xsd:sequence>
+						<xsd:element maxOccurs="500" minOccurs="0" name="ServiceLocation" type="tns:ProviderRegistrationServiceLocation">
+						</xsd:element>	
+					</xsd:sequence>
+				</xsd:complexType>
+						<xsd:unique name="ServiceLocationRegistrationUniqueKeyUpdate">
+							<xsd:selector xpath="tns:ServiceLocation"/>
+							<xsd:field xpath="tns:LocationCode"/>
+														
+							<xsd:field xpath="tns:EffectiveDate"/>
+						</xsd:unique>
+			</xsd:element>				 
+		</xsd:sequence>                            					         
+	</xsd:complexType>  	
+					             
+    <xsd:complexType name="ProviderRegistrationDemographics">                            					         
+		<xsd:sequence> 
+			<xsd:element minOccurs="0" name="RecordStatusCode" type="tns:String50"/>  
+			<xsd:element minOccurs="1" name="ProviderId" type="tns:string20"/>
+			<xsd:element minOccurs="0" name="NationalProviderIdentifier" type="tns:String10"/>
+			<xsd:element minOccurs="0" name="FirstName" type="tns:String40"/>
+			<xsd:element minOccurs="0" name="MiddleName" type="tns:String40"/>
+			<xsd:element minOccurs="0" name="LastName" type="tns:String40"/>
+			<xsd:element minOccurs="1" name="EntityType" type="tns:string50"/>
+			<xsd:element minOccurs="0" name="OrganizationBusinessName" type="tns:String100"/>
+			<xsd:element minOccurs="0" name="LegalProviderName" type="tns:String100"/>
+			<xsd:element minOccurs="0" name="ProviderBusinessName" type="tns:String100"/>  
+			<xsd:element minOccurs="0" name="ProviderTaxName" type="tns:String100"/>  
+			<xsd:element minOccurs="0" name="ProvRiskLevel" type="tns:String20"/> 
+			<xsd:element minOccurs="1" name="EffectiveDate" type="tns:MDateType"/>
+			<xsd:element minOccurs="0" name="EndDate" type="tns:DateType"/>
+			<xsd:element minOccurs="0" name="ProvDemographicsSrcKey" type="tns:String36"/>
+		</xsd:sequence>                            					         
+	</xsd:complexType>                           					             
+
+	<xsd:complexType name="ProviderRegistrationAddress">                            					         
+		<xsd:sequence>
+			<xsd:element minOccurs="0" name="RecordStatusCode" type="tns:String50"/>  
+			<xsd:element minOccurs="1" name="AddressType" type="tns:string50"/>
+			<xsd:element minOccurs="0" name="AddressLine1" type="tns:String60"/>
+			<xsd:element minOccurs="0" name="AddressLine2" type="tns:String60"/>
+			<xsd:element minOccurs="0" name="City" type="tns:String50"/>
+			<xsd:element minOccurs="0" name="State" type="tns:String50"/>
+			<xsd:element minOccurs="0" name="CountyCode" type="tns:String50"/>
+			<xsd:element minOccurs="0" name="ZipCode5" type="tns:String5"/>
+			<xsd:element minOccurs="0" name="ZipCode4" type="tns:String4"/>
+			<xsd:element minOccurs="0" name="Country" type="tns:String20"/>
+			<xsd:element minOccurs="0" name="ProvOrgPhoneNumber1" type="tns:String10"/>
+			<xsd:element minOccurs="0" name="ProvOrgPhoneNumberExt1" type="tns:String5"/>
+			<xsd:element minOccurs="0" name="ProvOrgFaxNumber1" type="tns:String10"/>
+			<xsd:element minOccurs="1" name="EffectiveDate" type="tns:MDateType"/>
+			<xsd:element minOccurs="0" name="EndDate" type="tns:DateType"/>
+			
+		</xsd:sequence>  
+	</xsd:complexType>
+	
+	
+	<xsd:complexType name="ProviderRegistrationServiceLocation">                            					         
+		<xsd:sequence> 
+			<xsd:element minOccurs="0" name="RecordStatusCode" type="tns:String50"/>  
+			<xsd:element minOccurs="1" name="LocationCode" type="tns:string50"/>
+			<xsd:element minOccurs="1" name="EffectiveDate" type="tns:MDateType"/>
+			<xsd:element minOccurs="0" name="EndDate" type="tns:DateType"/>
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderTaxonomy" type="tns:ProviderRegistrationTaxonomyList">
+		
+					<xsd:unique name="TaxonomyRegistrationUniqueKeyCreate">
+						<xsd:selector xpath="tns:Taxonomy"/>
+						<xsd:field xpath="tns:TaxonomyCode"/>
+						<xsd:field xpath="tns:EffectiveDate"/>
+					</xsd:unique>
+			</xsd:element>
+			<xsd:element maxOccurs="1" minOccurs="0" name="ProviderSpecialty" type="tns:ProviderRegistrationSpecialtyList">
+					<xsd:unique name="SpecialtyRegistrationUniqueKeyUpdate">
+						<xsd:selector xpath="tns:Specialty"/>
+						<xsd:field xpath="tns:SpecialtyCode"/>
+						
+						<xsd:field xpath="tns:EffectiveDate"/>
+					</xsd:unique>
+			</xsd:element>
+			<xsd:element minOccurs="0" name="ProvSvcLocationSrcKey" type="tns:String36"/>
+		</xsd:sequence>                            					         
+	</xsd:complexType> 		
+	
+	<xsd:complexType name="ProviderRegistrationTaxonomyList">                            					         
+		<xsd:sequence> 
+			<xsd:element name="Taxonomy" maxOccurs="100" minOccurs="0">
+				<xsd:complexType>
+					<xsd:complexContent>
+						<xsd:extension base="tns:ProviderRegistrationTaxonomy">
+							<xsd:sequence>
+								<xsd:element minOccurs="0" name="ProvTxnmySrcKey" type="tns:String36"/>
+							</xsd:sequence>
+						</xsd:extension>
+					</xsd:complexContent>
+				</xsd:complexType>
+			</xsd:element>
+		</xsd:sequence>                            					         
+	</xsd:complexType>
+		
+	<xsd:complexType name="ProviderRegistrationSpecialtyList">                            					         
+		<xsd:sequence> 
+			<xsd:element name="Specialty" maxOccurs="100" minOccurs="0">
+				<xsd:complexType>
+					<xsd:complexContent>
+						<xsd:extension base="tns:ProviderRegistrationSpecialty">
+							<xsd:sequence>
+								<xsd:element minOccurs="0" name="ProvSpcltySrcKey" type="tns:String36"/>
+							</xsd:sequence>
+						</xsd:extension>
+					</xsd:complexContent>
+				</xsd:complexType>
+			</xsd:element>
+		</xsd:sequence>                            					         
+	</xsd:complexType>
+	
+	<xsd:complexType name="ProviderBusinessRegistrationStatusList">
+	
+
+		<xsd:sequence> 
+			<xsd:element name="BusinessStatus" maxOccurs="100" minOccurs="0">
+				<xsd:complexType>
+					<xsd:complexContent>
+						<xsd:extension base="tns:BusinessRegistrationStatus">
+							<xsd:sequence>
+								<xsd:element minOccurs="0" name="ProvBsnsStatusSrcKey" type="tns:String36"/>
+							</xsd:sequence>
+						</xsd:extension>
+					</xsd:complexContent>
+				</xsd:complexType>
+			</xsd:element>
+		</xsd:sequence>                            					         
+	</xsd:complexType>
+	
+	<xsd:complexType name="BusinessRegistrationStatus">
+		<xsd:sequence>
+			<xsd:element minOccurs="0" name="RecordStatusCode" type="tns:String50"/>
+			<xsd:element minOccurs="1" name="BusinessStatusCode" type="tns:string50"/>
+			<xsd:element minOccurs="1" name="EffectiveDate" type="tns:MDateType"/>
+			<xsd:element minOccurs="0" name="EndDate" type="tns:DateType"/>
+		</xsd:sequence>
+	</xsd:complexType>
+
+	<xsd:complexType name="ProviderTypeList">  
+	
+		<xsd:sequence> 
+			<xsd:element name="Type" maxOccurs="50" minOccurs="0">
+				<xsd:complexType>
+					<xsd:complexContent>
+						<xsd:extension base="tns:ProviderType">
+							<xsd:sequence>
+								<xsd:element minOccurs="0" name="ProvTypeSrcKey" type="tns:String36"/>
+							</xsd:sequence>
+						</xsd:extension>
+					</xsd:complexContent>
+				</xsd:complexType>
+			</xsd:element>
+		</xsd:sequence>                            					         
+	</xsd:complexType>
+	<xsd:complexType name="ProviderType">                            					         
+		<xsd:sequence> 
+			<xsd:element minOccurs="0" name="RecordStatusCode" type="tns:String50"/>  
+			<xsd:element minOccurs="1" name="ProviderTypeCode" type="tns:string50"/>
+			<xsd:element minOccurs="1" name="EffectiveDate" type="tns:MDateType"/>
+			<xsd:element minOccurs="0" name="EndDate" type="tns:DateType"/>
+		</xsd:sequence>                            					         
+	</xsd:complexType>
+	  <xsd:complexType name="ProviderRegistrationTaxonomy">                            					         
+		<xsd:sequence> 
+			<xsd:element minOccurs="0" name="RecordStatusCode" type="tns:String50"/>  
+			<xsd:element minOccurs="1" name="TaxonomyCode" type="tns:string10"/>
+			
+			<xsd:element minOccurs="1" name="EffectiveDate" type="tns:MDateType"/>
+			<xsd:element minOccurs="0" name="EndDate" type="tns:DateType"/>
+		</xsd:sequence>                            					         
+	</xsd:complexType>	
+	
+		<xsd:complexType name="ProviderRegistrationSpecialty">                            					         
+		<xsd:sequence> 
+			<xsd:element minOccurs="0" name="RecordStatusCode" type="tns:String50"/>   
+			<xsd:element minOccurs="0" name="PrimarySpecialityIndicator" type="tns:String1"/>
+			
+			<xsd:element minOccurs="1" name="SpecialtyCode" type="tns:string3"/>
+			
+			<xsd:element minOccurs="1" name="EffectiveDate" type="tns:MDateType"/>
+			<xsd:element minOccurs="0" name="EndDate" type="tns:DateType"/>
+		</xsd:sequence>                            					         
+	</xsd:complexType>
+</xsd:schema>
+
+<!--Version: 1.11.1-->
+<!--Change Description: Initial Draft: 01/22/2026 -->
+
+
+
+												

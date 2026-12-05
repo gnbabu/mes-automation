@@ -1,0 +1,624 @@
+<app-breadcrumb [items]="['Settings', 'User Settings']" (helpClick)="openEnvironmentHelp()">
+</app-breadcrumb>
+
+<div class="settings-container">
+
+  <!-- Header -->
+  <div class="header-section d-flex justify-content-between align-items-start mb-4">
+
+    <div *ngIf="!showProfileForm && !showPasswordForm">
+      <h1>User Settings</h1>
+      <small>
+        Manage your profile information and security settings
+      </small>
+    </div>
+
+    <div *ngIf="showProfileForm">
+      <h1>Edit Profile</h1>
+      <small>
+        Update your personal information and preferences
+      </small>
+    </div>
+
+    <div *ngIf="showPasswordForm">
+      <h1>Change Password</h1>
+      <small>
+        Update your password to keep your account secure
+      </small>
+    </div>
+
+    <div class="d-flex gap-2">
+
+      <ng-container *ngIf="!showProfileForm && !showPasswordForm">
+
+        <button *ngIf="permission?.canEdit" class="btn btn-outline-secondary" (click)="toggleEditProfile()">
+
+          <i class="fas fa-user-edit me-2"></i>
+          Edit Profile
+
+        </button>
+
+        <button *ngIf="permission?.canEdit" class="btn-purple" (click)="toggleChangePassword()">
+
+          <i class="fas fa-key me-2"></i>
+          Change Password
+
+        </button>
+
+      </ng-container>
+
+      <ng-container *ngIf="showProfileForm">
+
+        <button class="btn btn-outline-secondary" (click)="toggleEditProfile()">
+
+          <i class="fas fa-arrow-left me-2"></i>
+          Back to User Settings
+
+        </button>
+
+        <button *ngIf="permission?.canEdit" class="btn-purple" (click)="onSaveProfile()">
+
+          <i class="fas fa-save me-2"></i>
+          Save Changes
+
+        </button>
+
+      </ng-container>
+
+      <ng-container *ngIf="showPasswordForm">
+
+        <button class="btn btn-outline-secondary" (click)="toggleChangePassword()">
+
+          Cancel
+
+        </button>
+
+        <button *ngIf="permission?.canEdit" class="btn-purple" (click)="onUpdatePassword()">
+
+          <i class="fas fa-lock me-2"></i>
+          Update Password
+
+        </button>
+
+      </ng-container>
+
+    </div>
+
+  </div>
+
+  <div class="brand-header-underline mb-3"></div>
+
+  <div class="user-form-wrapper">
+
+    <div class="row g-4" *ngIf="user">
+
+      <!-- LEFT COLUMN -->
+      <div class="col-lg-12">
+
+        <div *ngIf="!showProfileForm && !showPasswordForm">
+
+          <!-- PROFILE -->
+          <div class="filter-card">
+
+            <div class="card-header-modern">
+
+              <div class="header-icon">
+                <i class="fas fa-user"></i>
+              </div>
+
+              <div class="header-content">
+                <h3>Profile Information</h3>
+                <span>Your account details and current status</span>
+              </div>
+
+            </div>
+
+            <!-- ===========================
+              VIEW MODE
+          =========================== -->
+            <div class="profile-dashboard">
+
+              <!-- LEFT PROFILE -->
+              <div class="profile-summary-panel">
+
+                <div class="profile-image-wrapper">
+                  <img [src]="profilePhotoUrl || 'assets/images/default-user.png'" class="profile-picture"
+                    alt="Profile Picture" />
+                </div>
+
+                <h3 class="profile-name">
+                  {{ user.firstName }} {{ user.lastName }}
+                </h3>
+
+                <div class="profile-badges">
+
+                  <span class="role-pill">
+                    <i class="fas fa-crown me-1"></i>
+                    {{ user.roleName }}
+                  </span>
+
+                  <span class="status-pill" [class.status-active]="(user.statusName || 'Active') === 'Active'"
+                    [class.status-inactive]="(user.statusName || 'Active') !== 'Active'">
+
+                    <span class="status-dot"></span>
+
+                    {{ user.statusName || 'Active' }}
+
+                  </span>
+
+                </div>
+
+              </div>
+
+              <!-- DIVIDER -->
+
+              <div class="profile-divider"></div>
+
+              <!-- RIGHT GRID -->
+
+              <div class="profile-info-grid">
+
+                <div class="profile-info-card">
+                  <i class="fas fa-user"></i>
+
+                  <div>
+                    <div class="label">Username</div>
+                    <div class="value">{{ user.userName }}</div>
+                  </div>
+                </div>
+
+                <div class="profile-info-card">
+                  <i class="fas fa-envelope"></i>
+
+                  <div>
+                    <div class="label">Email Address</div>
+                    <div class="value">{{ user.email }}</div>
+                  </div>
+                </div>
+
+                <div class="profile-info-card">
+                  <i class="fas fa-phone"></i>
+
+                  <div>
+                    <div class="label">Phone Number</div>
+                    <div class="value">
+                      {{ user.phoneNumber || 'Not Provided' }}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="profile-info-card">
+                  <i class="fas fa-globe"></i>
+
+                  <div>
+                    <div class="label">Time Zone</div>
+                    <div class="value">
+                      {{ user.timeZoneName || 'Not Assigned' }}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="profile-info-card">
+                  <i class="fas fa-calendar-alt"></i>
+
+                  <div>
+                    <div class="label">Member Since</div>
+                    <div class="value">
+                      {{
+                      user.createdOn
+                      ? (user.createdOn | date:'mediumDate')
+                      : 'N/A'
+                      }}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="profile-info-card">
+                  <i class="fas fa-clock"></i>
+
+                  <div>
+                    <div class="label">Last Login</div>
+                    <div class="value">
+                      {{
+                      user.lastLoginDate
+                      ? (user.lastLoginDate | date:'medium')
+                      : 'Never'
+                      }}
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- SECURITY UNDER PROFILE -->
+          <div class="filter-card mt-4">
+
+            <div class="card-header-modern">
+
+              <div class="header-icon">
+                <i class="fas fa-shield-alt"></i>
+              </div>
+
+              <div class="header-content">
+                <h3>Security</h3>
+                <span>Password and account protection</span>
+              </div>
+
+            </div>
+
+            <div class="security-section">
+              <div class="security-item">
+                <span class="security-label">
+                  Password
+                </span>
+
+                <span class="security-value">
+                  ••••••••••••••••
+                </span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- ===========================
+            EDIT MODE
+        =========================== -->
+
+        <div *ngIf="showProfileForm" class="profile-edit-layout">
+
+          <!-- LEFT PANEL -->
+
+          <div class="edit-photo-card">
+
+            <div class="card-header-modern mb-4">
+
+              <div class="header-icon">
+                <i class="fas fa-camera"></i>
+              </div>
+
+              <div class="header-content">
+                <h3>Profile Photo</h3>
+                <span>Update your profile picture</span>
+              </div>
+
+            </div>
+
+            <div class="profile-image-wrapper">
+
+              <img [src]="getProfileEditPhotoUrl()" class="profile-picture" alt="Profile Picture" />
+
+              <button class="photo-edit-btn" type="button" (click)="profileFileInput.click()">
+
+                <i class="fas fa-camera"></i>
+
+              </button>
+
+            </div>
+
+            <input #profileFileInput type="file" accept="image/*" hidden (change)="onProfilePhotoChange($event)" />
+
+            <button type="button" class="btn btn-outline-secondary mt-4" (click)="profileFileInput.click()">
+
+              Upload Photo
+
+            </button>
+
+          </div>
+
+          <div class="edit-divider"></div>
+
+          <!-- RIGHT PANEL -->
+
+          <div class="edit-details-card">
+
+            <div class="card-header-modern mb-4">
+
+              <div class="header-icon">
+                <i class="fas fa-user"></i>
+              </div>
+
+              <div class="header-content">
+                <h3>Personal Information</h3>
+                <span>Update your account details</span>
+              </div>
+
+            </div>
+
+            <div class="row">
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">First Name</label>
+
+                <input type="text" class="form-control" [(ngModel)]="profileEdit.firstName" maxlength="100" />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Last Name</label>
+
+                <input type="text" class="form-control" [(ngModel)]="profileEdit.lastName" maxlength="100" />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Username</label>
+
+                <input class="form-control" [value]="user.userName" disabled />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Email Address</label>
+
+                <input class="form-control" [value]="user.email" disabled />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Phone Number</label>
+
+                <input type="text" class="form-control" [(ngModel)]="profileEdit.phoneNumber" maxlength="12"
+                  inputmode="numeric" autocomplete="tel" placeholder="XXX-XXX-XXXX"
+                  (input)="onPhoneNumberInput($event)" />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Time Zone</label>
+
+                <app-dropdown name="profileTimeZone" [options]="timeZones" textAccessor="timeZoneName"
+                  bindValue="timeZoneId" placeholder="Select Time Zone" [(ngModel)]="profileEdit.timeZone">
+                </app-dropdown>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Role</label>
+
+                <input class="form-control" [value]="user.roleName" disabled />
+              </div>
+
+              <div class="col-md-6 mb-3">
+
+                <label class="form-label">
+                  Account Status
+                </label>
+
+                <div class="status-readonly">
+
+                  <span class="status-pill" [class.status-active]="(user.statusName || 'Active') === 'Active'"
+                    [class.status-inactive]="(user.statusName || 'Active') !== 'Active'">
+
+                    <span class="status-dot"></span>
+
+                    {{ user.statusName || 'Active' }}
+
+                  </span>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- ===========================
+     CHANGE PASSWORD
+=========================== -->
+
+        <div *ngIf="showPasswordForm" class="password-layout">
+
+          <!-- LEFT -->
+
+          <div class="password-form-panel">
+
+            <div class="card-header-modern">
+
+              <div class="header-icon">
+                <i class="fas fa-lock"></i>
+              </div>
+
+              <div class="header-content">
+                <h3>Set a New Password</h3>
+                <span>
+                  Choose a strong password to protect your account
+                </span>
+              </div>
+
+            </div>
+
+            <!-- CURRENT -->
+
+            <div class="mb-4">
+
+              <label class="form-label">
+                Current Password
+              </label>
+
+              <input type="password" class="form-control" [(ngModel)]="changePassword.currentPassword" />
+
+            </div>
+
+            <!-- NEW -->
+
+            <div class="mb-3">
+
+              <label class="form-label">
+                New Password
+              </label>
+
+              <input type="password" class="form-control" [(ngModel)]="changePassword.newPassword"
+                (ngModelChange)="checkPasswordStrength($event)" autocomplete="new-password" />
+
+            </div>
+
+            <!-- STRENGTH BAR -->
+
+            <div class="password-strength" *ngIf="changePassword.newPassword">
+
+              <div class="strength-segment" [class.active]="passwordStrengthPercent >= 25"
+                [class.weak]="passwordStrength === 'Weak'" [class.medium]="passwordStrength === 'Medium'"
+                [class.strong]="passwordStrength === 'Strong'">
+              </div>
+
+              <div class="strength-segment" [class.active]="passwordStrengthPercent >= 50"
+                [class.weak]="passwordStrength === 'Weak'" [class.medium]="passwordStrength === 'Medium'"
+                [class.strong]="passwordStrength === 'Strong'">
+              </div>
+
+              <div class="strength-segment" [class.active]="passwordStrengthPercent >= 75"
+                [class.weak]="passwordStrength === 'Weak'" [class.medium]="passwordStrength === 'Medium'"
+                [class.strong]="passwordStrength === 'Strong'">
+              </div>
+
+              <div class="strength-segment" [class.active]="passwordStrengthPercent >= 100"
+                [class.weak]="passwordStrength === 'Weak'" [class.medium]="passwordStrength === 'Medium'"
+                [class.strong]="passwordStrength === 'Strong'">
+              </div>
+
+              <span class="strength-text" [ngClass]="passwordStrengthClass">
+
+                {{ passwordStrengthMessage }}
+
+              </span>
+
+            </div>
+
+            <!-- CONFIRM -->
+
+            <div class="mt-4">
+
+              <label class="form-label">
+                Confirm Password
+              </label>
+
+              <input type="password" class="form-control" [(ngModel)]="changePassword.confirmPassword" />
+
+            </div>
+
+          </div>
+
+          <!-- DIVIDER -->
+
+          <div class="password-divider"></div>
+
+          <!-- RIGHT -->
+
+          <div class="password-help-panel">
+
+            <div class="password-info-section">
+
+              <div class="card-header-modern">
+
+                <div class="header-icon">
+                  <i class="fas fa-shield-alt"></i>
+                </div>
+
+                <div class="header-content">
+                  <h3>Password Guidelines</h3>
+                  <span>
+                    Follow these guidelines to create a strong password
+                  </span>
+                </div>
+
+              </div>
+
+              <ul class="guideline-list">
+
+                <li>
+                  <i class="fas" [ngClass]="hasMinimumLength()
+        ? 'fa-check-circle text-success'
+        : 'fa-circle text-muted'">
+                  </i>
+
+                  At least 8 characters long
+                </li>
+
+                <li>
+                  <i class="fas" [ngClass]="hasUppercase()
+        ? 'fa-check-circle text-success'
+        : 'fa-circle text-muted'">
+                  </i>
+
+                  Include uppercase letters (A-Z)
+                </li>
+
+                <li>
+                  <i class="fas" [ngClass]="hasLowercase()
+        ? 'fa-check-circle text-success'
+        : 'fa-circle text-muted'">
+                  </i>
+
+                  Include lowercase letters (a-z)
+                </li>
+
+                <li>
+                  <i class="fas" [ngClass]="hasNumber()
+        ? 'fa-check-circle text-success'
+        : 'fa-circle text-muted'">
+                  </i>
+
+                  Include numbers (0-9)
+                </li>
+
+                <li>
+                  <i class="fas" [ngClass]="hasSpecialCharacter()
+        ? 'fa-check-circle text-success'
+        : 'fa-circle text-muted'">
+                  </i>
+
+                  Include special characters
+                </li>
+
+              </ul>
+
+            </div>
+
+            <hr>
+
+            <div class="password-info-section">
+
+              <div class="card-header-modern">
+
+                <div class="header-icon">
+                  <i class="fas fa-lightbulb"></i>
+                </div>
+
+                <div class="header-content">
+                  <h3>Security Tips</h3>
+                  <span>
+                    Keep your account safe
+                  </span>
+                </div>
+
+              </div>
+
+              <ul class="security-tip-list">
+
+                <li>Use a unique password</li>
+
+                <li>Avoid personal information</li>
+
+                <li>Change your password regularly</li>
+
+                <li>Keep your password confidential</li>
+
+              </ul>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

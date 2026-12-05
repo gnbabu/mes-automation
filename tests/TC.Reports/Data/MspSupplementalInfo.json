@@ -1,0 +1,44 @@
+﻿[
+  {
+    "REG_MSP_SUPPLEMENTAL_INFO_ID": 1001,
+    "REG_ID": 50001,
+    "MEDICAIDID": 1000001,
+    "PRIMARY_COORDINATOR_NAME": "John Smith",
+    "PRIMARY_COORDINATOR_TITLE": "Provider Relations Manager",
+    "PRIMARY_COORDINATOR_EMAIL": "john.smith@healthcare.org",
+    "SECONDARY_COORDINATOR_NAME": "Sarah Johnson",
+    "SECONDARY_COORDINATOR_TITLE": "Provider Relations Analyst",
+    "SECONDARY_COORDINATOR_EMAIL": "sarah.johnson@healthcare.org",
+    "IRN": "123456",
+    "BILLING_AGENT": "ABC Billing Services",
+    "ORG_TYPE_ID": 1
+  },
+  {
+    "REG_MSP_SUPPLEMENTAL_INFO_ID": 1002,
+    "REG_ID": 50002,
+    "MEDICAIDID": 1000002,
+    "PRIMARY_COORDINATOR_NAME": "Michael Brown",
+    "PRIMARY_COORDINATOR_TITLE": "MSP Coordinator",
+    "PRIMARY_COORDINATOR_EMAIL": "michael.brown@providergroup.com",
+    "SECONDARY_COORDINATOR_NAME": "Emily Davis",
+    "SECONDARY_COORDINATOR_TITLE": "Operations Specialist",
+    "SECONDARY_COORDINATOR_EMAIL": "emily.davis@providergroup.com",
+    "IRN": "654321",
+    "BILLING_AGENT": "Premier Revenue Solutions",
+    "ORG_TYPE_ID": 2
+  },
+  {
+    "REG_MSP_SUPPLEMENTAL_INFO_ID": 1003,
+    "REG_ID": 50003,
+    "MEDICAIDID": 1000003,
+    "PRIMARY_COORDINATOR_NAME": "Robert Wilson",
+    "PRIMARY_COORDINATOR_TITLE": "Director of Provider Services",
+    "PRIMARY_COORDINATOR_EMAIL": "robert.wilson@medicalnetwork.org",
+    "SECONDARY_COORDINATOR_NAME": "Jennifer Taylor",
+    "SECONDARY_COORDINATOR_TITLE": "Provider Enrollment Coordinator",
+    "SECONDARY_COORDINATOR_EMAIL": "jennifer.taylor@medicalnetwork.org",
+    "IRN": "789012",
+    "BILLING_AGENT": "National Medical Billing LLC",
+    "ORG_TYPE_ID": 3
+  }
+]

@@ -1,0 +1,537 @@
+/* =========================================================
+   PAGE
+========================================================= */
+
+.test-case-assignment-history-page {
+    padding: 24px;
+}
+
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.header-section {
+    margin-bottom: 14px;
+}
+
+.header-section h1 {
+    margin: 0 0 6px;
+
+    color: #1f2937;
+
+    font-size: 1.75rem;
+
+    font-weight: 700;
+}
+
+.header-section small {
+    color: #64748b;
+
+    font-size: 0.95rem;
+}
+
+.brand-header-underline {
+    width: 100%;
+
+    height: 3px;
+
+    margin-bottom: 24px;
+
+    border-radius: 4px;
+
+    background: linear-gradient(90deg,
+            #6f42c1 0%,
+            #8b5cf6 45%,
+            #d8b4fe 100%);
+}
+
+
+/* =========================================================
+   CONTEXT CARD
+========================================================= */
+
+.context-card {
+    display: flex;
+
+    align-items: center;
+
+    gap: 28px;
+
+    padding: 18px 22px;
+
+    margin-bottom: 22px;
+
+    border: 1px solid #e2e8f0;
+
+    border-radius: 12px;
+
+    background: #ffffff;
+
+    box-shadow:
+        0 2px 8px rgb(15 23 42 / 5%);
+}
+
+.context-item {
+    min-width: 180px;
+}
+
+.context-label {
+    margin-bottom: 8px;
+
+    color: #64748b;
+
+    font-size: 0.82rem;
+
+    font-weight: 700;
+
+    letter-spacing: 0.08em;
+
+    text-transform: uppercase;
+}
+
+.context-value {
+    display: flex;
+
+    align-items: center;
+
+    color: #1f2937;
+
+    font-size: 1rem;
+
+    font-weight: 600;
+}
+
+.context-value i {
+    color: #6f42c1;
+}
+
+.record-count {
+    color: #6f42c1;
+
+    font-size: 1.2rem;
+
+    font-weight: 700;
+}
+
+.context-divider {
+    width: 1px;
+
+    height: 44px;
+
+    background: #e2e8f0;
+}
+
+
+/* =========================================================
+   HISTORY CARD
+========================================================= */
+
+.history-card {
+    overflow: hidden;
+
+    border: 1px solid #e2e8f0;
+
+    border-radius: 12px;
+
+    background: #ffffff;
+
+    box-shadow:
+        0 3px 12px rgb(15 23 42 / 6%);
+}
+
+
+/* =========================================================
+   PANEL HEADER
+========================================================= */
+
+.panel-header {
+    display: flex;
+
+    align-items: center;
+
+    gap: 9px;
+
+    padding: 16px 20px;
+
+    border-bottom: 1px solid #e2e8f0;
+
+    color: #312e81;
+
+    background: #f8fafc;
+
+    font-size: 1.05rem;
+
+    font-weight: 700;
+}
+
+.panel-header i {
+    color: #6f42c1;
+
+    font-size: 1.05rem;
+}
+
+
+/* =========================================================
+   DESCRIPTION
+========================================================= */
+
+.history-description {
+    padding: 12px 20px;
+
+    border-bottom: 1px solid #e2e8f0;
+
+    color: #64748b;
+
+    background: #ffffff;
+
+    font-size: 0.875rem;
+}
+
+
+/* =========================================================
+   GRID
+========================================================= */
+
+.history-grid {
+    width: 100%;
+}
+
+
+/* =========================================================
+   OPERATION PILL
+========================================================= */
+
+.operation-pill {
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-width: 88px;
+
+    padding: 5px 10px;
+
+    border-radius: 999px;
+
+    font-size: 0.75rem;
+
+    font-weight: 700;
+
+    white-space: nowrap;
+}
+
+
+/* INSERT */
+
+.operation-created {
+    color: #166534;
+
+    background: #dcfce7;
+}
+
+
+/* UPDATE */
+
+.operation-updated {
+    color: #3730a3;
+
+    background: #e0e7ff;
+}
+
+
+/* DELETE */
+
+.operation-deleted {
+    color: #991b1b;
+
+    background: #fee2e2;
+}
+
+
+/* UNKNOWN */
+
+.operation-default {
+    color: #475569;
+
+    background: #f1f5f9;
+}
+
+
+/* =========================================================
+   ASSIGNMENT STATUS
+========================================================= */
+
+.assignment-status-pill {
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-width: 86px;
+
+    padding: 5px 10px;
+
+    border-radius: 999px;
+
+    font-size: 0.75rem;
+
+    font-weight: 700;
+
+    white-space: nowrap;
+}
+
+
+/* ASSIGNED */
+
+.status-assigned {
+    color: #166534;
+
+    background: #dcfce7;
+}
+
+
+/* REMOVED / UNASSIGNED */
+
+.status-unassigned {
+    color: #475569;
+
+    background: #e2e8f0;
+}
+
+
+/* QUEUED / SCHEDULED */
+
+.status-queued {
+    color: #075985;
+
+    background: #e0f2fe;
+}
+
+
+/* IN PROGRESS */
+
+.status-progress {
+    color: #92400e;
+
+    background: #fef3c7;
+}
+
+
+/* PASSED */
+
+.status-passed {
+    color: #166534;
+
+    background: #dcfce7;
+}
+
+
+/* FAILED */
+
+.status-failed {
+    color: #991b1b;
+
+    background: #fee2e2;
+}
+
+
+/* DEFAULT */
+
+.status-default {
+    color: #3730a3;
+
+    background: #e0e7ff;
+}
+
+
+/* =========================================================
+   RECORD STATUS
+========================================================= */
+
+.record-status-pill {
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 6px;
+
+    padding: 5px 10px;
+
+    border-radius: 999px;
+
+    font-size: 0.75rem;
+
+    font-weight: 700;
+
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 7px;
+
+    height: 7px;
+
+    flex-shrink: 0;
+
+    border-radius: 50%;
+
+    background: currentColor;
+}
+
+
+/* ACTIVE */
+
+.record-active {
+    color: #166534;
+
+    background: #dcfce7;
+}
+
+
+/* INACTIVE */
+
+.record-inactive {
+    color: #9a3412;
+
+    background: #ffedd5;
+}
+
+
+/* =========================================================
+   LOADING
+========================================================= */
+
+.history-message {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-height: 220px;
+
+    padding: 30px;
+
+    color: #64748b;
+
+    font-size: 0.9rem;
+}
+
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+.empty-history {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    flex-direction: column;
+
+    min-height: 260px;
+
+    padding: 30px;
+
+    text-align: center;
+}
+
+.empty-history-icon {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 52px;
+
+    height: 52px;
+
+    margin-bottom: 12px;
+
+    border-radius: 50%;
+
+    color: #6f42c1;
+
+    background: #f3e8ff;
+
+    font-size: 1.4rem;
+}
+
+.empty-history-title {
+    margin-bottom: 5px;
+
+    color: #334155;
+
+    font-size: 1rem;
+
+    font-weight: 700;
+}
+
+.empty-history-description {
+    color: #64748b;
+
+    font-size: 0.875rem;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 768px) {
+
+    .test-case-assignment-history-page {
+        padding: 16px;
+    }
+
+
+    /* HEADER */
+
+    .header-section {
+        align-items: flex-start !important;
+
+        flex-direction: column;
+
+        gap: 16px;
+    }
+
+
+    /* CONTEXT */
+
+    .context-card {
+        align-items: flex-start;
+
+        flex-direction: column;
+
+        gap: 16px;
+    }
+
+    .context-item {
+        width: 100%;
+
+        min-width: 0;
+    }
+
+    .context-divider {
+        width: 100%;
+
+        height: 1px;
+    }
+
+
+    /* HISTORY */
+
+    .panel-header {
+        padding: 14px 16px;
+    }
+
+    .history-description {
+        padding: 12px 16px;
+    }
+}

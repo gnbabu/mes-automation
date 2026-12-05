@@ -1,0 +1,105 @@
+<div class="environment-management-container">
+  <div class="notification-page-header">
+
+    <div>
+      <div class="notification-title-row">
+
+        <h1 class="page-title">
+          Notifications
+        </h1>
+
+        <span class="notification-count-badge" *ngIf="unreadCount > 0">
+          {{ unreadCount }} unread
+        </span>
+
+      </div>
+
+      <p class="notification-subtitle">
+        Automation Portal updates for your account
+      </p>
+    </div>
+
+    <div class="notification-header-actions">
+
+      <label class="unread-filter" for="unreadOnly">
+        <input type="checkbox" id="unreadOnly" [(ngModel)]="unreadOnly" (change)="onUnreadOnlyChange()" />
+
+        <span>
+          Unread only
+        </span>
+      </label>
+
+      <button type="button" class="btn-mark-all-read" (click)="markAllAsRead()" [disabled]="unreadCount === 0">
+        <i class="fas fa-check-double"></i>
+
+        Mark all as read
+      </button>
+
+    </div>
+
+  </div>
+
+  <div class="brand-header-underline mb-4"></div>
+
+  <div *ngIf="loading" class="state-panel text-center py-5">
+    <div class="spinner-border text-danger mb-3" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <div class="card section-card" *ngIf="!loading">
+    <div class="card-body p-0">
+      <app-data-grid [columns]="columns" [data]="notifications" [pagingEnabled]="true" [sortingMode]="'client'"
+        [noDataMessage]="'No notifications yet'"></app-data-grid>
+    </div>
+  </div>
+</div>
+
+<ng-template #typeTemplate let-row let-value="value">
+  <span class="notification-type-pill" [ngClass]="typePillClass(value)">
+    {{ typeDisplayName(value) }}
+  </span>
+</ng-template>
+
+<ng-template #titleTemplate let-row let-value="value">
+
+  <button type="button" class="notification-link" (click)="open(row)">
+
+    <div class="notification-title-content">
+
+      <!-- Unread indicator -->
+      <span class="notification-unread-dot" *ngIf="!row.isRead" aria-label="Unread notification"></span>
+
+      <div class="notification-text">
+
+        <span class="notification-title" [class.notification-title-unread]="!row.isRead">
+          {{ value }}
+        </span>
+
+        <span class="notification-message" *ngIf="row.message">
+          {{ row.message }}
+        </span>
+
+      </div>
+
+    </div>
+
+  </button>
+
+</ng-template>
+
+<ng-template #statusTemplate let-row let-value="value">
+  <span class="notification-status-pill" [class.status-read]="value" [class.status-unread]="!value">
+    <i class="bi" [ngClass]="
+        value
+          ? 'bi-check2'
+          : 'bi-circle-fill'
+      "></i>
+
+    {{ value ? 'Read' : 'Unread' }}
+  </span>
+</ng-template>
+
+<ng-template #dateTemplate let-row let-value="value">
+  {{ value | date: "dd-MMM-yyyy HH:mm" }}
+</ng-template>

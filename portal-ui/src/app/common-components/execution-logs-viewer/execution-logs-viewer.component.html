@@ -1,0 +1,90 @@
+<div class="execution-log-card d-flex flex-column h-100">
+
+  <!-- Header -->
+  <div
+    *ngIf="showHeader"
+    class="log-header d-flex align-items-center justify-content-between">
+
+    <h6 class="mb-0 fw-bold">
+      Execution Logs
+    </h6>
+
+    <span class="badge bg-secondary text-white">
+      {{ logs.length }} logs
+    </span>
+
+  </div>
+
+  <!-- Body -->
+  <div class="log-body flex-grow-1">
+
+    <ng-container
+      *ngIf="(logs?.length ?? 0) > 0; else empty">
+
+      <div
+        class="log-row"
+        *ngFor="let log of logs; trackBy: trackByLogId">
+
+        <!-- Time -->
+        <div class="log-time">
+          {{ log.createdDateTime | date:'HH:mm:ss' }}
+        </div>
+
+        <!-- Icon -->
+        <div class="log-icon">
+          <i [ngClass]="getIcon(log.logLevel)"></i>
+        </div>
+
+        <!-- Content -->
+        <div class="log-content">
+
+          <div class="log-title">
+
+            <span class="badge bg-light text-dark border">
+              {{ log.logLevel }}
+            </span>
+
+          </div>
+
+          <div class="log-message">
+            {{ log.message }}
+          </div>
+
+        </div>
+
+      </div>
+
+    </ng-container>
+
+    <ng-template #empty>
+
+      <div class="empty-state">
+
+        <i class="bi bi-journal-text"></i>
+
+        <p>
+          No execution logs available
+        </p>
+
+      </div>
+
+    </ng-template>
+
+  </div>
+
+  <!-- Footer -->
+  <div
+    class="log-footer text-end"
+    *ngIf="showViewFullButton">
+
+    <button
+      class="btn btn-sm btn-outline-primary"
+      (click)="onViewFullLog()">
+
+      View Full Execution Log
+
+    </button>
+
+  </div>
+
+</div>

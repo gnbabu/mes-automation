@@ -1,0 +1,590 @@
+.test-case-execution-panelcontainer {
+  max-width: 100%;
+  /* padding: 20px; */
+}
+
+/* Header */
+.header-section {
+  background-color: transparent;
+  padding-bottom: 0.5rem;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* Bulk actions (Bulk Run Now / Bulk Schedule) - forces a compact, side-by-side row
+   regardless of viewport width. This column is empty-column-padded to col-md-3 (25%) for
+   desktop alignment, but on mobile a bare Bootstrap column defaults to width: 100% - two
+   buttons in a d-flex row should still lay out side by side within that, but explicit
+   flex-wrap: nowrap plus tighter, consistent button sizing here removes any ambiguity. */
+.bulk-actions-col {
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+}
+
+.bulk-actions-col .btn-purple,
+.bulk-actions-col .btn-primary {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  padding: 8px 10px;
+}
+
+@media (max-width: 767.98px) {
+  .bulk-actions-col {
+    width: 100%;
+  }
+}
+
+/* Filter Card */
+.filter-card {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+  padding: 20px 24px;
+  margin-bottom: 1.5rem;
+}
+
+/* Table Card */
+.table-card {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+  padding: 20px 24px;
+}
+
+.table-card h5 {
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.testcase-bold {
+  font-weight: 700;
+  color: #1f2937;
+  /* dark grey */
+}
+
+/* Priority badges - display/min-width/text-align give these a consistent footprint
+   matching .testcase-status's own identical fix, so a short label ("High") and a longer
+   one ("Assigned") sitting right below it in the mobile card view don't render as
+   noticeably different-sized pills. */
+.priority-high {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  display: inline-block;
+  min-width: 90px;
+  text-align: center;
+}
+
+.priority-medium {
+  background-color: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  display: inline-block;
+  min-width: 90px;
+  text-align: center;
+}
+
+.priority-low {
+  background-color: #dcfce7;
+  color: #065f46;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  display: inline-block;
+  min-width: 90px;
+  text-align: center;
+}
+
+/* Status */
+.status-pill {
+  background-color: #e0e7ff;
+  color: #3730a3;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  display: inline-block;
+}
+
+.status-unassigned {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.user-badge {
+  font-size: 0.9rem;
+}
+
+.footer-note {
+  color: #6b7280;
+  font-size: 0.85rem;
+  text-align: center;
+  margin-top: 12px;
+}
+
+.priority-high {
+  color: #dc3545;
+  font-weight: 600;
+}
+
+.priority-medium {
+  color: #ffc107;
+  font-weight: 600;
+}
+
+.priority-low {
+  color: #198754;
+  font-weight: 600;
+}
+
+/* Bulk scheduler */
+.bulk-card {
+  background: white;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.form-control {
+  height: 44px !important;
+}
+
+/* Stat cards */
+.stat-box {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+
+  padding: 20px;
+  border-radius: 16px;
+
+  background: #fff;
+  border: 1px solid #edf1f7;
+
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  height: 100%;
+
+  transition: all 0.2s ease;
+}
+
+.stat-box:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.stat-icon {
+  width: 60px;
+  height: 60px;
+
+  border-radius: 14px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+}
+
+.stat-icon i {
+  font-size: 1.7rem;
+  color: #fff;
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #6b7280;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1;
+}
+
+.stat-description {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  margin-top: 6px;
+}
+
+.stat-progress {
+  margin-top: 12px;
+  height: 5px;
+  border-radius: 50px;
+}
+
+.total-progress {
+  background: linear-gradient(90deg,
+      #60a5fa,
+      #bfdbfe);
+}
+
+.pending-progress {
+  background: linear-gradient(90deg,
+      #f59e0b,
+      #fde68a);
+}
+
+.complete-progress {
+  background: linear-gradient(90deg,
+      #22c55e,
+      #bbf7d0);
+}
+
+@media (max-width: 768px) {
+  .stat-box {
+    padding: 16px;
+  }
+
+  .stat-value {
+    font-size: 1.75rem;
+  }
+
+  .stat-icon {
+    width: 50px;
+    height: 50px;
+  }
+
+  .stat-icon i {
+    font-size: 1.4rem;
+  }
+}
+
+
+.total-icon {
+  background: linear-gradient(135deg, #4f8dfd, #2563eb);
+}
+
+.pending-icon {
+  background: linear-gradient(135deg, #ffbe3b, #f59e0b);
+}
+
+.complete-icon {
+  background: linear-gradient(135deg, #34d399, #22c55e);
+}
+
+.testcase-status {
+  font-weight: 500;
+  padding: 6px 14px !important;
+  border-radius: 50px !important;
+  font-size: 0.9rem;
+  /* Without a fixed footprint, a longer status word (e.g. "ASSIGNED") renders a visibly
+     wider pill than a shorter one (e.g. priority's "High") sitting right above it in the
+     mobile card view, looking inconsistent/misaligned even though each pill is correctly
+     sized to its own text. */
+  display: inline-block;
+  min-width: 90px;
+  text-align: center;
+}
+
+.btn-primary {
+  font-weight: 500;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.icon-camera {
+  padding: 0;
+  border: none;
+  justify-content: center;
+  align-items: center;
+  background-color: #fff;
+}
+
+.icon-camera i {
+  font-size: 18px;
+  /* Bigger camera icon */
+  color: red;
+}
+
+.icon-logs {
+  padding: 0;
+  border: none;
+  justify-content: center;
+  align-items: center;
+  background-color: #fff;
+}
+
+.icon-logs i {
+  font-size: 18px;
+  /* Bigger camera icon */
+  color: #6f42c1;
+  /* Your theme purple */
+}
+
+.border-total {
+  border-bottom-color: #007bff;
+  /* Blue */
+}
+
+.border-passed {
+  border-bottom-color: #28a745;
+  /* Green */
+}
+
+.border-failed {
+  border-bottom-color: #dc3545;
+  /* Red */
+}
+
+.border-running {
+  border-bottom-color: #ffc107;
+  /* Yellow */
+}
+
+.assignment-banner {
+  background: #ffffff;
+  border: 1px solid #e9edf5;
+  border-left: 4px solid #6f42c1;
+  border-radius: 12px;
+
+  padding: 14px 18px;
+
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-wrap: wrap;
+
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.banner-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.banner-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+}
+
+.banner-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.banner-assignment {
+  margin-left: auto;
+  font-size: 0.9rem;
+  color: #6f42c1;
+  font-weight: 500;
+}
+
+.assignment-info-card {
+  background: #fff;
+  border: 1px solid #edf1f7;
+  border-left: 4px solid #6f42c1;
+  border-radius: 14px;
+
+  padding: 16px 20px;
+
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+}
+
+.assignment-main {
+  display: flex;
+  gap: 40px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.assignment-name {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+
+  font-size: .875rem;
+  color: #64748b;
+}
+
+.assignment-name span {
+  font-weight: 600;
+  color: #475569;
+}
+
+
+/* Labels */
+.user-form-wrapper .form-label {
+  font-weight: 600;
+  color: #6a0dad;
+  /* purple */
+}
+
+/* Inputs */
+.user-form-wrapper .form-control,
+.user-form-wrapper .form-select {
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: none;
+  transition: all 0.2s ease-in-out;
+  border: 2px solid #6c3483;
+  height: 44px;
+  border-radius: 6px;
+}
+
+.user-form-wrapper .form-control:focus,
+.user-form-wrapper .form-select:focus {
+  border-color: #6a0dad;
+  box-shadow: 0 0 0 0.2rem rgba(150, 70, 255, 0.2);
+}
+
+.user-form-wrapper ::ng-deep app-dropdown select {
+  border-radius: 10px;
+  padding: 10px 12px;
+  border: 2px solid #6c3483;
+  height: 44px;
+}
+
+.user-form-wrapper ::ng-deep app-dropdown select:focus {
+  border-color: #6a0dad;
+  box-shadow: 0 0 0 0.2rem rgba(150, 70, 255, 0.2);
+}
+
+:host ::ng-deep select.form-select {
+  width: 100%;
+  max-width: 500px;
+  height: 44px !important;
+}
+
+/* ======================================================
+   2026 FILTER COMMAND BAR
+====================================================== */
+
+.filter-toolbar {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+
+  padding: 20px;
+  margin-bottom: 24px;
+
+  display: flex;
+  align-items: end;
+  gap: 20px;
+  flex-wrap: wrap;
+
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+}
+
+.filter-release {
+  min-width: 420px;
+}
+
+.filter-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #64748b;
+
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+
+  margin-bottom: 8px;
+}
+
+.refresh-pill {
+  margin-left: auto;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  background: #f8fafc;
+
+  border: 1px solid #e2e8f0;
+
+  border-radius: 999px;
+
+  padding: 10px 16px;
+
+  font-size: 0.85rem;
+}
+
+.refresh-pill i {
+  color: #2563eb;
+}
+
+.refresh-pill span {
+  color: #64748b;
+}
+
+.refresh-pill strong {
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.icon-history {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #d8c8f3;
+  border-radius: 6px;
+
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+
+  background-color: #ffffff;
+  color: #6f42c1;
+
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.icon-history:hover {
+  background-color: #f5efff;
+  border-color: #6f42c1;
+  color: #5423a5;
+}
+
+.icon-history:focus-visible {
+  outline: 3px solid rgba(111, 66, 193, 0.22);
+  outline-offset: 2px;
+}
+
+.icon-history i {
+  font-size: 18px;
+}

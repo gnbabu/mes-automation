@@ -1,0 +1,151 @@
+<app-breadcrumb
+  [items]="['Help Center', 'Support']">
+</app-breadcrumb>
+
+<div class="support-container">
+
+  <div
+    class="header-section d-flex justify-content-between align-items-start mb-3">
+
+    <div>
+      <h1 class="mb-1">
+        Support
+      </h1>
+
+      <small class="text-muted">
+        Get assistance and find support resources
+      </small>
+    </div>
+
+  </div>
+
+  <div class="brand-header-underline mb-3"></div>
+
+  <div class="row g-4">
+
+    <!-- Contact Support -->
+
+    <div class="col-12 col-md-6">
+
+      <div class="card support-card h-100">
+
+        <div class="card-body">
+
+          <h5>
+            <i class="fas fa-headset me-2"></i>
+            Contact Support
+          </h5>
+
+          <hr>
+
+        <p>
+          <strong>Email:</strong><br>
+          <a [href]="'mailto:' + supportEmail">
+            {{ supportEmail }}
+          </a>
+        </p>
+
+          <p>
+            <strong>Support Hours:</strong><br>
+            Monday - Friday<br>
+            8:00 AM - 5:00 PM
+          </p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Escalation -->
+
+    <div class="col-12 col-md-6">
+
+      <div class="card support-card h-100">
+
+        <div class="card-body">
+
+          <h5>
+            <i class="fas fa-arrow-trend-up me-2"></i>
+            Escalation Process
+          </h5>
+
+          <hr>
+
+          <ol>
+            <li>Create a support request.</li>
+            <li>Contact the support team.</li>
+            <li>Critical issues are prioritized.</li>
+            <li>Management escalation if required.</li>
+          </ol>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Severity Levels -->
+
+    <div class="col-12">
+
+      <div class="card support-card">
+
+        <div class="card-body">
+
+          <h5>
+            <i class="fas fa-triangle-exclamation me-2"></i>
+            Severity Levels
+          </h5>
+
+          <hr>
+
+          <div class="row">
+
+            <div class="col-md-3 mb-3">
+              <div class="severity critical">
+                Critical
+              </div>
+              <small>
+                System unavailable or business operations blocked.
+              </small>
+            </div>
+
+            <div class="col-md-3 mb-3">
+              <div class="severity high">
+                High
+              </div>
+              <small>
+                Major functionality impacted.
+              </small>
+            </div>
+
+            <div class="col-md-3 mb-3">
+              <div class="severity medium">
+                Medium
+              </div>
+              <small>
+                Limited impact with available workaround.
+              </small>
+            </div>
+
+            <div class="col-md-3 mb-3">
+              <div class="severity low">
+                Low
+              </div>
+              <small>
+                Cosmetic or minor issue.
+              </small>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

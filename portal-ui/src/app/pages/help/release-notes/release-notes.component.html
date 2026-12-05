@@ -1,0 +1,56 @@
+<app-breadcrumb [items]="['Help Center', 'Release Notes']">
+</app-breadcrumb>
+
+<div class="release-notes-container">
+
+    <div class="portal-page-header mb-3">
+        <h1 class="mb-1">Release Notes</h1>
+        <small>Product updates, enhancements and bug fixes</small>
+    </div>
+    <div class="brand-header-underline mb-3"></div>
+
+    <div class="release-card" *ngFor="let release of releases">
+
+        <div class="release-header">
+
+            <div>
+
+                <h4>
+                    Version {{ release.version }}
+                </h4>
+
+                <small>
+                    Released {{ release.releaseDate }}
+                </small>
+
+            </div>
+
+        </div>
+
+        <div class="release-section">
+
+            <h6>New Features</h6>
+
+            <ul>
+                <li *ngFor="let item of release.features">
+                    {{ item }}
+                </li>
+            </ul>
+
+        </div>
+
+        <div class="release-section">
+
+            <h6>Bug Fixes</h6>
+
+            <ul>
+                <li *ngFor="let item of release.fixes">
+                    {{ item }}
+                </li>
+            </ul>
+
+        </div>
+
+    </div>
+
+</div>

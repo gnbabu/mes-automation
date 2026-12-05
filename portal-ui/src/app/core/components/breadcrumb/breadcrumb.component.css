@@ -1,0 +1,47 @@
+.page-breadcrumb {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.breadcrumb-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.breadcrumb-home {
+  color: #034692;
+  text-decoration: none;
+}
+
+.breadcrumb-home:hover {
+  color: #5c3c9e;
+}
+
+.breadcrumb-separator {
+  font-size: 0.7rem;
+  color: #cbd5e1;
+}
+
+.breadcrumb-parent {
+  color: #64748b;
+}
+
+.breadcrumb-current {
+  color: #5c3c9e;
+  font-weight: 600;
+}
+
+.breadcrumb-help {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0;
+}
+
+.breadcrumb-help:hover {
+  color: #5c3c9e;
+}

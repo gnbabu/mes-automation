@@ -1,0 +1,249 @@
+<div
+  class="custom-dropdown"
+  [class.custom-dropdown-open]="isOpen"
+  [class.custom-dropdown-disabled]="isDropdownDisabled"
+  [class.custom-dropdown-invalid]="isInvalid"
+>
+
+  <!-- ======================================================
+       TRIGGER
+  ======================================================= -->
+
+  <button
+    type="button"
+    class="custom-dropdown-trigger"
+    [class.has-value]="hasSelection"
+    [class.is-invalid]="isInvalid"
+    [disabled]="isDropdownDisabled"
+    [attr.aria-expanded]="isOpen"
+    [attr.aria-disabled]="isDropdownDisabled"
+    aria-haspopup="listbox"
+    (click)="toggleDropdown()"
+    (keydown)="onTriggerKeydown($event)"
+  >
+
+    <span
+      class="custom-dropdown-value"
+      [class.custom-dropdown-placeholder]="!hasSelection"
+    >
+      {{ selectedOptionText }}
+    </span>
+
+    <span class="custom-dropdown-trigger-actions">
+
+      <!-- Optional clear button -->
+
+      <span
+        *ngIf="
+          hasSelection &&
+          showPlaceholder &&
+          !isDropdownDisabled
+        "
+        class="custom-dropdown-clear"
+        role="button"
+        tabindex="-1"
+        aria-label="Clear selection"
+        title="Clear selection"
+        (click)="clearSelection($event)"
+      >
+        <i class="fas fa-times"></i>
+      </span>
+
+      <span class="custom-dropdown-chevron">
+        <i
+          class="fas"
+          [ngClass]="
+            isOpen
+              ? 'fa-chevron-up'
+              : 'fa-chevron-down'
+          "
+        ></i>
+      </span>
+
+    </span>
+
+  </button>
+
+
+  <!-- ======================================================
+       DROPDOWN PANEL
+  ======================================================= -->
+
+  <div
+    *ngIf="isOpen"
+    class="custom-dropdown-panel"
+    role="listbox"
+    [attr.aria-label]="placeholder"
+    (keydown)="onPanelKeydown($event)"
+  >
+
+    <!-- Search -->
+
+    <div
+      *ngIf="searchable"
+      class="custom-dropdown-search"
+    >
+
+      <i class="fas fa-search"></i>
+
+      <input
+        #searchInput
+        type="text"
+        class="form-control"
+        [(ngModel)]="searchText"
+        [placeholder]="searchPlaceholder"
+        autocomplete="off"
+        (ngModelChange)="onSearchChange()"
+        (click)="$event.stopPropagation()"
+      />
+
+      <button
+        *ngIf="searchText"
+        type="button"
+        class="custom-dropdown-search-clear"
+        aria-label="Clear search"
+        title="Clear search"
+        (click)="
+          searchText = '';
+          onSearchChange();
+          searchInput.focus()
+        "
+      >
+        <i class="fas fa-times"></i>
+      </button>
+
+    </div>
+
+
+    <!-- Optional placeholder action -->
+
+    <button
+      *ngIf="
+        showPlaceholder &&
+        !searchText
+      "
+      type="button"
+      class="custom-dropdown-option custom-dropdown-placeholder-option"
+      [class.selected]="!hasSelection"
+      role="option"
+      [attr.aria-selected]="!hasSelection"
+      (click)="clearSelection($event)"
+    >
+
+      <span class="custom-dropdown-option-text">
+        {{ placeholder }}
+      </span>
+
+      <i
+        *ngIf="!hasSelection"
+        class="fas fa-check custom-dropdown-check"
+      ></i>
+
+    </button>
+
+
+    <!-- Options -->
+
+    <div
+      class="custom-dropdown-options"
+      *ngIf="pagedOptions.length > 0"
+    >
+
+      <button
+        *ngFor="
+          let opt of pagedOptions;
+          let optionIndex = index
+        "
+        type="button"
+        class="custom-dropdown-option"
+        [class.selected]="isOptionSelected(opt)"
+        [class.active]="
+          activeOptionIndex === optionIndex
+        "
+        role="option"
+        [attr.aria-selected]="isOptionSelected(opt)"
+        (mouseenter)="
+          activeOptionIndex = optionIndex
+        "
+        (click)="selectOption(opt)"
+      >
+
+        <span class="custom-dropdown-option-text">
+          {{ getOptionText(opt) }}
+        </span>
+
+        <i
+          *ngIf="isOptionSelected(opt)"
+          class="fas fa-check custom-dropdown-check"
+        ></i>
+
+      </button>
+
+    </div>
+
+
+    <!-- No results -->
+
+    <div
+      *ngIf="pagedOptions.length === 0"
+      class="custom-dropdown-empty"
+    >
+
+      <i class="fas fa-search"></i>
+
+      <span>
+        {{ noResultsText }}
+      </span>
+
+    </div>
+
+
+    <!-- Pagination -->
+
+    <div
+      *ngIf="paginationEnabled"
+      class="custom-dropdown-pagination"
+    >
+
+      <div class="custom-dropdown-result-count">
+        {{ firstVisibleResult }}–{{ lastVisibleResult }}
+        of {{ filteredOptions.length }}
+      </div>
+
+      <div class="custom-dropdown-page-controls">
+
+        <button
+          type="button"
+          class="custom-dropdown-page-button"
+          [disabled]="currentPage === 1"
+          aria-label="Previous page"
+          title="Previous page"
+          (click)="goToPreviousPage($event)"
+        >
+          <i class="fas fa-chevron-left"></i>
+        </button>
+
+        <span class="custom-dropdown-page-number">
+          {{ currentPage }} / {{ totalPages }}
+        </span>
+
+        <button
+          type="button"
+          class="custom-dropdown-page-button"
+          [disabled]="
+            currentPage === totalPages
+          "
+          aria-label="Next page"
+          title="Next page"
+          (click)="goToNextPage($event)"
+        >
+          <i class="fas fa-chevron-right"></i>
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

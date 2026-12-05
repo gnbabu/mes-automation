@@ -1,0 +1,388 @@
+<app-breadcrumb [items]="['Help Center', 'User Guide']">
+</app-breadcrumb>
+
+<div class="user-guide-container">
+
+    <div class="header-section d-flex justify-content-between align-items-start mb-3">
+
+        <div>
+            <h1 class="mb-1">
+                User Guide
+            </h1>
+
+            <small class="text-muted">
+                Learn how to use the Automation Portal
+            </small>
+        </div>
+
+    </div>
+
+    <div class="brand-header-underline mb-3"></div>
+
+    <div class="filter-card guide-search-wrapper mb-4">
+
+        <label class="form-label">
+            Search User Guide
+        </label>
+
+        <input type="text" class="form-control" placeholder="Search user guide..." [(ngModel)]="searchText">
+
+    </div>
+
+    <div class="accordion">
+
+        <!-- Getting Started -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(0)" (click)="toggleSection(0)">
+
+                    Getting Started
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(0)">
+
+                <div class="accordion-body">
+
+                    <p>
+                        The Automation Portal centralizes release management,
+                        test execution, environment management, test data administration,
+                        notifications, and reporting into a single platform.
+                    </p>
+
+                    <ol>
+                        <li>Sign in using your assigned account.</li>
+                        <li>Navigate using the left-side menu.</li>
+                        <li>Select the desired feature area.</li>
+                        <li>Save changes before leaving a page.</li>
+                    </ol>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Dashboard -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(1)" (click)="toggleSection(1)">
+
+                    Dashboard
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(1)">
+
+                <div class="accordion-body">
+
+                    <p>
+                        The Dashboard serves as the primary landing page after login.
+                    </p>
+
+                    <ul>
+                        <li>Review assigned work.</li>
+                        <li>Monitor recent activity.</li>
+                        <li>Access key portal functions.</li>
+                        <li>View release and testing information.</li>
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Test Case Execution Panel -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(2)" (click)="toggleSection(2)">
+
+                    Test Case Execution Panel
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(2)">
+
+                <div class="accordion-body">
+
+                    <p>
+                        Use the Test Case Execution Panel to execute and track testing activities.
+                    </p>
+
+                    <ol>
+                        <li>Select a release.</li>
+                        <li>Open an assigned test case.</li>
+                        <li>Execute the test steps.</li>
+                        <li>Record results.</li>
+                        <li>Save your progress.</li>
+                    </ol>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Test Data Management -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(3)" (click)="toggleSection(3)">
+
+                    Test Data Management
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(3)">
+
+                <div class="accordion-body">
+
+                    <p>
+                        Test Data Management allows authorized users to maintain
+                        testing datasets used across releases and environments.
+                    </p>
+
+                    <ul>
+                        <li>Create test data.</li>
+                        <li>Modify existing records.</li>
+                        <li>Search reusable datasets.</li>
+                        <li>Maintain test scenarios.</li>
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Release Management -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(4)" (click)="toggleSection(4)">
+
+                    Release Management
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(4)">
+
+                <div class="accordion-body">
+
+                    <p>
+                        Release Management enables managers and administrators
+                        to create, organize, and maintain application releases.
+                    </p>
+
+                    <ol>
+                        <li>Create a release.</li>
+                        <li>Assign environments.</li>
+                        <li>Associate test cases.</li>
+                        <li>Track release progress.</li>
+                    </ol>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Environment Management -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(5)" (click)="toggleSection(5)">
+
+                    Environment Management
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(5)">
+
+                <div class="accordion-body">
+
+                    <p>
+                        Environment Management controls the environments available
+                        within the portal.
+                    </p>
+
+                    <ul>
+                        <li>Create environments.</li>
+                        <li>Edit environment details.</li>
+                        <li>Enable or disable environments.</li>
+                        <li>Review release associations.</li>
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Notifications -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(6)" (click)="toggleSection(6)">
+
+                    Notifications
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(6)">
+
+                <div class="accordion-body">
+
+                    <p>
+                        Notifications keep users informed about important activities
+                        and portal updates.
+                    </p>
+
+                    <ul>
+                        <li>View unread notifications.</li>
+                        <li>Mark notifications as read.</li>
+                        <li>Review notification history.</li>
+                        <li>Navigate directly to related actions.</li>
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Settings -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(7)" (click)="toggleSection(7)">
+
+                    Settings
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(7)">
+
+                <div class="accordion-body">
+
+                    <p>
+                        The Settings page allows users to manage personal preferences
+                        and application configuration options.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- User Management -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(8)" (click)="toggleSection(8)">
+
+                    User Management
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(8)">
+
+                <div class="accordion-body">
+
+                    <p>
+                        User Management is available to administrators and allows
+                        control of portal access.
+                    </p>
+
+                    <ul>
+                        <li>Create users.</li>
+                        <li>Assign roles.</li>
+                        <li>Activate or deactivate accounts.</li>
+                        <li>Manage permissions.</li>
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Troubleshooting -->
+
+        <div class="accordion-item">
+
+            <h2 class="accordion-header">
+
+                <button class="accordion-button" [class.collapsed]="!expandedIndexes.has(9)" (click)="toggleSection(9)">
+
+                    Troubleshooting
+
+                </button>
+
+            </h2>
+
+            <div class="accordion-collapse" [class.show]="expandedIndexes.has(9)">
+
+                <div class="accordion-body">
+
+                    <p><strong>Unable to access a page?</strong></p>
+                    <p>Verify that your assigned role has access to the feature.</p>
+
+                    <p><strong>Changes not saving?</strong></p>
+                    <p>Ensure all required fields are completed before saving.</p>
+
+                    <p><strong>Unable to delete an environment?</strong></p>
+                    <p>
+                        Environments associated with releases cannot be deleted.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

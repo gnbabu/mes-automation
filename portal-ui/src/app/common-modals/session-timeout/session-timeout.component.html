@@ -1,0 +1,33 @@
+<div class="timeout-container">
+
+  <h2>Session Expiration Warning</h2>
+
+  <p>
+    Your session will expire due to inactivity.
+  </p>
+
+  <div class="countdown">
+    {{ minutes }}:{{ seconds }}
+  </div>
+
+  <p>
+    Unsaved changes may be lost.
+  </p>
+
+  <div class="button-row">
+
+    <button
+      class="continue-btn"
+      (click)="continueSession()">
+      Continue Session
+    </button>
+
+    <button
+      class="logout-btn"
+      (click)="logoutNow()">
+      Logout Now
+    </button>
+
+  </div>
+
+</div>

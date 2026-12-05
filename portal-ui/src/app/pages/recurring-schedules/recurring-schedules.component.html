@@ -1,0 +1,263 @@
+<app-breadcrumb
+  [items]="[
+    'Test Case Execution Summary'
+  ]"
+  (helpClick)="openEnvironmentHelp()"
+>
+</app-breadcrumb>
+<div class="environment-management-container">
+  <!-- Header Section -->
+  <div class="header-section d-flex justify-content-between align-items-start mb-3">
+    <div>
+      <h1 class="mb-1">Recurring Schedules</h1>
+      <small class="text-muted">Repeating (Daily/Weekly/Monthly) regression runs for an assignment</small>
+    </div>
+  </div>
+
+  <div class="brand-header-underline mb-3"></div>
+
+
+
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0"></h4>
+    <a *ngIf="permission?.canCreate" routerLink="/recurring-schedules/new" class="btn btn-danger">
+      <i class="fas fa-plus me-2"></i> Create Recurring Schedule
+    </a>
+  </div>
+
+<div class="card filter-card mb-4">
+  <div class="card-body">
+
+    <div class="row g-3">
+
+      <div class="col-md-2">
+        <label class="filter-label">
+          Execution Type
+        </label>
+
+        <app-dropdown
+          [options]="executionTypeOptions"
+          bindValue="id"
+          textAccessor="name"
+          [(ngModel)]="selectedExecutionTypeId">
+        </app-dropdown>
+      </div>
+
+      <div class="col-md-2">
+        <label class="filter-label">
+          Release
+        </label>
+
+        <app-dropdown
+          [options]="releaseOptions"
+          bindValue="id"
+          textAccessor="name"
+          [(ngModel)]="selectedReleaseId">
+        </app-dropdown>
+      </div>
+
+      <div class="col-md-2">
+        <label class="filter-label">
+          Test Suite
+        </label>
+
+        <app-dropdown
+          [options]="testSuiteOptions"
+          bindValue="id"
+          textAccessor="name"
+          [(ngModel)]="selectedTestSuiteId">
+        </app-dropdown>
+      </div>
+
+      <div class="col-md-2">
+        <label class="filter-label">
+          Environment
+        </label>
+
+        <app-dropdown
+          [options]="environmentOptions"
+          bindValue="id"
+          textAccessor="name"
+          [(ngModel)]="selectedEnvironmentId">
+        </app-dropdown>
+      </div>
+
+      <div class="col-md-2">
+        <label class="filter-label">
+          Status
+        </label>
+
+        <app-dropdown
+          [options]="statusOptions"
+          bindValue="id"
+          textAccessor="name"
+          [(ngModel)]="selectedStatus">
+        </app-dropdown>
+      </div>
+
+      <div class="col-md-2">
+
+        <label class="filter-label">
+          Search
+        </label>
+
+        <input
+          class="form-control"
+          placeholder="Search by name..." />
+
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+  <div class="row g-3 mb-4">
+
+  <div class="col-md-3">
+    <div class="summary-card total-card">
+      <div class="summary-icon purple">
+        <i class="fas fa-calendar-alt"></i>
+      </div>
+
+      <div class="summary-content">
+        <div class="summary-title">Total Schedules</div>
+        <div class="summary-value">{{ schedules.length }}</div>
+        <div class="summary-subtitle">
+          All configured schedules
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="summary-card active-card">
+      <div class="summary-icon green">
+        <i class="fas fa-play"></i>
+      </div>
+
+      <div class="summary-content">
+        <div class="summary-title">Active</div>
+        <div class="summary-value">
+          {{ activeSchedules }}
+        </div>
+        <div class="summary-subtitle">
+          Currently running
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="summary-card paused-card">
+      <div class="summary-icon yellow">
+        <i class="fas fa-pause"></i>
+      </div>
+
+      <div class="summary-content">
+        <div class="summary-title">Paused</div>
+        <div class="summary-value">
+          {{ pausedSchedules }}
+        </div>
+        <div class="summary-subtitle">
+          Temporarily disabled
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="summary-card completed-card">
+      <div class="summary-icon gray">
+        <i class="fas fa-check"></i>
+      </div>
+
+      <div class="summary-content">
+        <div class="summary-title">Completed (One-Time)</div>
+        <div class="summary-value">0</div>
+        <div class="summary-subtitle">
+          No further runs
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+  <div *ngIf="loading" class="state-panel text-center py-5">
+    <div class="spinner-border text-danger mb-3" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <div class="card section-card" *ngIf="!loading">
+    <div class="card-body p-0">
+
+    <div class="d-flex justify-content-between align-items-center px-4 pt-4 pb-2">
+
+      <h4 class="mb-0">
+        Scheduled Executions ({{ totalSchedules }})
+      </h4>
+
+      <small class="text-muted">
+        Auto refreshed:
+        {{ currentTime | date:'HH:mm:ss' }}
+      </small>
+
+    </div>
+
+
+
+      <app-data-grid
+        [columns]="columns"
+        [data]="schedules"
+        [pagingEnabled]="true"
+        [pageSize]="10"
+        [sortingMode]="'client'"
+        [noDataMessage]="'No recurring schedules yet'"
+      ></app-data-grid>
+    </div>
+  </div>
+</div>
+
+<ng-template #nextRunTemplate let-row let-value="value">
+  {{ value | date: "dd-MMM-yyyy HH:mm" }}
+</ng-template>
+
+<ng-template #lastRunTemplate let-row let-value="value">
+  {{ value ? (value | date: "dd-MMM-yyyy HH:mm") : "—" }}
+</ng-template>
+
+<ng-template #createdByTemplate let-row let-value="value">
+  <span [title]="row.createdOn ? ('Created ' + (row.createdOn | date: 'dd-MMM-yyyy HH:mm')) : ''">
+    {{ value || "—" }}
+  </span>
+</ng-template>
+
+<ng-template #statusTemplate let-row let-value="value">
+  <span class="badge" [ngClass]="statusPillClass(value)" [title]="row.pausedReason || ''">
+    {{ value ? "Active" : "Paused" }}
+  </span>
+  <i class="fas fa-info-circle ms-1 text-muted" *ngIf="!value && row.pausedReason" [title]="row.pausedReason"></i>
+</ng-template>
+
+<ng-template #actionsTemplate let-row>
+  <div class="d-flex gap-1 action-btns">
+    <button *ngIf="permission?.canView" class="btn btn-sm btn-outline-primary" title="History" (click)="viewHistory(row)">
+      <i class="fas fa-history"></i>
+    </button>
+    <button *ngIf="permission?.canEdit" class="btn btn-sm btn-outline-secondary" title="Edit" (click)="edit(row)">
+      <i class="fas fa-pen"></i>
+    </button>
+    <button *ngIf="row.isActive && permission?.canEdit" class="btn btn-sm btn-outline-secondary" title="Pause" (click)="pause(row)">
+      <i class="fas fa-pause"></i>
+    </button>
+    <button *ngIf="!row.isActive && permission?.canEdit" class="btn btn-sm btn-outline-success" title="Resume" (click)="resume(row)">
+      <i class="fas fa-play"></i>
+    </button>
+    <button *ngIf="permission?.canDelete" class="btn btn-sm btn-outline-danger" title="Delete" (click)="delete(row)">
+      <i class="fas fa-trash"></i>
+    </button>
+  </div>
+</ng-template>

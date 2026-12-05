@@ -1,0 +1,326 @@
+.test-data-management-container {
+  max-width: 100%;
+}
+.test-data-form {
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: none;
+  transition: all 0.2s ease-in-out;
+  border-radius: 6px;
+}
+/* Header */
+.header-section {
+  background-color: transparent;
+  padding-bottom: 0.5rem;
+}
+
+.header-section h1 {
+  font-weight: 700;
+  font-size: 1.9rem;
+  color: #5c3c9e;
+  margin-bottom: 0.3rem;
+}
+
+.header-section small {
+  color: #2563eb;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* Filter Card */
+.filter-card {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+  padding: 20px 24px;
+  margin-bottom: 1.5rem;
+}
+
+:host ::ng-deep select.form-select {
+  height: 44px !important;
+}
+
+.btn-purple {
+  background-color: #6c3483;
+  color: white;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+/* =============================
+   NEW-VS-EDITING BANNER
+   ============================= */
+.tdm-banner {
+  border-left: 4px solid #2f6fed;
+  background: #eef4ff;
+  color: #1d3f8f;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.tdm-banner.editing {
+  border-left-color: #6c3483;
+  background: #f6f0fa;
+  color: #4a2762;
+}
+
+.tdm-banner small {
+  display: block;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+/* =============================
+   FIELD-COUNT BADGE (repurposes the concept behind the old stats-box)
+   ============================= */
+.tdm-table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.field-count-badge {
+  background: #f3e9fa;
+  color: #6c3483;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 4px 12px;
+  border-radius: 50px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* =============================
+   SECTION OVERVIEW
+   ============================= */
+.section-overview-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.section-chip {
+  border: 1.5px solid #d8d8e0;
+  background: #ffffff;
+  color: #4b5563;
+  border-radius: 50px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.section-chip i {
+  margin-right: 5px;
+  color: #9ca3af;
+}
+
+.section-chip.configured {
+  border-color: #bfe3cc;
+  background: #f0faf4;
+  color: #166534;
+}
+
+.section-chip.configured i {
+  color: #22a35c;
+}
+
+.section-chip.active {
+  border-color: #6c3483;
+  background: #f3e9fa;
+  color: #4a2762;
+  font-weight: 600;
+}
+
+.section-chip:hover {
+  border-color: #6c3483;
+}
+
+/* =============================
+   FIELD SEARCH
+   ============================= */
+.field-search-wrapper {
+  position: relative;
+  margin-bottom: 10px;
+  max-width: 360px;
+}
+
+.field-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  font-size: 0.85rem;
+}
+
+.field-search-input {
+  padding-left: 34px;
+  padding-right: 30px;
+  height: 38px;
+}
+
+.field-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  font-size: 0.8rem;
+}
+
+.field-search-clear:hover {
+  color: #6c3483;
+}
+
+/* =============================
+   TABLE EDITOR
+   ============================= */
+.tdm-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 10px;
+  align-items: flex-start;
+}
+
+.tdm-row .key-col {
+  flex: 0 0 280px;
+  position: relative;
+}
+
+.tdm-row .value-col {
+  flex: 1;
+  position: relative;
+}
+
+.tdm-row .actions-col {
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+
+.tdm-row .actions-col button {
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.toggle-eye {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+  color: #6b7280;
+}
+
+.row-error {
+  font-size: 0.78rem;
+  color: #dc3545;
+  margin-top: 2px;
+}
+
+.duplicate-key {
+  border-color: #dc3545 !important;
+}
+
+.add-row-btn {
+  border: 1.5px dashed #6c3483;
+  color: #6c3483;
+  background: transparent;
+  border-radius: 8px;
+  padding: 0 16px;
+  /* Matches .copy-env-select select's own fixed height:40px !important - padding alone
+     (previously 8px top/bottom) made this button ~4px shorter than the dropdown sitting
+     right next to it, a visible height mismatch even though align-items:center kept
+     them centered on the same line. inline-flex/nowrap/center guarantee the icon+text
+     always render side by side on one line, never stacked - confirmed via screenshot
+     that the clipboard icon was rendering above the "Copy" text instead of beside it. */
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.add-row-btn:hover {
+  background: #f7f0fb;
+}
+
+.copy-env-btn {
+  border: 1.5px solid #6c3483;
+  color: #6c3483;
+  background: transparent;
+  border-radius: 8px;
+  padding: 0 16px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.copy-env-btn:hover {
+  background: #f7f0fb;
+}
+
+.copy-env-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.copy-env-group {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+:host ::ng-deep .copy-env-select select {
+  width: auto;
+  min-width: 180px;
+  height: 40px !important;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #6b7280;
+  border: 1.5px dashed #d8d8e0;
+  border-radius: 10px;
+  background: #fafafb;
+  margin-bottom: 12px;
+}
+
+.empty-state i {
+  font-size: 1.8rem;
+  color: #a78bc0;
+  display: block;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 700px) {
+  .tdm-row {
+    flex-direction: column;
+  }
+  .tdm-row .key-col,
+  .tdm-row .value-col {
+    flex: 1 1 100%;
+  }
+}

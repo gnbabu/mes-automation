@@ -21,9 +21,17 @@ namespace TC.PriorAuthSearch.Tests
         private const string FilterRule = "Every result row must match the selected filters; rows that don't are listed as failures.";
         private TestCaseExecutionLog _testCaseExecutionLog = null!;
         private SearchPASteps _steps = null!;
+        private readonly string _profile;
 
-        public SearchPATests(string profile) : base(profile)
+        public SearchPATests(string profile)
         {
+            _profile = profile;
+        }
+
+        [OneTimeSetUp]
+        public async Task LoginForSuite()
+        {
+            await LoginByAlias(_profile);
         }
 
         private void LogStep(string stepName, string message)

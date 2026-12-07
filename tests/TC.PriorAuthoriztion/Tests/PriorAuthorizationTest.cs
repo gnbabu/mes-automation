@@ -30,9 +30,17 @@ namespace TC.PriorAuthoriztion.Tests
         private PriorAuthorizationService _priorAuthService;
         private TestCaseExecutionLog _testCaseExecutionLog;
         private Screeshots? _screenshots;
+        private readonly string _profile;
 
-        public PriorAuthorizationTest(string profile) : base(profile)
+        public PriorAuthorizationTest(string profile)
         {
+            _profile = profile;
+        }
+
+        [OneTimeSetUp]
+        public async Task LoginForSuite()
+        {
+            await LoginByAlias(_profile);
         }
 
         [SetUp]

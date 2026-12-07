@@ -18,11 +18,17 @@ namespace TC.ProviderDataEntry.Tests
 
     public class RegistrationTest : BaseFeatureFixture
     {
+        private readonly string _profile;
 
-
-        public RegistrationTest(string profile) : base(profile)
+        public RegistrationTest(string profile)
         {
+            _profile = profile;
+        }
 
+        [OneTimeSetUp]
+        public async Task LoginForSuite()
+        {
+            await LoginByAlias(_profile);
         }
 
 

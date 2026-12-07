@@ -21,9 +21,17 @@ namespace TC.PriorAuthoriztion.Tests
     {
         private TestCaseExecutionLog _testCaseExecutionLog = null!;
         private Screeshots? _screenshots;
+        private readonly string _profile;
 
-        public SubmitPAProfessionalTest(string profile) : base(profile)
+        public SubmitPAProfessionalTest(string profile)
         {
+            _profile = profile;
+        }
+
+        [OneTimeSetUp]
+        public async Task LoginForSuite()
+        {
+            await LoginByAlias(_profile);
         }
 
         [Test]

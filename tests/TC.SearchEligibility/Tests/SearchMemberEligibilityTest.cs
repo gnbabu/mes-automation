@@ -20,9 +20,17 @@ namespace TC.MemberEligibilitySearch.Tests
 
         private Screeshots? _screenshots;
         private EligibilitySearchSteps _steps = null!;
+        private readonly string _profile;
 
-        public SearchMemberEligibilityTest(string profile) : base(profile)
+        public SearchMemberEligibilityTest(string profile)
         {
+            _profile = profile;
+        }
+
+        [OneTimeSetUp]
+        public async Task LoginForSuite()
+        {
+            await LoginByAlias(_profile);
         }
 
         private void LogStep(string stepName, string message)

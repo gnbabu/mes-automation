@@ -14,15 +14,51 @@ namespace Selenium.BaseComponents.Services
         private IWebDriver _webDriver;
         private readonly string _environment;
 
-        public LoginService(IWebDriver webDriver, string environment = null)
+        private readonly Action<string>? _captureScreenshot;
+
+        private readonly Action<bool>? _videoRecording;
+
+        public LoginService(
+            IWebDriver webDriver, 
+            string environment = null,
+            Action<string>? captureScreenshot = null,
+            Action<bool>? videoRecording = null)
         {
             _webDriver = webDriver;
             _environment = environment ?? Users.CurrentEnvironment;
+            _captureScreenshot = captureScreenshot;
+            _videoRecording = videoRecording;
         }
 
         public void SetWebDriver(IWebDriver webDriver)
         {
             _webDriver = webDriver;
+        }
+
+        private void SetVideoRecording(bool enabled)
+        {
+            try
+            {
+                _videoRecording?.Invoke(enabled);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(
+                    $"Video recording control failed: {ex.Message}");
+            }
+        }
+
+        private void Capture(string caption)
+        {
+            try
+            {
+                _captureScreenshot?.Invoke(caption);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(
+                    $"Screenshot failed ({caption}): {ex.Message}");
+            }
         }
 
         /// <summary>
@@ -80,32 +116,97 @@ namespace Selenium.BaseComponents.Services
             }
         }
 
-        private void PerformLoginSteps(string loginUrl, string userName, string password)
+        private void PerformLoginSteps(
+            string loginUrl,
+            string userName,
+            string password)
         {
-            var userNameBox = By.Id("ctl00_MainContent_Login1_UserName");
-            var nextButton = By.Id("ctl00_MainContent_Login1_btnNext");
-            var passwordBox = By.Id("ctl00_MainContent_Login1_Password");
-            var loginButton = By.Id("ctl00_MainContent_Login1_LoginButton");
-            var terms = By.Id("ctl00_MainContent_chkTerms");
+            var userNameBox =
+                By.Id("ctl00_MainContent_Login1_UserName");
+
+            var nextButton =
+                By.Id("ctl00_MainContent_Login1_btnNext");
+
+            var passwordBox =
+                By.Id("ctl00_MainContent_Login1_Password");
+
+            var loginButton =
+                By.Id("ctl00_MainContent_Login1_LoginButton");
+
+            var terms =
+                By.Id("ctl00_MainContent_chkTerms");
+
             var timeout = TimeSpan.FromSeconds(60);
 
+            /*
+             * Step 1: Open PNM login page.
+             */
             _webDriver.Navigate().GoToUrl(loginUrl);
-            _webDriver.WaitUntilDocumentIsReady(TimeSpan.FromSeconds(5));
 
-            WaitForLoginStep(userNameBox, timeout, "The user name box didn't appear on the login page.");
+            _webDriver.WaitUntilDocumentIsReady(
+                TimeSpan.FromSeconds(5));
+
+            WaitForLoginStep(
+                userNameBox,
+                timeout,
+                "The user name box didn't appear on the login page.");
+
+            SetVideoRecording(true);
+            Capture("PNM_LoginPage");
+
+            /*
+             * Step 2: Enter username.
+             */
             _webDriver.CreateSmartElement(userNameBox).Set(userName);
+
+            Capture("PNM_UsernameEntered");
+
+            /*
+             * Step 3: Click Next.
+             */
             _webDriver.CreateSmartElement(nextButton).Click();
 
             _webDriver.WaitForPostback(timeout);
-            WaitForLoginStep(passwordBox, timeout, $"The password box didn't appear after entering user name '{userName}' and clicking Next.");
+
+            WaitForLoginStep(
+                passwordBox,
+                timeout,
+                $"The password box didn't appear after entering user name '{userName}' and clicking Next.");
+
+            SetVideoRecording(false);
+            Capture("PNM_PasswordPage");
+            /*
+             * Step 4: Enter password and submit.
+             *
+             * Do not capture while password is populated.
+             */
             _webDriver.CreateSmartElement(passwordBox).Set(password);
+
             _webDriver.CreateSmartElement(loginButton).Click();
 
             _webDriver.WaitForPostback(timeout);
-            WaitForLoginStep(terms, timeout, $"The terms checkbox didn't appear after logging in as '{userName}'. The password stored for this login user may be wrong or expired.");
+
+            /*
+             * Step 5: Wait for PNM Agreement page.
+             */
+            WaitForLoginStep(
+                terms,
+                timeout,
+                $"The terms checkbox didn't appear after logging in as '{userName}'. The password stored for this login user may be wrong or expired.");
+
+            SetVideoRecording(true);
+            Capture("PNM_AgreementPage");
+
+            /*
+             * Step 6: Accept agreement.
+             */
             _webDriver.CreateSmartElement(terms).Click();
+
             _webDriver.WaitForPostback(timeout);
+
+            Capture("PNM_AgreementAccepted");
         }
+
 
         private void WaitForLoginStep(By locator, TimeSpan timeout, string failureMessage)
         {

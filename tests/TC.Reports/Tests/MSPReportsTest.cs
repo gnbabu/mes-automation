@@ -36,14 +36,22 @@ namespace TC.Reports.Tests
     {
         private Screeshots? _screenshots;
         private TestCaseExecutionLog _testCaseExecutionLog;
+        private readonly string _profile;
 
-        public MSPReportsTests(string profile) : base(profile)
+        public MSPReportsTests(string profile)
         {
+            _profile = profile;
             _testCaseExecutionLog = new TestCaseExecutionLog
             {
                 LogLevel = TestCaseLogLevel.Info,
                 ExecutionStatus = ExecutionStatus.Running,
             };
+        }
+
+        [OneTimeSetUp]
+        public async Task LoginForSuite()
+        {
+            await LoginByAlias(_profile);
         }
 
         // Shared by both [Test] methods and FillDentalPAFields - logs+screenshots one

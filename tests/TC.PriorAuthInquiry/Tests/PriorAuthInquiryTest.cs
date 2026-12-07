@@ -31,10 +31,17 @@ namespace TC.PriorAuthInquiry.Tests
     public class PriorAuthInquiryTest : BaseFeatureFixture
     {
         private Screeshots? _screenshots;
+        private readonly string _profile;
 
-        public PriorAuthInquiryTest(string profile) : base(profile)
+        public PriorAuthInquiryTest(string profile)
         {
+            _profile = profile;
+        }
 
+        [OneTimeSetUp]
+        public async Task LoginForSuite()
+        {
+            await LoginByAlias(_profile);
         }
 
         // No real test steps exist yet in this project (confirmed: DataRepository's own

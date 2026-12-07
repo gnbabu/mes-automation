@@ -9,13 +9,47 @@ namespace Selenium.BaseComponents.Ohid
         private static readonly TimeSpan CodeTimeout = TimeSpan.FromSeconds(45);
         private static readonly string[] LockoutWords = { "locked", "too many", "suspended", "disabled" };
 
+        private readonly Action<string>? _captureScreenshot;
+
         private readonly IWebDriver _driver;
         private readonly Action<string, string> _log;
 
-        public OhidLoginService(IWebDriver driver, Action<string, string> log)
+        private readonly Action<bool>? _videoRecording;
+
+        public OhidLoginService(
+            IWebDriver driver, 
+            Action<string, string> log,
+            Action<string>? captureScreenshot = null,
+            Action<bool>? videoRecording = null)
         {
             _driver = driver;
             _log = log;
+            _captureScreenshot = captureScreenshot;
+            _videoRecording = videoRecording;
+        }
+
+        private void SetVideoRecording(bool enabled)
+        {
+            try
+            {
+                _videoRecording?.Invoke(enabled);
+            }
+            catch (Exception ex)
+            {
+                _log("Video Recording", $"Recording control failed: {ex.Message}");
+            }
+        }
+
+        private void Capture(string caption)
+        {
+            try
+            {
+                _captureScreenshot?.Invoke(caption);
+            }
+            catch (Exception ex)
+            {
+                _log("Screenshot", $"Capture failed: {ex.Message}");
+            }
         }
 
         public void Login(string pnmUrl, string userName, string password, IOtpProvider otp, string? pnmUserId = null)
@@ -46,6 +80,7 @@ namespace Selenium.BaseComponents.Ohid
         {
             _driver.Navigate().GoToUrl(pnmUrl);
             WaitFor("the PNM login page", () => IsVisible(OhidPages.PnmLoginWithOhid) || IsVisible(OhidPages.PnmUserId) || OnOhid());
+            SetVideoRecording(true);
             var windows = _driver.WindowHandles.Count;
 
             if (IsVisible(OhidPages.PnmLoginWithOhid))
@@ -74,10 +109,16 @@ namespace Selenium.BaseComponents.Ohid
             WaitFor("the OH|ID login or two-step verification page",
                 () => !OnOhid() || IsVisible(OhidPages.OhidUsername) || IsVisible(OhidPages.TwoStepHeading) || IsVisible(OhidPages.TotpOption));
             if (!IsVisible(OhidPages.OhidUsername)) return;
+
+            Capture("IOP_LoginPage");
+            SetVideoRecording(true);
             if (string.IsNullOrEmpty(password))
                 throw new InvalidOperationException("OH|ID asked for a username and password, but this login user has no password saved in Credential Configuration.");
 
             Type(OhidPages.OhidUsername, userName);
+
+            Capture("IOP_UsernameEntered");
+            SetVideoRecording(false);
             Type(OhidPages.OhidPassword, password);
             Click(OhidPages.OhidLogIn);
             _log("Entered OH|ID credentials", "Entered the OH|ID username and password and clicked Log in.");
@@ -85,6 +126,13 @@ namespace Selenium.BaseComponents.Ohid
             WaitFor("two-step verification (or the return to PNM) after logging in to OH|ID",
                 () => !OnOhid() || IsVisible(OhidPages.TwoStepHeading) || IsVisible(OhidPages.TotpOption) || ErrorText() != null);
             ThrowOnOhidError("OH|ID login");
+            if (!OnOhid() ||
+                IsVisible(OhidPages.TwoStepHeading) ||
+                IsVisible(OhidPages.TotpOption))
+            {
+                SetVideoRecording(true);
+            }
+            Capture("IOP_AfterLogin");
         }
 
         private void ChooseAuthenticator()
@@ -94,6 +142,7 @@ namespace Selenium.BaseComponents.Ohid
             if (!IsVisible(OhidPages.TotpOption))
                 throw new InvalidOperationException("No authenticator (TOTP) is registered on this OH|ID account.");
 
+            Capture("IOP_AuthenticatorSelection");
             Click(OhidPages.TotpOption);
             _log("Chose TOTP authenticator", "Chose the authenticator app on two-step verification.");
             WaitFor("the one-time code entry page", () => IsVisible(OhidPages.CodeInput) || ErrorText() != null);
@@ -107,12 +156,18 @@ namespace Selenium.BaseComponents.Ohid
                 var code = otp.WaitForOtpAsync(CodeTimeout).GetAwaiter().GetResult()
                     ?? throw new InvalidOperationException("Could not generate a one-time code from the TOTP key.");
 
+                SetVideoRecording(false);
                 Type(OhidPages.CodeInput, code);
                 Click(OhidPages.VerifyButton);
                 _log("Entered one-time code", "Entered the authenticator code and clicked Verify.");
 
                 WaitFor("OH|ID to accept the one-time code", () => !OnOhid() || ErrorText() != null);
-                if (!OnOhid()) return;
+                if (!OnOhid())
+                {
+                    SetVideoRecording(true);
+                    Capture("IOP_AuthenticationCompleted");
+                    return;
+                }
 
                 var error = ErrorText();
                 if (IsLockout(error))
@@ -135,12 +190,16 @@ namespace Selenium.BaseComponents.Ohid
 
             if (!IsVisible(OhidPages.PnmSignedIn) && IsVisible(OhidPages.PnmTermsAgreement))
             {
+                SetVideoRecording(true);
+                Capture("PNM_AgreementPage");
                 Click(OhidPages.PnmTermsAgreement);
                 _log("Accepted terms", "Checked \"Yes, I have read the agreement\" on the PNM Terms dialog.");
                 WaitFor("PNM to continue after accepting the terms", () => OnPnm() && IsVisible(OhidPages.PnmSignedIn));
+                Capture("PNM_AgreementAccepted");
             }
 
             _log("Signed in to PNM", $"Signed in through OH|ID and back on {pnmHost}.");
+            Capture("PNM_LandingPage");
         }
 
         private void ThrowOnOhidError(string step)

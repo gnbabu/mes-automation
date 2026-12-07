@@ -49,14 +49,10 @@ namespace Selenium.BaseComponents.Services
             if (headless || _headlessFromSettings || Environment.GetEnvironmentVariable("AGENT_MACHINENAME") != null)
             {
                 chromeOptions.AddArgument("--headless");
-
-                // --start-maximized above is a no-op in headless mode (confirmed by
-                // direct testing: without this, real pages rendered at a small default
-                // viewport, causing intermittent ElementClickInterceptedException/
-                // StaleElementReferenceException failures that don't happen with a
-                // real visible window) - there's no real window to maximize, so an
-                // explicit size is required for headless to behave equivalently.
                 chromeOptions.AddArgument("--window-size=1920,1080");
+
+                // Adjust headless browser scaling.
+                chromeOptions.AddArgument("--force-device-scale-factor=0.8");
             }
 
             chromeOptions.AddArgument($"--user-data-dir={CreateProfileFolder()}");
@@ -125,12 +121,13 @@ namespace Selenium.BaseComponents.Services
             edgeOptions.AddArgument("--ignore-certificate-errors");
             edgeOptions.AddArgument("--disable-search-engine-choice-screen");
 
-            // Same three-way check (and --window-size reasoning) as CreateChromeDriver
-            // above.
             if (headless || _headlessFromSettings || Environment.GetEnvironmentVariable("AGENT_MACHINENAME") != null)
             {
                 edgeOptions.AddArgument("--headless");
                 edgeOptions.AddArgument("--window-size=1920,1080");
+
+                // Adjust headless browser scaling.
+                edgeOptions.AddArgument("--force-device-scale-factor=0.8");
             }
 
             edgeOptions.AddArgument($"--user-data-dir={CreateProfileFolder()}");

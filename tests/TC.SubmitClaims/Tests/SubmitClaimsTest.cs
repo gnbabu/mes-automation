@@ -31,10 +31,17 @@ namespace TC.SubmitClaims.Tests
     public class SubmitClaimsTest : BaseFeatureFixture
     {
         private Screeshots? _screenshots;
+        private readonly string _profile;
 
-        public SubmitClaimsTest(string profile) : base(profile)
+        public SubmitClaimsTest(string profile)
         {
+            _profile = profile;
+        }
 
+        [OneTimeSetUp]
+        public async Task LoginForSuite()
+        {
+            await LoginByAlias(_profile);
         }
 
         // No real test steps exist yet in this project (confirmed: Models/Pages folders

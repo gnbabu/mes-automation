@@ -6,6 +6,8 @@ using Selenium.BaseComponents.CommonPages;
 using Selenium.BaseComponents.CommonPages.Login;
 using Selenium.BaseComponents.Configuration;
 using Selenium.BaseComponents.Data;
+using Selenium.BaseComponents.Ohid;
+
 //using OpenQA.Selenium.DevTools.V117.Page;
 using Selenium.BaseComponents.Services;
 using Selenium.BaseComponents.Utilities;
@@ -24,12 +26,13 @@ namespace Selenium.BaseComponents.Pages
         private string pswd;
         private string environment = Users.CurrentEnvironment;
 
-        // Stashed from the constructor, resolved in OneTimeSetUp instead (see
-        // InitializeTestSuite) - TestContext.Parameters (EnvironmentId/LoginUserId,
-        // needed for the API-backed resolution below) isn't reliably available yet
-        // during construction, same reasoning already established for AssignmentId/
-        // AssignmentTestCaseId.
-        protected string? Profile { get; private set; }
+        private readonly Dictionary<int, BrowserVideoRecorder> _videoRecorders = new();
+
+        private readonly Dictionary<int, string> _videoPaths = new();
+
+        private bool _usesLoginAliases;
+
+        protected BrowserSessionManager BrowserSessionManager = null!;
 
         // Set once resolved via the API in OneTimeSetUp; Url below prefers this over
         // LoginService's hard-coded GetLoginUrl() switch when present.
@@ -64,30 +67,96 @@ namespace Selenium.BaseComponents.Pages
         {
             get
             {
-                return _resolvedLoginUrl ?? LoginService.GetLoginUrl();
+                if (!string.IsNullOrWhiteSpace(_resolvedLoginUrl))
+                {
+                    return _resolvedLoginUrl;
+                }
+
+                throw new InvalidOperationException(
+                    "EnvironmentUrl is not configured for this execution.");
             }
         }
 
-        public BaseFeatureFixture(string username = null, string password = null)
+        private async Task StartVideoRecordingAsync(
+            int loginUserId,
+            IWebDriver driver)
         {
-            Username = username;
-            pswd = password;
-            InitializeServices();
+            var settings = new SettingsReader();
+
+            if (!bool.TryParse(
+                settings.GetSetting("VideoRecording:Enabled"),
+                out var enabled) || !enabled)
+            {
+                return;
+            }
+
+            var outputDirectory = Path.Combine(
+                Path.GetTempPath(),
+                "AutomationVideos",
+                ExecutionId.ToString());
+
+            Directory.CreateDirectory(outputDirectory);
+
+            var outputPath = Path.Combine(
+                outputDirectory,
+                $"{loginUserId}.mp4");
+
+            var recorder = new BrowserVideoRecorder();
+
+            try
+            {
+                await recorder.StartAsync(driver, outputPath);
+
+                _videoRecorders[loginUserId] = recorder;
+                _videoPaths[loginUserId] = outputPath;
+
+                TestContext.WriteLine(
+                    $"Video recording initialized: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                TestContext.WriteLine(
+                    $"Video recording initialization failed: {ex}");
+
+                try
+                {
+                    await recorder.DisposeAsync();
+                }
+                catch (Exception cleanupEx)
+                {
+                    TestContext.WriteLine(
+                        $"Video recorder cleanup failed: {cleanupEx}");
+                }
+            }
         }
 
-        public BaseFeatureFixture(string profile = null)
+        private async Task StopVideoRecordingsAsync()
         {
-            Profile = profile;
+            var loginUserIds = _videoRecorders.Keys.ToList();
+
+            foreach (var loginUserId in loginUserIds)
+            {
+                await StopVideoRecordingAsync(loginUserId);
+            }
+        }
+
+        protected BaseFeatureFixture()
+        {
             InitializeServices();
         }
 
         private void InitializeServices()
         {
-            // Use Dependency Injection for service creation
             ServiceProvider = ServiceConfig.CreateServiceProvider();
-            WebDriverService = ServiceProvider.GetRequiredService<WebDriverService>();
-            APIGateway = ServiceProvider.GetRequiredService<APIGatway>();
-            // LoginService will be initialized after WebDriver is created
+
+            WebDriverService =
+                ServiceProvider.GetRequiredService<WebDriverService>();
+
+            APIGateway =
+                ServiceProvider.GetRequiredService<APIGatway>();
+
+            // One session manager per fixture.
+            BrowserSessionManager = new BrowserSessionManager();
         }
 
 
@@ -100,189 +169,37 @@ namespace Selenium.BaseComponents.Pages
         [OneTimeSetUp]
         public virtual async Task InitializeTestSuite()
         {
-            // Read here, not in the constructor - confirmed by direct testing that
-            // TestContext.Parameters isn't reliably populated yet during fixture
-            // construction (NUnit sets up the current test context around actual
-            // execution, not object creation/discovery), even though the same
-            // TestParametersDictionary package setting is what ultimately supplies it.
-            // Matches where every other TestContext.Parameters read in this codebase
-            // already happens (Browser/AccessToken/the old queueId), never a constructor.
-            if (int.TryParse(TestContext.Parameters["ExecutionId"], out var assignmentId))
-                ExecutionId = assignmentId;
-            if (int.TryParse(TestContext.Parameters["TestCaseAssignmentId"], out var assignmentTestCaseId))
-                TestCaseAssignmentId = assignmentTestCaseId;
-
-            // The queue item is now marked "InProgress" server-side by TestQueueWorker,
-            // immediately before this isolated process is even started - more reliable
-            // than a push from in here (which would never fire if this process failed to
-            // launch at all) and needs no API call/auth from the test's side.
-            // This used to push queueId/"InProgress"
-            // via APIGatway.UpdateQueue, now retired.
-            await ResolveCredentialsAndUrlAsync();
-
-            InitializeBrowserAndLogin();
-        }
-
-        // Selects Chrome vs Edge based on the already-threaded TestContext.Parameters
-        // ["Browser"] (queue -> TestQueueWorker -> NUnitEngineTestRunner -> NUnit
-        // TestParameters, same mechanism as AssignmentId/AssignmentTestCaseId above -
-        // that whole pipeline already worked correctly; this method was the actual gap
-        // - InitializeTestSuite used to call InitializeChromeAndLogin() unconditionally,
-        // so InitializeEdgeAndLogin() below existed but was dead code, never reachable,
-        // regardless of what was ever selected anywhere upstream). Defaults to Chrome
-        // when absent/anything other than "Edge" - matches today's exact behavior for a
-        // local Test Explorer run outside the queue pipeline (no Browser parameter at
-        // all) or an explicit "Chrome" selection.
-        private void InitializeBrowserAndLogin()
-        {
-            string? browser = TestContext.Parameters["Browser"] ?? (LocalRun.IsActive ? LocalRun.Browser : null);
-            if (string.Equals(browser, "Edge", StringComparison.OrdinalIgnoreCase))
+            if (int.TryParse(
+                TestContext.Parameters["ExecutionId"],
+                out var executionId))
             {
-                InitializeEdgeAndLogin();
+                ExecutionId = executionId;
             }
-            else
-            {
-                InitializeChromeAndLogin();
-            }
-        }
 
-        // Resolution order (per-environment login users, selected
-        // explicitly at Run Now/Schedule time):
-        //   1. Environment + LoginUserId available (queue-driven run): call the API.
-        //      - RequiresAuthentication == false, or EnableSso == true (third-party/SSO
-        //        auth in production - no login screen to automate against): skip login
-        //        entirely (Username stays null, matching InitializeChromeAndLogin's
-        //        existing guard).
-        //      - RequiresAuthentication == true, EnableSso == false, and a LoginUserId was
-        //        supplied (the person running/scheduling it explicitly picked one): use
-        //        its username/password + the resolved EnvironmentUrl.
-        //   2. If a profile was declared (e.g. [TestFixture("TechAdmin")]) but nothing
-        //      above resolved (no EnvironmentId/LoginUserId supplied, a local Test
-        //      Explorer run outside the queue pipeline, an environment with no
-        //      EnvironmentUrl/LoginUser data configured yet, API unreachable, etc.):
-        //      fail clearly instead of silently logging in with hard-coded credentials
-        //      (removed).
-        //      No profile at all means this fixture was never meant to log in (matches
-        //      today's existing "Username stays null" no-op behavior for that case).
-        private async Task ResolveCredentialsAndUrlAsync()
-        {
+            if (int.TryParse(
+                TestContext.Parameters["TestCaseAssignmentId"],
+                out var assignmentId))
+            {
+                TestCaseAssignmentId = assignmentId;
+            }
+
             var environmentDetails =
-                await APIGateway
-                    .GetEnvironmentDetails();
+                await APIGateway.GetEnvironmentDetails();
 
-            if (environmentDetails != null)
-            {
-                if (
-                    !string.IsNullOrWhiteSpace(
-                        environmentDetails.EnvironmentUrl)
-                )
-                {
-                    _resolvedLoginUrl =
-                        environmentDetails.EnvironmentUrl;
-                }
-
-                if (
-                    !environmentDetails.RequiresAuthentication ||
-                    environmentDetails.EnableSso
-                )
-                {
-                    Username = null;
-                    pswd = null;
-
-                    return;
-                }
-
-                /*
-                 * Resolve the credential assigned to this specific
-                 * TestCaseAssignment for the fixture profile.
-                 *
-                 * Example:
-                 *
-                 * AssignmentTestCaseId = 20
-                 * Profile              = TechAdmin
-                 */
-                var credentials =
-                    await APIGateway
-                        .GetLoginUserCredentials(
-                            Profile);
-
-                if (
-                    credentials != null &&
-                    !string.IsNullOrWhiteSpace(
-                        credentials.UserName)
-                )
-                {
-                    Username =
-                        credentials.UserName;
-
-                    pswd =
-                        credentials.Password;
-
-                    return;
-                }
-            }
-
-            if (
-                !string.IsNullOrWhiteSpace(
-                    Profile)
-            )
+            if (environmentDetails == null ||
+                string.IsNullOrWhiteSpace(environmentDetails.EnvironmentUrl))
             {
                 throw new InvalidOperationException(
-                    $"Could not resolve a credential assigned to " +
-                    $"TestCaseAssignmentId={TestCaseAssignmentId} " +
-                    $"for profile '{Profile}'. " +
-                    "Assign an active credential with that role to " +
-                    "this test case in Credential Configuration.");
+                    "Unable to resolve EnvironmentUrl for test execution.");
             }
+
+            _resolvedLoginUrl = environmentDetails.EnvironmentUrl;
+
+            /*
+             * LoginByAlias() creates and authenticates
+             * the browser when the test selects an alias.
+             */
         }
-
-        private void InitializeChromeAndLogin()
-        {
-            // Use WebDriverService for initialization
-            TestWebDriver = WebDriverService.CreateChromeDriver();
-
-            // Create LoginService with WebDriver using DI
-            LoginService = new LoginService(TestWebDriver, environment);
-
-            // Create LoginPage for element access
-            LoginPage = new LoginPage(TestWebDriver);
-
-            NavigateAndLoginIfNeeded();
-        }
-
-        private void InitializeEdgeAndLogin()
-        {
-            // Use WebDriverService for initialization
-            TestWebDriver = WebDriverService.CreateEdgeDriver();
-
-            // Create LoginService with WebDriver using DI
-            LoginService = new LoginService(TestWebDriver, environment);
-
-            // Create LoginPage for element access
-            LoginPage = new LoginPage(TestWebDriver);
-
-            NavigateAndLoginIfNeeded();
-        }
-
-        // Username != null: a real login form fill is needed (Login(...) navigates and
-        // fills the form in one call). Username == null (RequiresAuthentication == false,
-        // or EnableSso == true): no login form to fill, but a real user still browses to
-        // the app's URL either way - only skip navigation entirely when no URL was even
-        // resolved (an environment with no EnvironmentUrl configured at all, so there's
-        // nowhere known to navigate to).
-        private void NavigateAndLoginIfNeeded()
-        {
-            if (Username != null)
-            {
-                LoginService.Login(Url, Username, pswd);
-            }
-            else if (!string.IsNullOrWhiteSpace(_resolvedLoginUrl))
-            {
-                LoginService.NavigateOnly(_resolvedLoginUrl);
-            }
-        }
-
-
 
         [TearDown]
         public void LogFailureAfterEachTest()
@@ -295,43 +212,147 @@ namespace Selenium.BaseComponents.Pages
         }
 
         [OneTimeTearDown]
-        public void TearDownTestSuite()
+        public async Task TearDownTestSuite()
         {
-            // Catches a failure inside [OneTimeSetUp] itself (e.g. login/credential/URL
-            // resolution - the most common real failure category in this project's
-            // history) - a [Test]-level [TearDown] alone would never see these, since
-            // NUnit doesn't run per-test TearDown when OneTimeSetUp fails (no test ever
-            // starts). Called before disposing TestWebDriver below so an opportunistic
-            // screenshot still has a live browser to capture, if one was ever launched.
-            LogFailureIfAny("OneTimeSetUp");
-
-            if (TestWebDriver != null)
+            try
             {
-                // Use WebDriverService for proper disposal
-                WebDriverService.DisposeWebDriver(TestWebDriver);
-                TestWebDriver = null;
+                /*
+                 * Capture only fixture setup failures.
+                 * Test-method failures are already handled
+                 * by LogFailureAfterEachTest().
+                 */
+                if (TestContext.CurrentContext.Result.Outcome.Status ==
+                    TestStatus.Failed &&
+                    TestContext.CurrentContext.Result.Message?
+                        .Contains(
+                            "OneTimeSetUp",
+                            StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    LogFailureIfAny("OneTimeSetUp");
+                }
+            }
+            finally
+            {
+                try
+                {
+                    /*
+                     * Finalize videos while browsers are alive.
+                     */
+                    await StopVideoRecordingsAsync();
+                }
+                finally
+                {
+                    try
+                    {
+                        BrowserSessionManager?.Dispose();
+                    }
+                    finally
+                    {
+                        TestWebDriver = null!;
+                        LoginService = null!;
+                        LoginPage = null!;
+
+                        if (ServiceProvider is IDisposable disposable)
+                        {
+                            disposable.Dispose();
+                        }
+                    }
+                }
             }
         }
 
-        // Posts a Fail-level TestCaseExecutionLog (plus an opportunistic screenshot)
-        // whenever the current test/fixture actually failed - no existing test class
-        // does this today (confirmed by reading every real Tests/*.cs - failures are
-        // only ever caught for a defensive retry or a rethrow, never logged), so the
-        // step-log trail (GET api/TestCaseExecutionLogs) previously just stopped
-        // abruptly at the last successful step with no indication of what/why. Doesn't
-        // touch AssignedTestCases.ErrorMessage/overall status at all - that's a
-        // separate, already-working mechanism (NUnitEngineTestRunner's result-XML
-        // parsing) - this is purely an additional, more detailed log entry.
+        private async Task StopVideoRecordingAsync(int loginUserId)
+        {
+            if (!_videoRecorders.TryGetValue(
+                loginUserId,
+                out var recorder))
+            {
+                return;
+            }
+
+            try
+            {
+                var videoPath = await recorder.StopAsync();
+
+                if (string.IsNullOrWhiteSpace(videoPath) ||
+                    !File.Exists(videoPath))
+                {
+                    TestContext.WriteLine(
+                        $"Video file unavailable. LoginUserId={loginUserId}");
+
+                    return;
+                }
+
+                TestContext.WriteLine(
+                    $"Video finalized. LoginUserId={loginUserId}, " +
+                    $"Path={videoPath}");
+
+                /*
+                 * Upload finalized MP4.
+                 */
+                var executionVideoId =
+                    await APIGateway.SaveExecutionVideoAsync(
+                        ExecutionId,
+                        TestCaseAssignmentId,
+                        loginUserId,
+                        videoPath);
+
+                if (executionVideoId.HasValue)
+                {
+                    TestContext.WriteLine(
+                        $"Video uploaded successfully. " +
+                        $"ExecutionVideoId={executionVideoId.Value}");
+
+                    /*
+                     * Delete temporary file only after
+                     * successful upload.
+                     */
+                    try
+                    {
+                        File.Delete(videoPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        TestContext.WriteLine(
+                            $"Unable to delete temporary video: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    TestContext.WriteLine(
+                        $"Video upload failed. Local file retained: {videoPath}");
+                }
+            }
+            catch (Exception ex)
+            {
+                TestContext.WriteLine(
+                    $"Video processing failed. " +
+                    $"LoginUserId={loginUserId}, Error={ex.Message}");
+            }
+            finally
+            {
+                try
+                {
+                    await recorder.DisposeAsync();
+                }
+                catch (Exception ex)
+                {
+                    TestContext.WriteLine(
+                        $"Video recorder disposal failed. " +
+                        $"LoginUserId={loginUserId}, Error={ex.Message}");
+                }
+                finally
+                {
+                    _videoRecorders.Remove(loginUserId);
+                    _videoPaths.Remove(loginUserId);
+                }
+            }
+        }
+
         private void LogFailureIfAny(string stepName)
         {
-            if (
-                (
-                    ExecutionId <= 0 ||
-                    TestCaseAssignmentId <= 0
-                )
-                &&
-                !LocalRun.IsActive
-            )
+            if ((ExecutionId <= 0 || TestCaseAssignmentId <= 0)
+                && !LocalRun.IsActive)
             {
                 TestContext.WriteLine(
                     "Execution failure log skipped because " +
@@ -343,68 +364,48 @@ namespace Selenium.BaseComponents.Pages
 
             try
             {
-                var result =
-                    TestContext.CurrentContext.Result;
+                var result = TestContext.CurrentContext.Result;
 
-                if (
-                    result.Outcome.Status !=
-                    TestStatus.Failed
-                )
-                {
+                if (result.Outcome.Status != TestStatus.Failed)
                     return;
-                }
 
-                int? screenshotId =
-                    null;
+                string? currentUrl = null;
+                int? screenshotId = null;
 
-                string? currentUrl =
-                    null;
-
+                /*
+                 * Capture failure screenshot using the
+                 * new ExecutionScreenshot API.
+                 */
                 if (TestWebDriver != null)
                 {
                     try
                     {
-                        currentUrl =
-                            TestWebDriver.Url;
-                    }
-                    catch
-                    {
-                        /*
-                         * The browser may already be unavailable.
-                         * Do not replace the original test failure.
-                         */
-                    }
+                        currentUrl = TestWebDriver.Url;
 
-                    try
-                    {
-                        var screenshotBytes =
-                            Common.PrintScreenShot(
-                                TestWebDriver,
-                                $"Failure_{stepName}");
+                        var screenshotBytes = Common.PrintScreenShot(
+                            TestWebDriver,
+                            $"Failure_{stepName}");
 
-                        if (
-                            screenshotBytes != null &&
-                            screenshotBytes.Length > 0
-                        )
+                        if (screenshotBytes != null &&
+                            screenshotBytes.Length > 0 &&
+                            ExecutionId > 0 &&
+                            TestCaseAssignmentId > 0)
                         {
-                            screenshotId =
-                                APIGateway.SaveMethodScreenShot(
-                                    new TestScreenshot
-                                    {
-                                        TestCaseAssignmentId =
-                                            TestCaseAssignmentId,
+                            screenshotId = APIGateway.SaveExecutionScreenshot(
+                                new ExecutionScreenshotUpload
+                                {
+                                    ExecutionId = ExecutionId,
+                                    TestCaseAssignmentId = TestCaseAssignmentId,
+                                    Caption = $"Failure_{stepName}",
+                                    FileName = $"Failure_{Guid.NewGuid():N}.png",
+                                    ContentType = "image/png",
+                                    FileBytes = screenshotBytes
+                                });
 
-                                        Caption =
-                                            $"Failure_{stepName}",
-
-                                        Screenshot =
-                                            "data:image/png;base64," +
-                                            Convert.ToBase64String(
-                                                screenshotBytes),
-
-                                        TakenAt =
-                                            DateTime.UtcNow
-                                    });
+                            TestContext.WriteLine(
+                                screenshotId.HasValue
+                                    ? $"Failure screenshot saved. ScreenshotId={screenshotId}"
+                                    : "Failure screenshot upload failed.");
                         }
                     }
                     catch (Exception screenshotException)
@@ -415,14 +416,13 @@ namespace Selenium.BaseComponents.Pages
                     }
                 }
 
+                /*
+                 * Build failure message.
+                 */
                 var logMessage =
-                    result.Message ??
-                    "Test failed with no message.";
+                    result.Message ?? "Test failed with no message.";
 
-                if (
-                    !string.IsNullOrWhiteSpace(
-                        currentUrl)
-                )
+                if (!string.IsNullOrWhiteSpace(currentUrl))
                 {
                     logMessage +=
                         Environment.NewLine +
@@ -430,42 +430,31 @@ namespace Selenium.BaseComponents.Pages
                         $"URL at failure: {currentUrl}";
                 }
 
-                var failureLog =
-                    new TestCaseExecutionLog
-                    {
-                        ExecutionId =
-                            ExecutionId,
+                /*
+                 * Save failure execution log.
+                 */
+                var failureLog = new TestCaseExecutionLog
+                {
+                    ExecutionId = ExecutionId,
+                    TestCaseAssignmentId = TestCaseAssignmentId,
+                    StepName = stepName,
+                    LogMessage = logMessage,
+                    LogLevel = TestCaseLogLevel.Fail,
+                    ExecutionStatus = ExecutionStatus.Failed,
+                    ErrorStackTrace = result.StackTrace,
 
-                        TestCaseAssignmentId =
-                            TestCaseAssignmentId,
+                    // Only assign this if the log's ScreenshotId
+                    // references aut.ExecutionScreenshot.ExecutionScreenshotId.
+                    ScreenshotId = null
+                };
 
-                        StepName =
-                            stepName,
-
-                        LogMessage =
-                            logMessage,
-
-                        LogLevel =
-                            TestCaseLogLevel.Fail,
-
-                        ExecutionStatus =
-                            ExecutionStatus.Failed,
-
-                        ErrorStackTrace =
-                            result.StackTrace,
-
-                        ScreenshotId =
-                            screenshotId
-                    };
-
-                APIGateway.SaveTestCaseLog(
-                    failureLog);
+                APIGateway.SaveTestCaseLog(failureLog);
             }
             catch (Exception ex)
             {
                 /*
-                 * Logging must never hide or replace the
-                 * original test failure.
+                 * Logging must never hide or replace
+                 * the original test failure.
                  */
                 TestContext.WriteLine(
                     $"LogFailureIfAny failed: {ex.Message}");
@@ -515,21 +504,21 @@ namespace Selenium.BaseComponents.Pages
         }
         #endregion
 
-        public void Login(string loginUrl, string userName, string password)
+        public void Login(
+            string loginUrl,
+            string userName,
+            string password)
         {
-            try
+            if (LoginService == null)
             {
-                LoginService.Login(loginUrl, userName, password);
+                throw new InvalidOperationException(
+                    "No active browser session. Call LoginByAlias() first.");
             }
-            catch (Exception ex)
-            {
-                if (TestWebDriver != null)
-                {
-                    WebDriverService.DisposeWebDriver(TestWebDriver);
-                    TestWebDriver = null;
-                }
-                InitializeChromeAndLogin();
-            }
+
+            LoginService.Login(
+                loginUrl,
+                userName,
+                password);
         }
 
         public void Login(string userName, string password)
@@ -549,9 +538,259 @@ namespace Selenium.BaseComponents.Pages
             }
         }
 
+        private void PauseVideoRecording(int loginUserId)
+        {
+            if (_videoRecorders.TryGetValue(
+                loginUserId,
+                out var recorder))
+            {
+                recorder.Pause();
+            }
+        }
+
+        private void ResumeVideoRecording(int loginUserId)
+        {
+            if (_videoRecorders.TryGetValue(
+                loginUserId,
+                out var recorder))
+            {
+                recorder.Resume();
+            }
+        }
+
         public void LogOut()
         {
             LoginService.Logout();
         }
+
+        protected async Task LoginByAlias(string alias)
+        {
+            if (string.IsNullOrWhiteSpace(alias))
+            {
+                throw new ArgumentException(
+                    "Login alias is required.",
+                    nameof(alias));
+            }
+
+            /*
+             * Step 1:
+             * Resolve the account explicitly mapped
+             * to this alias.
+             */
+            var credentials =
+                await APIGateway.GetLoginUserCredentialsByAlias(
+                    alias);
+
+            /*
+             * Step 2:
+             * Reuse an existing browser session
+             * when LoginUserId matches.
+             */
+            if (BrowserSessionManager.TryActivate(
+                credentials.LoginUserId,
+                out var existingDriver))
+            {
+                ActivateBrowserSession(existingDriver!);
+                return;
+            }
+
+            /*
+             * Step 3:
+             * Create an isolated browser session.
+             */
+            bool registered = false;
+            IWebDriver? newDriver = null;
+
+            try
+            {
+                var browser =
+                    TestContext.Parameters["Browser"]
+                    ?? (LocalRun.IsActive
+                        ? LocalRun.Browser
+                        : null);
+
+                newDriver =
+                    string.Equals(
+                        browser,
+                        "Edge",
+                        StringComparison.OrdinalIgnoreCase)
+                        ? WebDriverService.CreateEdgeDriver()
+                        : WebDriverService.CreateChromeDriver();
+
+                await StartVideoRecordingAsync(
+                    credentials.LoginUserId,
+                    newDriver);
+
+                /*
+                 * Step 4:
+                 * Authenticate the new session.
+                 */
+                var loginService = new LoginService(
+                                        newDriver,
+                                        environment,
+                                        caption => CaptureLoginScreenshot(newDriver, caption),
+                                        enabled =>
+                                        {
+                                            if (enabled)
+                                                ResumeVideoRecording(credentials.LoginUserId);
+                                            else
+                                                PauseVideoRecording(credentials.LoginUserId);
+                                        });
+
+                switch (credentials.AuthenticationTypeId)
+                {
+                    case 1:
+                        {
+                            // Regular username/password authentication.
+                            loginService.Login(
+                                Url,
+                                credentials.UserName,
+                                credentials.Password);
+
+                            break;
+                        }
+
+                    case 2:
+                        {
+                            // OHID IOP authentication with TOTP.
+                            if (string.IsNullOrWhiteSpace(credentials.TotpSecret))
+                            {
+                                throw new InvalidOperationException(
+                                    "TOTP secret is missing for the OHID IOP account.");
+                            }
+
+                            IOtpProvider otpProvider =
+                                new TotpOtpProvider(credentials.TotpSecret);
+
+                            var ohidLoginService = new OhidLoginService(
+                                                        newDriver,
+                                                        (step, message) =>
+                                                            TestContext.WriteLine($"{step}: {message}"),
+                                                        caption => CaptureLoginScreenshot(newDriver, caption),
+                                                        enabled =>
+                                                        {
+                                                            if (enabled)
+                                                                ResumeVideoRecording(credentials.LoginUserId);
+                                                            else
+                                                                PauseVideoRecording(credentials.LoginUserId);
+                                                        });
+
+                            ohidLoginService.Login(
+                                Url,
+                                credentials.UserName,
+                                credentials.Password,
+                                otpProvider);
+
+                            break;
+                        }
+
+                    default:
+                        throw new InvalidOperationException(
+                            $"Unsupported AuthenticationTypeId: " +
+                            $"{credentials.AuthenticationTypeId}");
+                }
+
+                /*
+                 * Step 5:
+                 * Register the authenticated session.
+                 */
+                BrowserSessionManager.RegisterAndActivate(
+                    credentials.LoginUserId,
+                    newDriver);
+
+                registered = true;
+
+                /*
+                 * Step 6:
+                 * Make this session active.
+                 */
+                /*
+                 * Step 6:
+                 * Make this session active.
+                 */
+
+                ActivateBrowserSession(newDriver);
+
+                ResumeVideoRecording(credentials.LoginUserId);
+
+                if (credentials.AuthenticationTypeId == 1)
+                {
+                    CaptureLoginScreenshot(
+                        newDriver,
+                        "PNM_LandingPage");
+                }
+
+            }
+            catch
+            {
+                if (!registered)
+                {
+                    /*
+                     * Stop recording before disposing
+                     * the failed browser session.
+                     */
+                    await StopVideoRecordingAsync(
+                        credentials.LoginUserId);
+
+                    if (newDriver != null)
+                    {
+                        WebDriverService.DisposeWebDriver(newDriver);
+                    }
+                }
+
+                throw;
+            }
+        }
+
+        private void CaptureLoginScreenshot(
+            IWebDriver driver,
+            string caption)
+        {
+            if (ExecutionId <= 0 || TestCaseAssignmentId <= 0)
+                return;
+
+            try
+            {
+                var bytes = Common.PrintScreenShot(driver, caption);
+
+                if (bytes == null || bytes.Length == 0)
+                    return;
+
+                var screenshotId = APIGateway.SaveExecutionScreenshot(
+                    new ExecutionScreenshotUpload
+                    {
+                        ExecutionId = ExecutionId,
+                        TestCaseAssignmentId = TestCaseAssignmentId,
+                        Caption = caption,
+                        FileName = $"{caption}.png",
+                        ContentType = "image/png",
+                        FileBytes = bytes
+                    });
+
+                TestContext.WriteLine(
+                    screenshotId.HasValue
+                        ? $"Screenshot saved: {caption}, ScreenshotId={screenshotId}, URL={driver.Url}"
+                        : $"Screenshot upload failed: {caption}, URL={driver.Url}");
+            }
+            catch (Exception ex)
+            {
+                TestContext.WriteLine(
+                    $"Screenshot failed ({caption}): {ex.Message}");
+            }
+        }
+
+        private void ActivateBrowserSession(IWebDriver driver)
+        {
+            ArgumentNullException.ThrowIfNull(driver);
+
+            TestWebDriver = driver;
+
+            LoginService = new LoginService(
+                driver,
+                environment);
+
+            LoginPage = new LoginPage(driver);
+        }
+
     }
 }

@@ -42,13 +42,13 @@ namespace Selenium.BaseComponents.Utilities
         public long? SaveTestCaseLog(
             TestCaseExecutionLog testCaseExecutionLog)
         {
-            if (LocalRun.IsActive)
-            {
-                LocalRun.Log(
-                    testCaseExecutionLog);
+            //if (LocalRun.IsActive)
+            //{
+            //    LocalRun.Log(
+            //        testCaseExecutionLog);
 
-                return null;
-            }
+            //    return null;
+            //}
 
             try
             {
@@ -163,6 +163,147 @@ namespace Selenium.BaseComponents.Utilities
             {
                 TestContext.WriteLine(
                     $"SaveTestCaseLog failed: {ex.Message}");
+
+                return null;
+            }
+        }
+
+        public async Task<int?> SaveExecutionVideoAsync(
+    int executionId,
+    int testCaseAssignmentId,
+    int loginUserId,
+    string videoPath)
+        {
+            if (LocalRun.IsActive)
+            {
+                TestContext.WriteLine(
+                    $"Video retained locally: {videoPath}");
+
+                return null;
+            }
+
+            if (executionId <= 0 ||
+                testCaseAssignmentId <= 0 ||
+                loginUserId <= 0)
+            {
+                TestContext.WriteLine(
+                    "SaveExecutionVideo skipped: Invalid execution identifiers.");
+
+                return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(videoPath) ||
+                !File.Exists(videoPath))
+            {
+                TestContext.WriteLine(
+                    "SaveExecutionVideo skipped: Video file does not exist.");
+
+                return null;
+            }
+
+            try
+            {
+                var apiUrl = _settingReader.GetSetting(
+                    "AppSettings:AutomationAPI");
+
+                if (string.IsNullOrWhiteSpace(apiUrl))
+                {
+                    TestContext.WriteLine(
+                        "SaveExecutionVideo failed: AutomationAPI URL is missing.");
+
+                    return null;
+                }
+
+                using var httpClient = new HttpClient
+                {
+                    BaseAddress = new Uri(apiUrl.TrimEnd('/') + "/"),
+                    Timeout = TimeSpan.FromMinutes(10)
+                };
+
+                AttachAuthIfAvailable(httpClient);
+
+                using var form = new MultipartFormDataContent();
+
+                form.Add(
+                    new StringContent(executionId.ToString()),
+                    "ExecutionId");
+
+                form.Add(
+                    new StringContent(testCaseAssignmentId.ToString()),
+                    "TestCaseAssignmentId");
+
+                form.Add(
+                    new StringContent(loginUserId.ToString()),
+                    "LoginUserId");
+
+                await using var fileStream = new FileStream(
+                    videoPath,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.Read,
+                    81920,
+                    useAsync: true);
+
+                using var fileContent = new StreamContent(fileStream);
+
+                fileContent.Headers.ContentType =
+                    new MediaTypeHeaderValue("video/mp4");
+
+                form.Add(
+                    fileContent,
+                    "File",
+                    Path.GetFileName(videoPath));
+
+                using var response = await httpClient.PostAsync(
+                    "api/ExecutionVideo",
+                    form);
+
+                var responseBody =
+                    await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    TestContext.WriteLine(
+                        $"SaveExecutionVideo failed: " +
+                        $"{(int)response.StatusCode} " +
+                        $"{response.ReasonPhrase}. " +
+                        $"ExecutionId={executionId}, " +
+                        $"LoginUserId={loginUserId}. " +
+                        $"Response={responseBody}");
+
+                    return null;
+                }
+
+                var result = JsonConvert.DeserializeAnonymousType(
+                    responseBody,
+                    new
+                    {
+                        ExecutionVideoId = 0,
+                        DocumentId = 0
+                    });
+
+                if (result == null ||
+                    result.ExecutionVideoId <= 0)
+                {
+                    TestContext.WriteLine(
+                        "SaveExecutionVideo failed: " +
+                        "API did not return a valid ExecutionVideoId.");
+
+                    return null;
+                }
+
+                TestContext.WriteLine(
+                    $"Execution video uploaded successfully. " +
+                    $"ExecutionId={executionId}, " +
+                    $"LoginUserId={loginUserId}, " +
+                    $"ExecutionVideoId={result.ExecutionVideoId}");
+
+                return result.ExecutionVideoId;
+            }
+            catch (Exception ex)
+            {
+                TestContext.WriteLine(
+                    $"SaveExecutionVideo failed: {ex.Message}");
 
                 return null;
             }
@@ -606,16 +747,100 @@ namespace Selenium.BaseComponents.Utilities
             return AutomationData;
         }
 
-        public int? SaveExecutionScreenshot(
-    ExecutionScreenshotUpload screenshot)
+        public async Task<LoginUserCredentials> GetLoginUserCredentialsByAlias(string alias)
         {
-            if (LocalRun.IsActive)
+            if (string.IsNullOrWhiteSpace(alias))
             {
-                if (screenshot.FileBytes?.Length > 0)
-                    SaveScreenshotLocally(new TestScreenshot { Caption = screenshot.Caption, Screenshot = Convert.ToBase64String(screenshot.FileBytes) });
-
-                return null;
+                throw new ArgumentException(
+                    "Login alias is required.",
+                    nameof(alias));
             }
+
+            var testCaseAssignmentId =
+                TestContext.Parameters["TestCaseAssignmentId"];
+
+            if (!int.TryParse(
+                testCaseAssignmentId,
+                out var assignmentId) ||
+                assignmentId <= 0)
+            {
+                throw new InvalidOperationException(
+                    "TestCaseAssignmentId is missing or invalid.");
+            }
+
+            var accessToken = AccessToken;
+
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                throw new InvalidOperationException(
+                    "TestRunner service access token is missing.");
+            }
+
+            var apiUrl =
+                _settingReader.GetSetting(
+                    "AppSettings:AutomationAPI");
+
+            if (string.IsNullOrWhiteSpace(apiUrl))
+            {
+                throw new InvalidOperationException(
+                    "AppSettings:AutomationAPI is not configured.");
+            }
+
+            using var httpClient = new HttpClient
+            {
+                BaseAddress = new Uri(
+                    apiUrl.TrimEnd('/') + "/")
+            };
+
+            httpClient.DefaultRequestHeaders.Accept.Add(
+                new MediaTypeWithQualityHeaderValue(
+                    "application/json"));
+
+            AttachAuthIfAvailable(httpClient);
+
+            var requestUrl =
+                $"api/LoginUser/test-case-assignment/" +
+                $"{assignmentId}/resolve-alias" +
+                $"?alias={Uri.EscapeDataString(alias.Trim())}";
+
+            using var response =
+                await httpClient.GetAsync(requestUrl);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to resolve login alias '{alias}'. " +
+                    $"TestCaseAssignmentId={assignmentId}. " +
+                    $"HTTP {(int)response.StatusCode} " +
+                    $"{response.ReasonPhrase}.");
+            }
+
+            var responseBody =
+                await response.Content.ReadAsStringAsync();
+
+            var credentials =
+                JsonConvert.DeserializeObject<LoginUserCredentials>(
+                    responseBody);
+
+            if (credentials == null ||
+                credentials.LoginUserId <= 0 ||
+                string.IsNullOrWhiteSpace(credentials.UserName) ||
+                string.IsNullOrWhiteSpace(credentials.Password))
+            {
+                throw new InvalidOperationException(
+                    $"The API returned invalid credentials " +
+                    $"for login alias '{alias}'.");
+            }
+
+            return credentials;
+        }
+
+        public int? SaveExecutionScreenshot(ExecutionScreenshotUpload screenshot)
+        {
+            //if (LocalRun.IsActive)
+            //{
+            //    return null;
+            //}
 
             if (screenshot.ExecutionId <= 0)
             {

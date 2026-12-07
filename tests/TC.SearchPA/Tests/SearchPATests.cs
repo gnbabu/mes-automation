@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using OpenQA.Selenium;
 using Selenium.BaseComponents.Attributes;
 using Selenium.BaseComponents.Pages;
 using Selenium.BaseComponents.Utilities;
@@ -10,24 +9,86 @@ namespace TC.PriorAuthSearch.Tests
 {
     [TestFixture("TechAdmin")]
     [TestDataFlow(typeof(SearchPAScenarios))]
+    [TestDataNote("Provider", "Provider whose Search PA page is opened. Shared by every test case in this class.")]
     public class SearchPATests : BaseFeatureFixture
     {
         private const string FilterRule = "Every result row must match the selected filters; rows that don't are listed as failures.";
-        private TestCaseExecutionLog _log = null!;
-        private Screeshots? _screenshots;
+        private TestCaseExecutionLog _testCaseExecutionLog = null!;
         private SearchPASteps _steps = null!;
-        private readonly List<string> _captions = new();
 
         public SearchPATests(string profile) : base(profile)
         {
         }
 
-        [SetUp]
-        public void BeforeTest()
+        private void LogStep(string stepName, string message)
         {
-            _screenshots = null;
-            _captions.Clear();
+            _testCaseExecutionLog.StepName = stepName;
+
+            _testCaseExecutionLog.LogMessage = message;
+
+            var testCaseExecutionLogId = APIGateway.SaveTestCaseLog(_testCaseExecutionLog);
+
+            try
+            {
+                var screenshotBytes = Common.PrintScreenShot(TestWebDriver, stepName);
+
+                if (screenshotBytes == null || screenshotBytes.Length == 0)
+                {
+                    TestContext.WriteLine(
+                        $"Screenshot skipped for '{stepName}': " +
+                        "browser returned no image data.");
+
+                    return;
+                }
+
+                APIGateway.SaveExecutionScreenshot(
+                    new ExecutionScreenshotUpload
+                    {
+                        ExecutionId = ExecutionId,
+                        TestCaseAssignmentId = TestCaseAssignmentId,
+                        TestCaseExecutionLogId = testCaseExecutionLogId,
+                        Caption = stepName,
+                        FileBytes = screenshotBytes,
+                        FileName = $"{SanitizeFileName(stepName)}.png",
+                        ContentType = "image/png"
+                    });
+            }
+            catch (Exception ex)
+            {
+                /*
+                 * Screenshot failure must never fail the
+                 * actual automated test.
+                 */
+                TestContext.WriteLine(
+                    $"Screenshot capture/upload failed for " +
+                    $"'{stepName}': {ex.Message}");
+            }
         }
+
+        private static string SanitizeFileName(string value)
+        {
+            var result =
+                string.IsNullOrWhiteSpace(value)
+                    ? "Screenshot"
+                    : value.Trim();
+
+            foreach (
+                var invalidCharacter in
+                Path.GetInvalidFileNameChars()
+            )
+            {
+                result =
+                    result.Replace(
+                        invalidCharacter,
+                        '-');
+            }
+
+            return result.Replace(
+                ' ',
+                '-');
+        }
+
+        #region New Test Scenarios
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Author("Vishnuvardhan Reddy")]
@@ -41,7 +102,7 @@ namespace TC.PriorAuthSearch.Tests
             LogStep("Login to PNM", "Login to PNM succesfully...!");
             var data = TestData.Load<SearchPAScenarios>();
             OpenSearchPA(data.Provider.ProviderMedicaidId);
-            LogStep("Test case executed successfully...!", "Search PA page shown", screenshot: false);
+            LogStep("Test case executed successfully...!", "Search PA page shown");
         }
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
@@ -156,7 +217,7 @@ namespace TC.PriorAuthSearch.Tests
             if (!opened && scenario.EnforceFilterMatch)
                 Fail(openMessage);
             LogStep("Open PA", opened ? openMessage : $"Not enforced (EnforceFilterMatch is off): {openMessage}");
-            LogStep("Test case executed successfully...!", $"{scenario.PriorAuthorizationNumber} found in the search results.", screenshot: false);
+            LogStep("Test case executed successfully...!", $"{scenario.PriorAuthorizationNumber} found in the search results.");
         }
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
@@ -175,7 +236,7 @@ namespace TC.PriorAuthSearch.Tests
             var max = int.Parse(scenario.MaxRecords);
             if (rows.Count > max)
                 Fail($"Max Records {max} returned {rows.Count} rows.");
-            LogStep("Test case executed successfully...!", $"{rows.Count} row(s) for Max Records {max}.", screenshot: false);
+            LogStep("Test case executed successfully...!", $"{rows.Count} row(s) for Max Records {max}.");
         }
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
@@ -207,7 +268,7 @@ namespace TC.PriorAuthSearch.Tests
             LogStep("After Clear", problems.Count == 0 ? "All fields reset, no results shown" : string.Join("; ", problems));
             if (problems.Count > 0)
                 Fail("Clear didn't reset the search: " + string.Join("; ", problems));
-            LogStep("Test case executed successfully...!", "Clear reset the search.", screenshot: false);
+            LogStep("Test case executed successfully...!", "Clear reset the search.");
         }
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
@@ -249,7 +310,7 @@ namespace TC.PriorAuthSearch.Tests
         private void Positive(string testCaseId, Func<SearchPAScenarios, SearchPAScenario> pick)
         {
             var (_, rows) = RunPositive(testCaseId, pick);
-            LogStep("Test case executed successfully...!", $"{rows.Count} PA(s) returned, all matching the filters.", screenshot: false);
+            LogStep("Test case executed successfully...!", $"{rows.Count} PA(s) returned, all matching the filters.");
         }
 
         private (SearchPAScenario Scenario, IReadOnlyList<Dictionary<string, string>> Rows) RunPositive(string testCaseId, Func<SearchPAScenarios, SearchPAScenario> pick)
@@ -264,11 +325,12 @@ namespace TC.PriorAuthSearch.Tests
             if (result.Outcome != PASearchOutcome.Found)
                 Fail($"No PAs found for {Filters(scenario)}: {result.Outcome} {result.Message}".Trim());
 
+            var rowDescriptions = new List<string>();
             var mismatches = new List<string>();
             foreach (var row in result.Rows)
             {
                 var problems = RowProblems(scenario, row);
-                LogStep($"PA {Cell(row, "PA Number")}", Describe(row) + (problems.Count > 0 ? "  ✗ " + string.Join(", ", problems) : ""), screenshot: false);
+                rowDescriptions.Add(Describe(row) + (problems.Count > 0 ? "  ✗ " + string.Join(", ", problems) : ""));
                 if (problems.Count > 0)
                     mismatches.Add($"{Cell(row, "PA Number")} ({string.Join(", ", problems)})");
             }
@@ -276,9 +338,10 @@ namespace TC.PriorAuthSearch.Tests
             var summary = $"{mismatches.Count} of {result.Rows.Count} row(s) don't match {Filters(scenario)}: " + string.Join("; ", mismatches.Take(10)) + (mismatches.Count > 10 ? " …" : "");
             if (mismatches.Count > 0 && scenario.EnforceFilterMatch)
                 Fail(summary);
-            LogStep("Filter check", mismatches.Count == 0
+            LogStep("Filter check", (mismatches.Count == 0
                 ? $"All {result.Rows.Count} row(s) match {Filters(scenario)}."
-                : $"Not enforced (EnforceFilterMatch is off): {summary}", screenshot: false);
+                : $"Not enforced (EnforceFilterMatch is off): {summary}")
+                + RowDetail(rowDescriptions));
             return (scenario, result.Rows);
         }
 
@@ -296,19 +359,19 @@ namespace TC.PriorAuthSearch.Tests
             if (result.Outcome == PASearchOutcome.Found)
             {
                 var matching = result.Rows.Where(r => RowProblems(scenario, r).Count == 0).ToList();
-                foreach (var row in result.Rows)
-                    LogStep($"PA {Cell(row, "PA Number")}", Describe(row), screenshot: false);
+                var rowDescriptions = result.Rows.Select(Describe).ToList();
                 if (matching.Count > 0 || scenario.EnforceFilterMatch)
                     Fail($"Expected no PAs matching {Filters(scenario)}, but {(matching.Count > 0 ? matching.Count : result.Rows.Count)} were returned, e.g. {Describe((matching.Count > 0 ? matching : result.Rows.ToList())[0])}");
                 LogStep("Test case executed successfully...!",
-                    $"No PA matching {Filters(scenario)} was returned; the search listed {result.Rows.Count} unrelated PA(s) (filters not applied by the application).", screenshot: false);
+                    $"No PA matching {Filters(scenario)} was returned; the search listed {result.Rows.Count} unrelated PA(s) (filters not applied by the application)."
+                    + RowDetail(rowDescriptions));
                 return;
             }
 
             if (!string.IsNullOrWhiteSpace(scenario.ExpectedMessage) && !message.Contains(scenario.ExpectedMessage, StringComparison.OrdinalIgnoreCase))
                 Fail($"Expected a message containing \"{scenario.ExpectedMessage}\", but the page showed \"{message}\".");
 
-            LogStep("Test case executed successfully...!", $"Search was rejected as expected: {message}", screenshot: false);
+            LogStep("Test case executed successfully...!", $"Search was rejected as expected: {message}");
         }
 
         private (SearchPAScenario Scenario, PASearchResult Result) RunSearch(string testCaseId, Func<SearchPAScenarios, SearchPAScenario> pick)
@@ -331,6 +394,9 @@ namespace TC.PriorAuthSearch.Tests
             _steps.OpenSearchPA(providerMedicaidId);
             LogStep("Search PA", $"Opened Search PA for provider {providerMedicaidId}");
         }
+
+        private static string RowDetail(List<string> rowDescriptions) =>
+            rowDescriptions.Count == 0 ? "" : Environment.NewLine + string.Join(Environment.NewLine, rowDescriptions.Take(20)) + (rowDescriptions.Count > 20 ? Environment.NewLine + "…" : "");
 
         private static List<string> RowProblems(SearchPAScenario s, Dictionary<string, string> row)
         {
@@ -373,48 +439,21 @@ namespace TC.PriorAuthSearch.Tests
 
         private void StartLog(string testCaseId)
         {
-            _log = new TestCaseExecutionLog
+            _testCaseExecutionLog = new TestCaseExecutionLog
             {
                 ExecutionId = ExecutionId,
                 TestCaseAssignmentId = TestCaseAssignmentId,
                 LogLevel = TestCaseLogLevel.Info,
-                ExecutionStatus = ExecutionStatus.Running,
+                ExecutionStatus = ExecutionStatus.Running
             };
-            _screenshots = new Screeshots { TestCaseAssignmentId = TestCaseAssignmentId, screenShot = new List<byte[]>() };
         }
 
         private void Fail(string message)
         {
-            LogStep("Test case failed", message, screenshot: false);
+            LogStep("Test case failed", message);
             Assert.Fail(message);
         }
 
-        private void LogStep(string stepName, string message, bool screenshot = true)
-        {
-            _log.StepName = stepName;
-            _log.LogMessage = message;
-            APIGateway.SaveTestCaseLog(_log);
-            if (!screenshot || _screenshots?.screenShot == null) return;
-            _screenshots.screenShot.Add(Common.PrintScreenShot(TestWebDriver, stepName));
-            _captions.Add(stepName);
-        }
-
-        [TearDown]
-        public void AfterTest()
-        {
-            if (_screenshots?.screenShot == null || !_screenshots.screenShot.Any() || (_screenshots.TestCaseAssignmentId == 0 && !LocalRun.IsActive))
-                return;
-
-            APIGateway.SaveMethodScreenShots(_screenshots.screenShot
-                .Select((screen, index) => new TestScreenshot
-                {
-                    ID = index + 1,
-                    TestCaseAssignmentId = _screenshots.TestCaseAssignmentId,
-                    Caption = index < _captions.Count ? _captions[index] : $"Screenshot_{index + 1}",
-                    Screenshot = $"data:image/png;base64,{Convert.ToBase64String(screen)}",
-                    TakenAt = DateTime.Now,
-                })
-                .ToList());
-        }
+        #endregion
     }
 }

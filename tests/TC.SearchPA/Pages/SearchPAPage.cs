@@ -158,6 +158,53 @@ namespace TC.PriorAuthSearch.Pages
             }
         }
 
+        public const string IdPrefix = "ctl00_MainContent_SearchPriorAuthorization_";
+
+        private const string ReadRowsScript = @"
+var clean = t => (t || '').replace(/\s+/g, ' ').trim();
+var table = document.getElementById('" + IdPrefix + @"gvPasearch')
+  || Array.from(document.querySelectorAll('table')).find(t => Array.from(t.querySelectorAll('th')).some(h => clean(h.textContent) === 'PA Number'));
+if (!table) return '[]';
+var heads = Array.from(table.querySelectorAll('th')).map(h => clean(h.textContent));
+return JSON.stringify(Array.from(table.querySelectorAll('tr'))
+  .filter(r => r.querySelectorAll('td').length === heads.length)
+  .map(r => { var o = {}; Array.from(r.querySelectorAll('td')).forEach((c, i) => o[heads[i]] = clean(c.textContent)); return o; }));";
+
+        private const string ReadMessagesScript = @"
+return Array.from(document.querySelectorAll('span,div,label,td,li,font,p'))
+  .filter(e => e.children.length === 0 && e.offsetParent !== null)
+  .map(e => e.textContent.replace(/\s+/g, ' ').trim())
+  .filter(t => t.length > 1 && t.length < 200 && !/asterisk/i.test(t) && !/may take up to/i.test(t)
+    && /required|invalid|valid|please|must|cannot|no search results|no record|error|greater|before|after|digit|format/i.test(t))
+  .filter((t, i, all) => all.indexOf(t) === i)
+  .join(' || ');";
+
+        public By NoResultsCell => By.XPath("//td[normalize-space()='No search results found']");
+
+        public IReadOnlyList<Dictionary<string, string>> ResultRows()
+        {
+            var json = ((IJavaScriptExecutor)webDriver).ExecuteScript(ReadRowsScript) as string;
+            return string.IsNullOrEmpty(json)
+                ? new List<Dictionary<string, string>>()
+                : System.Text.Json.JsonSerializer.Deserialize<List<Dictionary<string, string>>>(json) ?? new List<Dictionary<string, string>>();
+        }
+
+        public string Messages() => ((IJavaScriptExecutor)webDriver).ExecuteScript(ReadMessagesScript) as string ?? "";
+
+        public bool HasNoResults() => webDriver.FindElements(NoResultsCell).Any(e => e.Displayed);
+
+        public string PageNotice() =>
+            webDriver.FindElements(By.XPath("//*[normalize-space()='No Data Found']")).Any(e => e.Displayed) ? "page shows 'No Data Found'" : $"page {webDriver.Url}";
+
+        public string FieldValue(string id)
+        {
+            var element = webDriver.FindElements(By.Id(IdPrefix + id)).FirstOrDefault();
+            if (element == null) return "";
+            return element.TagName.Equals("select", StringComparison.OrdinalIgnoreCase)
+                ? new SelectElement(element).SelectedOption.Text.Trim()
+                : (element.GetAttribute("value") ?? "").Trim();
+        }
+
         public void SetPayerName(string payerType)
         {
             if (!string.IsNullOrEmpty(payerType))

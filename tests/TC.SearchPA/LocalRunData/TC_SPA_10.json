@@ -1,0 +1,29 @@
+{
+  "Provider": {
+    "ProviderMedicaidId": "5172389"
+  },
+  "DentalSaved": {
+    "PriorAuthorizationNumber": "",
+    "PatientTrackingNumber": "",
+    "MedicaidBillingNumber": "",
+    "IcdProcedureCode": "",
+    "DateOfBirth": null,
+    "ProcedureCode": "",
+    "PASubmissionDate": null,
+    "RevenueCode": "",
+    "Status": "Saved",
+    "DiagnosisCode": "",
+    "OrderingProviderNpi": "",
+    "PAEffectiveDate": null,
+    "PayerName": "Ohio Department of Medicaid",
+    "PAExpirationDate": null,
+    "AssignmentType": "Dental",
+    "MaxRecords": "",
+    "ExpectedStatus": "SAVED",
+    "ExpectedAssignmentTypeCode": "03",
+    "ExpectedProcedurePrefix": "D",
+    "AllowNoResults": true,
+    "EnforceFilterMatch": false,
+    "ExpectedMessage": ""
+  }
+}

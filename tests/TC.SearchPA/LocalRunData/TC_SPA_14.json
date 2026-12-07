@@ -1,0 +1,29 @@
+{
+  "Provider": {
+    "ProviderMedicaidId": "5172389"
+  },
+  "HospitalInpatientApproved": {
+    "PriorAuthorizationNumber": "",
+    "PatientTrackingNumber": "",
+    "MedicaidBillingNumber": "",
+    "IcdProcedureCode": "",
+    "DateOfBirth": null,
+    "ProcedureCode": "",
+    "PASubmissionDate": null,
+    "RevenueCode": "",
+    "Status": "Approved",
+    "DiagnosisCode": "",
+    "OrderingProviderNpi": "",
+    "PAEffectiveDate": null,
+    "PayerName": "Ohio Department of Medicaid",
+    "PAExpirationDate": null,
+    "AssignmentType": "Hospital Inpatient",
+    "MaxRecords": "",
+    "ExpectedStatus": "APPROVED",
+    "ExpectedAssignmentTypeCode": "34",
+    "ExpectedProcedurePrefix": "",
+    "AllowNoResults": false,
+    "EnforceFilterMatch": false,
+    "ExpectedMessage": ""
+  }
+}

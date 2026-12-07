@@ -1,0 +1,29 @@
+{
+  "Provider": {
+    "ProviderMedicaidId": "5172389"
+  },
+  "Saved": {
+    "PriorAuthorizationNumber": "",
+    "PatientTrackingNumber": "",
+    "MedicaidBillingNumber": "",
+    "IcdProcedureCode": "",
+    "DateOfBirth": null,
+    "ProcedureCode": "",
+    "PASubmissionDate": null,
+    "RevenueCode": "",
+    "Status": "Saved",
+    "DiagnosisCode": "",
+    "OrderingProviderNpi": "",
+    "PAEffectiveDate": null,
+    "PayerName": "Ohio Department of Medicaid",
+    "PAExpirationDate": null,
+    "AssignmentType": "",
+    "MaxRecords": "",
+    "ExpectedStatus": "SAVED",
+    "ExpectedAssignmentTypeCode": "",
+    "ExpectedProcedurePrefix": "",
+    "AllowNoResults": true,
+    "EnforceFilterMatch": false,
+    "ExpectedMessage": ""
+  }
+}

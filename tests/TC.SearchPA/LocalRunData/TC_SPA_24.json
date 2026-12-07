@@ -1,0 +1,29 @@
+{
+  "Provider": {
+    "ProviderMedicaidId": "5172389"
+  },
+  "EffectiveAfterExpiration": {
+    "PriorAuthorizationNumber": "",
+    "PatientTrackingNumber": "",
+    "MedicaidBillingNumber": "",
+    "IcdProcedureCode": "",
+    "DateOfBirth": null,
+    "ProcedureCode": "",
+    "PASubmissionDate": null,
+    "RevenueCode": "",
+    "Status": "",
+    "DiagnosisCode": "",
+    "OrderingProviderNpi": "",
+    "PAEffectiveDate": "2026-12-31",
+    "PayerName": "Ohio Department of Medicaid",
+    "PAExpirationDate": "2026-01-01",
+    "AssignmentType": "",
+    "MaxRecords": "",
+    "ExpectedStatus": "",
+    "ExpectedAssignmentTypeCode": "",
+    "ExpectedProcedurePrefix": "",
+    "AllowNoResults": false,
+    "EnforceFilterMatch": false,
+    "ExpectedMessage": "PA Expiry Date should be greater than PA Effective Date"
+  }
+}

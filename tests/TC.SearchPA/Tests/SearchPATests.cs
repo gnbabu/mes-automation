@@ -10,6 +10,12 @@ namespace TC.PriorAuthSearch.Tests
     [TestFixture("TechAdmin")]
     [TestDataFlow(typeof(SearchPAScenarios))]
     [TestDataNote("Provider", "Provider whose Search PA page is opened. Shared by every test case in this class.")]
+    [TestDataNote("Each of the other sections below (PayerOnly, Approved, Pend, DentalType, ... FutureDateOfBirth) is one independent search for its own test case - fill in only the fields that scenario needs; any field left blank is simply not typed into the search form.")]
+    [TestDataNote("PayerName defaults to 'Ohio Department of Medicaid' in every scenario that doesn't override it, since the application requires a Payer Name to search at all - MissingPayer explicitly clears it to trigger that validation.")]
+    [TestDataNote("AllowNoResults (present on every scenario): set to true when 'No search results found' is itself an acceptable outcome for that scenario (e.g. a Saved/Pend status that may have zero matching PAs in a given environment) - the test still fails on any other outcome (a validation message or a timeout).")]
+    [TestDataNote("EnforceFilterMatch (present on every scenario): when true, any returned row that doesn't match the scenario's own filters fails the test immediately; when false (the default), mismatches are only logged, not failed - useful while the application's own filtering is still being verified.")]
+    [TestDataNote("ExpectedMessage (negative scenarios only): the test fails unless the page's message contains this text - leave empty to only verify that no PA was returned, without checking the wording of the message.")]
+    [TestDataNote("ExpectedStatus / ExpectedAssignmentTypeCode / ExpectedProcedurePrefix (positive scenarios): what each returned row is checked against - set these to match whatever Status/AssignmentType the scenario actually searches with.")]
     public class SearchPATests : BaseFeatureFixture
     {
         private const string FilterRule = "Every result row must match the selected filters; rows that don't are listed as failures.";

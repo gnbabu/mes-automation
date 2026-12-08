@@ -302,6 +302,39 @@
       "displayOrder": 27,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_SPA_27",
+      "testCaseName": "PendEnquiry_PaStatusMatches",
+      "testCaseDescription": "PA enquiry by Status Pend: open a returned PA and verify its PA Status",
+      "flowName": "SearchPAScenarios",
+      "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
+      "entryMethod": "PendEnquiry_PaStatusMatches",
+      "displayOrder": 28,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_SPA_28",
+      "testCaseName": "ApprovedEnquiry_PaStatusMatches",
+      "testCaseDescription": "PA enquiry by Status Approved: open a returned PA and verify its PA Status",
+      "flowName": "SearchPAScenarios",
+      "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
+      "entryMethod": "ApprovedEnquiry_PaStatusMatches",
+      "displayOrder": 29,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_SPA_29",
+      "testCaseName": "SavedEnquiry_PaStatusMatches",
+      "testCaseDescription": "PA enquiry by Status Saved: open a returned PA and verify its PA Status",
+      "flowName": "SearchPAScenarios",
+      "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
+      "entryMethod": "SavedEnquiry_PaStatusMatches",
+      "displayOrder": 30,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
     }
   ]
 }

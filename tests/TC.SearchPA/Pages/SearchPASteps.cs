@@ -112,6 +112,33 @@ namespace TC.PriorAuthSearch.Pages
             return false;
         }
 
+        public string PaStatus()
+        {
+            var label = _driver.FindElements(By.XPath("//*[normalize-space(text())='PA Status:']")).FirstOrDefault();
+            if (label == null) return "";
+
+            var sibling = label.FindElements(By.XPath("./following-sibling::*[normalize-space()][1]")).FirstOrDefault();
+            var siblingValue = sibling == null
+                ? ""
+                : sibling.TagName.Equals("input", StringComparison.OrdinalIgnoreCase)
+                    ? sibling.GetAttribute("value")
+                    : sibling.Text;
+            if (!string.IsNullOrWhiteSpace(siblingValue)) return siblingValue.Trim();
+
+            var input = _driver.FindElements(By.XPath("//*[normalize-space(text())='PA Status:']/following::input[1]")).FirstOrDefault();
+            return (input?.GetAttribute("value") ?? "").Trim();
+        }
+
+        public void CloseExtraWindows()
+        {
+            while (_driver.WindowHandles.Count > 1)
+            {
+                _driver.SwitchTo().Window(_driver.WindowHandles.Last());
+                _driver.Close();
+            }
+            _driver.SwitchTo().Window(_driver.WindowHandles.First());
+        }
+
         public static string Format(DateTime? value) => value?.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture) ?? "";
 
         private void Type(string id, string? value)

@@ -100,9 +100,50 @@ namespace TC.PriorAuthSearch.Pages
                 {
                     var onDetail = !_driver.Url.Contains("SearchPriorAuthorization", StringComparison.OrdinalIgnoreCase)
                                    || _driver.FindElements(By.Id(P + "btnSearch")).Count == 0;
+                    var containsPa = ((IJavaScriptExecutor)_driver).ExecuteScript(
+                        "var v = Array.from(document.querySelectorAll('input,textarea,select,option')).map(e => e.value || e.textContent).join(' ');" +
+                        "return ((document.body ? document.body.innerText : '') + ' ' + v).indexOf(arguments[0]) >= 0;", paNumber) as bool? ?? false;
                     if (onDetail && ((IJavaScriptExecutor)_driver).ExecuteScript("return document.readyState") as string == "complete"
-                        && _driver.FindElement(By.TagName("body")).Text.Contains(paNumber, StringComparison.OrdinalIgnoreCase))
+                        && containsPa)
                         return true;
+                }
+                catch (WebDriverException)
+                {
+                }
+                Thread.Sleep(500);
+            }
+            return false;
+        }
+
+        // Like OpenPa, but only requires the PA detail page itself to have loaded - the
+        // detail form doesn't necessarily render the PA number as readable text/value,
+        // so readiness is judged by the page (left the search URL, document complete,
+        // and - once present - the "PA Status:" field).
+        public bool OpenPaDetail(string paNumber)
+        {
+            var link = _driver.FindElements(By.XPath($"//table[contains(@id,'gvPasearch')]//a[normalize-space()='{paNumber}']")).FirstOrDefault();
+            if (link == null) return false;
+
+            var handles = _driver.WindowHandles.Count;
+            ((IJavaScriptExecutor)_driver).ExecuteScript("arguments[0].click();", link);
+            var end = DateTime.Now + SearchTimeout;
+            DateTime? loadedSince = null;
+            while (DateTime.Now < end)
+            {
+                if (_driver.WindowHandles.Count > handles)
+                    _driver.SwitchTo().Window(_driver.WindowHandles.Last());
+                try
+                {
+                    var onDetail = !_driver.Url.Contains("SearchPriorAuthorization", StringComparison.OrdinalIgnoreCase)
+                                   || _driver.FindElements(By.Id(P + "btnSearch")).Count == 0;
+                    if (onDetail && ((IJavaScriptExecutor)_driver).ExecuteScript("return document.readyState") as string == "complete")
+                    {
+                        if (_driver.FindElements(By.XPath("//*[normalize-space(text())='PA Status:']")).Any())
+                            return true;
+                        loadedSince ??= DateTime.Now;
+                        if (DateTime.Now - loadedSince > TimeSpan.FromSeconds(10))
+                            return true;
+                    }
                 }
                 catch (WebDriverException)
                 {

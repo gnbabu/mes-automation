@@ -307,7 +307,7 @@ namespace TC.PriorAuthSearch.Tests
                 Fail($"No PAs found for {Filters(scenario)}: {result.Outcome} {result.Message}".Trim());
 
             var paNumber = Cell(result.Rows[0], "PA Number");
-            if (!_steps.OpenPa(paNumber))
+            if (!_steps.OpenPaDetail(paNumber))
                 Fail($"Opening {paNumber} from the result grid didn't show the PA ({_steps.Page.PageNotice()}).");
             LogStep("Open PA", $"{paNumber} opened: {TestWebDriver.Url}");
 

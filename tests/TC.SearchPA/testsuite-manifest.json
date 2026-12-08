@@ -7,13 +7,46 @@
   "author": "TC.PriorAuthSearch",
   "testCases": [
     {
+      "testCaseId": "TC_SPA_27",
+      "testCaseName": "PendEnquiry_PaStatusMatches",
+      "testCaseDescription": "PA enquiry by Status Pend: open a returned PA and verify its PA Status",
+      "flowName": "SearchPAScenarios",
+      "entryClass": "TC.PriorAuthSearch.Tests.SearchPAEnquiryTests",
+      "entryMethod": "PendEnquiry_PaStatusMatches",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_SPA_28",
+      "testCaseName": "ApprovedEnquiry_PaStatusMatches",
+      "testCaseDescription": "PA enquiry by Status Approved: open a returned PA and verify its PA Status",
+      "flowName": "SearchPAScenarios",
+      "entryClass": "TC.PriorAuthSearch.Tests.SearchPAEnquiryTests",
+      "entryMethod": "ApprovedEnquiry_PaStatusMatches",
+      "displayOrder": 2,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_SPA_29",
+      "testCaseName": "SavedEnquiry_PaStatusMatches",
+      "testCaseDescription": "PA enquiry by Status Saved: open a returned PA and verify its PA Status",
+      "flowName": "SearchPAScenarios",
+      "entryClass": "TC.PriorAuthSearch.Tests.SearchPAEnquiryTests",
+      "entryMethod": "SavedEnquiry_PaStatusMatches",
+      "displayOrder": 3,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
       "testCaseId": "TCSearchPA",
       "testCaseName": "NavigateToSeachPAPage",
       "testCaseDescription": "Navigate to Search PA Page",
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "NavigateToSeachPAPage",
-      "displayOrder": 1,
+      "displayOrder": 4,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -24,7 +57,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "PayerOnly_ReturnsPAs",
-      "displayOrder": 2,
+      "displayOrder": 5,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -35,7 +68,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "StatusApproved_ReturnsApprovedPAs",
-      "displayOrder": 3,
+      "displayOrder": 6,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -46,7 +79,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "StatusPend_ReturnsPendedPAs",
-      "displayOrder": 4,
+      "displayOrder": 7,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -57,7 +90,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "StatusSaved_ReturnsSavedPAs",
-      "displayOrder": 5,
+      "displayOrder": 8,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -68,7 +101,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "AssignmentDental_ReturnsDentalPAs",
-      "displayOrder": 6,
+      "displayOrder": 9,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -79,7 +112,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "AssignmentWheelchairs_ReturnsProfessionalPAs",
-      "displayOrder": 7,
+      "displayOrder": 10,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -90,7 +123,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "AssignmentHospitalInpatient_ReturnsInstitutionalPAs",
-      "displayOrder": 8,
+      "displayOrder": 11,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -101,7 +134,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "DentalApproved_ReturnsMatchingPAs",
-      "displayOrder": 9,
+      "displayOrder": 12,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -112,7 +145,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "DentalPend_ReturnsMatchingPAs",
-      "displayOrder": 10,
+      "displayOrder": 13,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -123,7 +156,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "DentalSaved_ReturnsMatchingPAs",
-      "displayOrder": 11,
+      "displayOrder": 14,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -134,7 +167,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "WheelchairsApproved_ReturnsMatchingPAs",
-      "displayOrder": 12,
+      "displayOrder": 15,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -145,7 +178,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "WheelchairsPend_ReturnsMatchingPAs",
-      "displayOrder": 13,
+      "displayOrder": 16,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -156,7 +189,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "WheelchairsSaved_ReturnsMatchingPAs",
-      "displayOrder": 14,
+      "displayOrder": 17,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -167,7 +200,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "HospitalInpatientApproved_ReturnsMatchingPAs",
-      "displayOrder": 15,
+      "displayOrder": 18,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -178,7 +211,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "HospitalInpatientPend_ReturnsMatchingPAs",
-      "displayOrder": 16,
+      "displayOrder": 19,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -189,7 +222,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "HospitalInpatientSaved_ReturnsMatchingPAs",
-      "displayOrder": 17,
+      "displayOrder": 20,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -200,7 +233,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "ByPaNumber_ReturnsThatPA",
-      "displayOrder": 18,
+      "displayOrder": 21,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -211,7 +244,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "ByMedicaidId_ReturnsMemberPAs",
-      "displayOrder": 19,
+      "displayOrder": 22,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -222,7 +255,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "MaxRecords_LimitsRows",
-      "displayOrder": 20,
+      "displayOrder": 23,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -233,7 +266,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "Clear_ResetsSearch",
-      "displayOrder": 21,
+      "displayOrder": 24,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -244,7 +277,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "MissingPayer_ShowsRequired",
-      "displayOrder": 22,
+      "displayOrder": 25,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -255,7 +288,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "UnknownPaNumber_ReturnsNoResults",
-      "displayOrder": 23,
+      "displayOrder": 26,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -266,7 +299,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "InvalidMedicaidId_ReturnsNoPAs",
-      "displayOrder": 24,
+      "displayOrder": 27,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -277,7 +310,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "EffectiveAfterExpiration_ShowsValidation",
-      "displayOrder": 25,
+      "displayOrder": 28,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -288,7 +321,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "PaNumberTypeMismatch_ReturnsNoResults",
-      "displayOrder": 26,
+      "displayOrder": 29,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -299,39 +332,6 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "FutureDateOfBirth_ReturnsNoPAs",
-      "displayOrder": 27,
-      "estimatedDurationSeconds": 600,
-      "testCaseType": "Integration"
-    },
-    {
-      "testCaseId": "TC_SPA_27",
-      "testCaseName": "PendEnquiry_PaStatusMatches",
-      "testCaseDescription": "PA enquiry by Status Pend: open a returned PA and verify its PA Status",
-      "flowName": "SearchPAScenarios",
-      "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
-      "entryMethod": "PendEnquiry_PaStatusMatches",
-      "displayOrder": 28,
-      "estimatedDurationSeconds": 600,
-      "testCaseType": "Integration"
-    },
-    {
-      "testCaseId": "TC_SPA_28",
-      "testCaseName": "ApprovedEnquiry_PaStatusMatches",
-      "testCaseDescription": "PA enquiry by Status Approved: open a returned PA and verify its PA Status",
-      "flowName": "SearchPAScenarios",
-      "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
-      "entryMethod": "ApprovedEnquiry_PaStatusMatches",
-      "displayOrder": 29,
-      "estimatedDurationSeconds": 600,
-      "testCaseType": "Integration"
-    },
-    {
-      "testCaseId": "TC_SPA_29",
-      "testCaseName": "SavedEnquiry_PaStatusMatches",
-      "testCaseDescription": "PA enquiry by Status Saved: open a returned PA and verify its PA Status",
-      "flowName": "SearchPAScenarios",
-      "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
-      "entryMethod": "SavedEnquiry_PaStatusMatches",
       "displayOrder": 30,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"

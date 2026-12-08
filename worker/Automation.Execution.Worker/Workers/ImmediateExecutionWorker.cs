@@ -649,8 +649,8 @@ namespace Automation.Execution.Worker.Workers
         }
 
         private async Task ProcessTestCaseAsync(
-    Automation.Execution.Worker.Models.Execution execution,
-    CancellationToken cancellationToken)
+            Automation.Execution.Worker.Models.Execution execution,
+            CancellationToken cancellationToken)
         {
             using var scope =
                 _serviceProvider.CreateScope();
@@ -795,6 +795,8 @@ namespace Automation.Execution.Worker.Workers
 
                             TestCaseAssignmentId =
                                 execution.EntityId,
+
+                            UseLoginAliases = true,
 
                             AccessToken =
                                 tokenGenerator

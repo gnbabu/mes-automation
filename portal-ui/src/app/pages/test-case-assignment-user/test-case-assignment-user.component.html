@@ -12,11 +12,8 @@
       </small>
     </div>
 
-    <button
-      type="button" *ngIf="permission?.canView"
-      class="btn btn-outline-primary history-btn"
-      [disabled]="!selectedRelease"
-      (click)="viewAssignmentHistory()">
+    <button type="button" *ngIf="permission?.canView" class="btn btn-outline-primary history-btn"
+      [disabled]="!selectedRelease" (click)="viewAssignmentHistory()">
 
       <i class="bi bi-clock-history me-2"></i>
       View Assignment History
@@ -109,7 +106,8 @@
 
         </div>
 
-        <button *ngIf="permission?.canCreate" type="button" class="btn btn-purple btn-sm" (click)="selectAllTestSuites()">
+        <button *ngIf="permission?.canCreate" type="button" class="btn btn-purple btn-sm"
+          (click)="selectAllTestSuites()">
           <i class="bi bi-check2-square me-1"></i>
           {{ areAllTestSuitesSelected ? 'Unselect All' : 'Select All' }}
         </button>
@@ -285,12 +283,18 @@
         <div class="panel-body">
 
           <label class="mt-2 mb-2">
-            Select User *
+            Select Users *
           </label>
 
-          <app-dropdown [options]="users" valueAccessor="userId" textAccessor="userName" placeholder="Select user"
-            [(selected)]="selectedUser" (selectionChange)="onUserChange($event)">
-          </app-dropdown>
+          <app-multiselect-dropdown
+            name="selectedUsers"
+            [options]="users"
+            bindValue="userId"
+            [textAccessor]="userDisplayName"
+            placeholder="Select Users"
+            [(ngModel)]="selectedUserIds"
+            [disabled]="!selectedRelease || !permission?.canCreate">
+          </app-multiselect-dropdown>
 
           <div class="assignment-options mt-4">
 
@@ -349,20 +353,26 @@
           </div>
 
           <button *ngIf="permission?.canCreate" type="button" class="assign-button" [disabled]="
-            !selectedRelease ||
-            !selectedUser ||
-            (
-              assignmentScope === 'selected' &&
-              selectedMethods.length === 0
-            ) ||
-            (
-              assignmentScope === 'allInSuites' &&
-              availableTestCases.length === 0
-            )
-          " (click)="onSaveAssignments()">
+    isSavingAssignments ||
+    !selectedRelease ||
+    selectedUserIds.length === 0 ||
+    (
+      assignmentScope === 'selected' &&
+      selectedMethods.length === 0
+    ) ||
+    (
+      assignmentScope === 'allInSuites' &&
+      availableTestCases.length === 0
+    )
+  " (click)="onSaveAssignments()">
 
             <i class="bi bi-person-plus me-2"></i>
-            Assign
+
+            {{
+            isSavingAssignments
+            ? 'Assigning...'
+            : 'Assign'
+            }}
 
           </button>
         </div>
@@ -502,10 +512,7 @@
 
   <div class="d-flex gap-2">
 
-    <button
-      type="button" *ngIf="permission?.canView"
-      class="btn btn-sm btn-outline-secondary"
-      title="View History"
+    <button type="button" *ngIf="permission?.canView" class="btn btn-sm btn-outline-secondary" title="View History"
       (click)="viewAssignmentRecordHistory(row)">
 
       <i class="bi bi-clock-history me-1"></i>
@@ -513,24 +520,16 @@
 
     </button>
 
-    <button
-      *ngIf="permission?.canEdit && canUnassign(row)"
-      type="button"
-      class="btn btn-sm btn-outline-danger"
-      title="Unassign"
-      (click)="unassign(row)">
+    <button *ngIf="permission?.canEdit && canUnassign(row)" type="button" class="btn btn-sm btn-outline-danger"
+      title="Unassign" (click)="unassign(row)">
 
       <i class="bi bi-person-dash me-1"></i>
       Unassign
 
     </button>
 
-    <button
-      *ngIf="permission?.canEdit && canReassign(row)"
-      type="button"
-      class="btn btn-sm btn-outline-primary"
-      title="Reassign"
-      (click)="reassign(row)">
+    <button *ngIf="permission?.canEdit && canReassign(row)" type="button" class="btn btn-sm btn-outline-primary"
+      title="Reassign" (click)="reassign(row)">
 
       <i class="bi bi-person-check me-1"></i>
       Reassign

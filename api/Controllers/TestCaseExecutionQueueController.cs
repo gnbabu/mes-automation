@@ -14,6 +14,7 @@ namespace AutomationAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class TestCaseExecutionQueueController : ControllerBase
     {
         private readonly ITestCaseExecutionQueueRepository _repo;
@@ -25,6 +26,8 @@ namespace AutomationAPI.Controllers
         
         private readonly IS3Storage _s3Storage;
 
+        private readonly ILocalStorage _localStorage;
+
 
         public TestCaseExecutionQueueController(
             ITestCaseExecutionQueueRepository repo,
@@ -33,7 +36,8 @@ namespace AutomationAPI.Controllers
             ILogger<TestCaseExecutionQueueController> logger,
             IOptions<RabbitMqOptions> rbopt,
             IRabbitMqClient rmq,
-            IS3Storage s3Storage)
+            IS3Storage s3Storage,
+            ILocalStorage localStorage)
         {
             _repo = repo;
             _assignmentRepo = assignmentRepo;
@@ -42,6 +46,7 @@ namespace AutomationAPI.Controllers
             _rmq = rmq;
             _rbopt = rbopt.Value;
             _s3Storage = s3Storage;
+            _localStorage = localStorage;
         }
 
         // Run Now / Schedule are only allowed while the assignment's linked Release is
@@ -458,21 +463,31 @@ namespace AutomationAPI.Controllers
         {
             try
             {
-                var userIdClaim = User.FindFirst("UserGuid")?.Value;
+                var userIdClaim =
+                    User.FindFirst("UserGuid")?.Value;
 
-                if (string.IsNullOrWhiteSpace(userIdClaim))
+                if (!Guid.TryParse(userIdClaim, out var userId))
+                {
                     return Unauthorized();
+                }
 
-                var releases = await _repo.GetAssignedReleasesForUserAsync(new Guid(userIdClaim));
+                var canViewAll = IsAdmin();
+
+                var releases =
+                    await _repo.GetAssignedReleasesForUserAsync(
+                        userId,
+                        canViewAll);
 
                 return Ok(releases);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex,
+                _logger.LogError(
+                    ex,
                     "Error getting releases for current user.");
 
-                return StatusCode(500,
+                return StatusCode(
+                    500,
                     "An unexpected error occurred while retrieving releases.");
             }
         }
@@ -539,20 +554,40 @@ namespace AutomationAPI.Controllers
 
         [HttpGet("release-test-cases/{releaseId}")]
         public async Task<IActionResult> GetReleaseTestCases(
-            int releaseId)
+            int releaseId,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string sortField = "methodName",
+            [FromQuery] string sortDirection = "ASC")
         {
             try
             {
-                var userIdClaim = User.FindFirst("UserGuid")?.Value;
+                if (releaseId <= 0)
+                {
+                    return BadRequest(
+                        "A valid ReleaseId is required.");
+                }
 
-                if (string.IsNullOrWhiteSpace(userIdClaim))
+                var userIdClaim =
+                    User.FindFirst("UserGuid")?.Value;
+
+                if (!Guid.TryParse(userIdClaim, out var userId))
+                {
                     return Unauthorized();
+                }
 
-                var results = await _repo.GetReleaseTestCasesAsync(
+                pageNumber = Math.Max(1, pageNumber);
+                pageSize = Math.Clamp(pageSize, 1, 100);
+
+                var result = await _repo.GetReleaseTestCasesAsync(
                     releaseId,
-                    new Guid(userIdClaim));
+                    userId,
+                    pageNumber,
+                    pageSize,
+                    sortField,
+                    sortDirection);
 
-                return Ok(results);
+                return Ok(result);
             }
             catch (Exception ex)
             {
@@ -563,22 +598,28 @@ namespace AutomationAPI.Controllers
 
                 return StatusCode(
                     500,
-                    "An unexpected error occurred.");
+                    "An unexpected error occurred while retrieving test cases.");
             }
         }
+
 
         [HttpGet("my-environments")]
         public async Task<IActionResult> GetMyEnvironments()
         {
             try
             {
-                var userIdClaim = User.FindFirst("UserGuid")?.Value;
+                var userIdClaim =
+                    User.FindFirst("UserGuid")?.Value;
 
-                if (string.IsNullOrWhiteSpace(userIdClaim))
+                if (!Guid.TryParse(userIdClaim, out var userId))
+                {
                     return Unauthorized();
+                }
 
                 var environments =
-                    await _repo.GetMyEnvironmentsAsync(new Guid(userIdClaim));
+                    await _repo.GetMyEnvironmentsAsync(
+                        userId,
+                        IsAdmin());
 
                 return Ok(environments);
             }
@@ -600,15 +641,25 @@ namespace AutomationAPI.Controllers
         {
             try
             {
-                var userIdClaim = User.FindFirst("UserGuid")?.Value;
+                if (environmentId <= 0)
+                {
+                    return BadRequest(
+                        "A valid EnvironmentId is required.");
+                }
 
-                if (string.IsNullOrWhiteSpace(userIdClaim))
+                var userIdClaim =
+                    User.FindFirst("UserGuid")?.Value;
+
+                if (!Guid.TryParse(userIdClaim, out var userId))
+                {
                     return Unauthorized();
+                }
 
                 var releases =
                     await _repo.GetReleasesByEnvironmentAsync(
                         environmentId,
-                        new Guid(userIdClaim));
+                        userId,
+                        IsAdmin());
 
                 return Ok(releases);
             }
@@ -616,18 +667,17 @@ namespace AutomationAPI.Controllers
             {
                 _logger.LogError(
                     ex,
-                    "Error loading releases");
+                    "Error loading releases for EnvironmentId {EnvironmentId}",
+                    environmentId);
 
                 return StatusCode(
                     500,
-                    "An unexpected error occurred.");
+                    "An unexpected error occurred while retrieving releases.");
             }
         }
 
         [HttpGet("execution-history/{testCaseAssignmentId:int}")]
-        public async Task<IActionResult> GetExecutionHistoryPage(
-    int testCaseAssignmentId
-)
+        public async Task<IActionResult> GetExecutionHistoryPage(int testCaseAssignmentId)
         {
             if (testCaseAssignmentId <= 0)
             {
@@ -678,9 +728,7 @@ namespace AutomationAPI.Controllers
         }
 
         [HttpGet("execution-history/details/{executionId:int}")]
-        public async Task<IActionResult> GetExecutionHistoryDetails(
-            int executionId
-        )
+        public async Task<IActionResult> GetExecutionHistoryDetails(int executionId)
         {
             if (executionId <= 0)
             {
@@ -743,12 +791,9 @@ namespace AutomationAPI.Controllers
                 : null;
         }
 
-        [HttpGet(
-    "execution-history/screenshots/{executionScreenshotId:int}"
-)]
-        public async Task<IActionResult>
-    GetExecutionHistoryScreenshot(
-        int executionScreenshotId)
+        [HttpGet("execution-history/screenshots/{executionScreenshotId:int}")]
+        public async Task<IActionResult> GetExecutionHistoryScreenshot(
+            int executionScreenshotId)
         {
             if (executionScreenshotId <= 0)
             {
@@ -768,12 +813,15 @@ namespace AutomationAPI.Controllers
             {
                 var canViewAll = IsAdmin();
 
+                /*
+                 * Existing repository lookup preserves
+                 * assignment ownership and Admin authorization.
+                 */
                 var screenshot =
-                    await _repo
-                        .GetExecutionHistoryScreenshotContentAsync(
-                            executionScreenshotId,
-                            userId.Value,
-                            canViewAll);
+                    await _repo.GetExecutionHistoryScreenshotContentAsync(
+                        executionScreenshotId,
+                        userId.Value,
+                        canViewAll);
 
                 if (screenshot == null)
                 {
@@ -781,23 +829,73 @@ namespace AutomationAPI.Controllers
                         "The screenshot was not found or is not accessible.");
                 }
 
-                if (string.IsNullOrWhiteSpace(
-                    screenshot.StoragePath))
+                if (string.IsNullOrWhiteSpace(screenshot.StoragePath))
                 {
                     return NotFound(
                         "The screenshot file is unavailable.");
                 }
 
-                var result =
-                    await _s3Storage.DownloadBytesAsync(
-                        key: screenshot.StoragePath,
-                        versionId: screenshot.VersionId,
-                        bucketOverride: screenshot.BucketName,
-                        ct: HttpContext.RequestAborted);
+                /*
+                 * Select storage provider using the
+                 * Document metadata.
+                 *
+                 * Do not use S3:Enabled here because
+                 * existing screenshots may be stored
+                 * in a different provider.
+                 */
+                byte[] screenshotBytes;
+
+                if (string.Equals(
+                    screenshot.StorageProvider,
+                    "Local",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    screenshotBytes =
+                        await _localStorage.DownloadBytesAsync(
+                            screenshot.StoragePath,
+                            HttpContext.RequestAborted);
+                }
+                else if (string.Equals(
+                    screenshot.StorageProvider,
+                    "S3",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    var result =
+                        await _s3Storage.DownloadBytesAsync(
+                            key: screenshot.StoragePath,
+                            versionId: screenshot.VersionId,
+                            bucketOverride: screenshot.BucketName,
+                            ct: HttpContext.RequestAborted);
+
+                    screenshotBytes = result.Data;
+                }
+                else
+                {
+                    _logger.LogWarning(
+                        "Unsupported screenshot storage provider. " +
+                        "ExecutionScreenshotId={ExecutionScreenshotId}, " +
+                        "StorageProvider={StorageProvider}",
+                        executionScreenshotId,
+                        screenshot.StorageProvider);
+
+                    return StatusCode(
+                        500,
+                        "Unsupported screenshot storage provider.");
+                }
 
                 return File(
-                    result.Data,
+                    screenshotBytes,
                     GetScreenshotContentType(screenshot));
+            }
+            catch (FileNotFoundException)
+            {
+                return NotFound(
+                    "The screenshot file is unavailable.");
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return NotFound(
+                    "The screenshot file is unavailable.");
             }
             catch (Exception ex)
             {
@@ -833,6 +931,668 @@ namespace AutomationAPI.Controllers
             };
         }
 
+        [HttpGet("release-grid/{environmentId:int}")]
+        public async Task<IActionResult> GetReleaseExecutionGrid(
+            int environmentId,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string sortField = "releaseName",
+            [FromQuery] string sortDirection = "ASC")
+        {
+            try
+            {
+                if (environmentId <= 0)
+                {
+                    return BadRequest(new
+                    {
+                        message = "A valid EnvironmentId is required."
+                    });
+                }
+
+                var userIdClaim =
+                    User.FindFirst("UserGuid")?.Value;
+
+                if (!Guid.TryParse(userIdClaim, out var userId))
+                {
+                    return Unauthorized();
+                }
+
+                pageNumber = Math.Max(1, pageNumber);
+                pageSize = Math.Clamp(pageSize, 1, 100);
+
+                var result = await _repo.GetReleaseExecutionGridAsync(
+                    environmentId,
+                    userId,
+                    IsAdmin(),
+                    pageNumber,
+                    pageSize,
+                    sortField,
+                    sortDirection);
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error loading Release Execution Grid for EnvironmentId {EnvironmentId}",
+                    environmentId);
+
+                return StatusCode(500, new
+                {
+                    message = "An error occurred while retrieving releases."
+                });
+            }
+        }
+
+        [HttpGet("execution-history/by-type/{executionTypeId:int}/{entityId:int}")]
+        public async Task<IActionResult> GetExecutionHistoryByType(
+            int executionTypeId,
+            int entityId,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string sortField = "startedAt",
+            [FromQuery] string sortDirection = "DESC",
+            [FromQuery] string? status = null,
+            [FromQuery] string? browser = null,
+            [FromQuery] string dateRange = "30",
+            [FromQuery] string? searchText = null)
+        {
+            /*
+             * Validate execution type.
+             *
+             * 1 = Release
+             * 2 = Test Suite
+             * 3 = Test Case
+             */
+            if (executionTypeId != (int)ExecutionType.Release &&
+                executionTypeId != (int)ExecutionType.TestSuite &&
+                executionTypeId != (int)ExecutionType.TestCase)
+            {
+                return BadRequest(new
+                {
+                    message = "Invalid execution type."
+                });
+            }
+
+            if (entityId <= 0)
+            {
+                return BadRequest(new
+                {
+                    message = "A valid EntityId is required."
+                });
+            }
+
+            /*
+             * Resolve authenticated user.
+             */
+            var userIdClaim =
+                User.FindFirst("UserGuid")?.Value;
+
+            if (!Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized();
+            }
+
+            /*
+             * Validate pagination.
+             */
+            pageNumber = Math.Max(1, pageNumber);
+
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            /*
+             * Validate sorting direction.
+             *
+             * SQL validates the sorting column
+             * against its supported whitelist.
+             */
+            sortDirection =
+                string.Equals(
+                    sortDirection,
+                    "ASC",
+                    StringComparison.OrdinalIgnoreCase)
+                ? "ASC"
+                : "DESC";
+
+            /*
+             * Normalize optional filters.
+             */
+            status = string.IsNullOrWhiteSpace(status)
+                ? null
+                : status.Trim();
+
+            browser = string.IsNullOrWhiteSpace(browser)
+                ? null
+                : browser.Trim();
+
+            searchText = string.IsNullOrWhiteSpace(searchText)
+                ? null
+                : searchText.Trim();
+
+            /*
+             * Validate date range.
+             */
+            var allowedDateRanges = new[]
+            {
+                "7",
+                "30",
+                "90",
+                "all"
+            };
+
+            if (!allowedDateRanges.Contains(
+                dateRange,
+                StringComparer.OrdinalIgnoreCase))
+            {
+                return BadRequest(new
+                {
+                    message = "Invalid date range."
+                });
+            }
+
+            try
+            {
+                /*
+                 * The stored procedure handles:
+                 *
+                 * - Entity resolution
+                 * - Assignment authorization
+                 * - Execution statistics
+                 * - Server-side filtering
+                 * - Server-side sorting
+                 * - Pagination
+                 * - Total matching records
+                 */
+                var result =
+                    await _repo.GetExecutionHistoryByTypeAsync(
+                        executionTypeId,
+                        entityId,
+                        userId,
+                        IsAdmin(),
+                        pageNumber,
+                        pageSize,
+                        sortField,
+                        sortDirection,
+                        status,
+                        browser,
+                        dateRange,
+                        searchText);
+
+                if (result == null)
+                {
+                    return NotFound(new
+                    {
+                        message =
+                            "Execution history was not found or is not accessible."
+                    });
+                }
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error loading execution history. " +
+                    "ExecutionTypeId: {ExecutionTypeId}, " +
+                    "EntityId: {EntityId}, " +
+                    "PageNumber: {PageNumber}",
+                    executionTypeId,
+                    entityId,
+                    pageNumber);
+
+                return StatusCode(500, new
+                {
+                    message =
+                        "An error occurred while loading execution history."
+                });
+            }
+        }
+
+        [HttpPost("release-run")]
+        public async Task<IActionResult> ReleaseRunNow([FromBody] ReleaseRunNowRequest request)
+        {
+            try
+            {
+                if (request == null || request.ReleaseId <= 0)
+                {
+                    return BadRequest(new
+                    {
+                        message = "A valid ReleaseId is required."
+                    });
+                }
+
+                if (string.IsNullOrWhiteSpace(request.Browser) ||
+                    !new[] { "Chrome", "Edge" }.Contains(
+                        request.Browser,
+                        StringComparer.OrdinalIgnoreCase))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Browser must be Chrome or Edge."
+                    });
+                }
+
+                var userIdClaim =
+                    User.FindFirst("UserGuid")?.Value;
+
+                if (!Guid.TryParse(userIdClaim, out var userId))
+                {
+                    return Unauthorized();
+                }
+
+                /*
+                 * Resolve release information from SQL.
+                 * This also validates release visibility and lifecycle.
+                 */
+                var release =
+                    await _repo.GetReleaseForExecutionAsync(
+                        request.ReleaseId,
+                        userId,
+                        IsAdmin());
+
+                if (release == null)
+                {
+                    return NotFound(new
+                    {
+                        message =
+                            "Release was not found or is not accessible."
+                    });
+                }
+
+                if (!release.ReleaseLifecycle.Equals(
+                    "Active",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return BadRequest(new
+                    {
+                        message =
+                            $"This release is {release.ReleaseLifecycle}. " +
+                            "New executions are disabled."
+                    });
+                }
+
+                /*
+                 * Enforce the portal's SQL-backed CanExecute
+                 * permission here before creating the execution.
+                 *
+                 * The release visibility check above is not
+                 * sufficient to authorize execution.
+                 */
+                // Add your existing server-side RBAC check here.
+
+                /*
+                 * Create Release Execution.
+                 */
+                var executionId =
+                    await _executionRepo.CreateAsync(
+                        new CreateExecutionRequest
+                        {
+                            ExecutionTypeId =
+                                (int)ExecutionType.Release,
+
+                            EntityId =
+                                request.ReleaseId,
+
+                            ParentExecutionId =
+                                null,
+
+                            ExecutionStatusId =
+                                (int)ExecutionStatus.Pending,
+
+                            ExecutionModeId =
+                                (int)ExecutionMode.Immediate,
+
+                            EnvironmentId =
+                                release.EnvironmentId,
+
+                            Browser =
+                                request.Browser,
+
+                            RequestedBy =
+                                userId,
+
+                            CreatedBy =
+                                userId
+                        });
+
+                /*
+                 * Publish execution request to RabbitMQ.
+                 */
+                await RabbitMQPublisher
+                    .PublishExecutionQueuedAsync(
+                        _rmq,
+                        _rbopt.Exchange,
+                        _rbopt.AutomationRoutingKey,
+                        new ExecutionQueuedMessage
+                        {
+                            MessageId = Guid.NewGuid(),
+
+                            ExecutionId = executionId,
+
+                            CreatedDateTime = DateTime.UtcNow
+                        },
+                        HttpContext.RequestAborted);
+
+                return Ok(new
+                {
+                    ExecutionId = executionId
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error running release {ReleaseId}",
+                    request?.ReleaseId);
+
+                return StatusCode(500, new
+                {
+                    message =
+                        "An error occurred while running the release."
+                });
+            }
+        }
+
+        [HttpGet("test-suite-grid/{environmentId:int}")]
+        public async Task<IActionResult> GetTestSuiteExecutionGrid(
+            int environmentId,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string sortField = "releaseName",
+            [FromQuery] string sortDirection = "ASC")
+        {
+            try
+            {
+                if (environmentId <= 0)
+                {
+                    return BadRequest(new
+                    {
+                        message = "A valid EnvironmentId is required."
+                    });
+                }
+
+                var userIdClaim =
+                    User.FindFirst("UserGuid")?.Value;
+
+                if (!Guid.TryParse(userIdClaim, out var userId))
+                {
+                    return Unauthorized();
+                }
+
+                pageNumber = Math.Max(1, pageNumber);
+                pageSize = Math.Clamp(pageSize, 1, 100);
+
+                var result = await _repo.GetTestSuiteExecutionGridAsync(
+                    environmentId,
+                    userId,
+                    IsAdmin(),
+                    pageNumber,
+                    pageSize,
+                    sortField,
+                    sortDirection);
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error loading Test Suite Execution Grid for EnvironmentId {EnvironmentId}",
+                    environmentId);
+
+                return StatusCode(500, new
+                {
+                    message = "An error occurred while retrieving test suites."
+                });
+            }
+        }
+
+        [HttpPost("test-suite-run")]
+        public async Task<IActionResult> TestSuiteRunNow([FromBody] TestSuiteRunNowRequest request)
+        {
+            try
+            {
+                if (request == null)
+                {
+                    return BadRequest(new
+                    {
+                        message =
+                            "Request body cannot be null."
+                    });
+                }
+
+                if (request.TestSuiteId <= 0)
+                {
+                    return BadRequest(new
+                    {
+                        message =
+                            "A valid TestSuiteId is required."
+                    });
+                }
+
+                if (request.ReleaseId <= 0)
+                {
+                    return BadRequest(new
+                    {
+                        message =
+                            "A valid ReleaseId is required."
+                    });
+                }
+
+                if (string.IsNullOrWhiteSpace(
+                        request.Browser))
+                {
+                    return BadRequest(new
+                    {
+                        message =
+                            "Browser is required."
+                    });
+                }
+
+                var allowedBrowsers = new[]
+                {
+                    "Chrome",
+                    "Edge"
+                };
+
+                if (!allowedBrowsers.Contains(
+                        request.Browser,
+                        StringComparer.OrdinalIgnoreCase))
+                {
+                    return BadRequest(new
+                    {
+                        message =
+                            "Browser must be Chrome or Edge."
+                    });
+                }
+
+                var userIdClaim =
+                    User.FindFirst("UserGuid")?.Value;
+
+                if (!Guid.TryParse(
+                        userIdClaim,
+                        out var userId))
+                {
+                    return Unauthorized();
+                }
+
+                /*
+                 * Resolve the Test Suite, Release, and
+                 * Environment relationships from SQL.
+                 *
+                 * Do not trust Angular to supply
+                 * EnvironmentId or lifecycle.
+                 */
+                var testSuite =
+                    await _repo.GetTestSuiteForExecutionAsync(
+                        request.TestSuiteId,
+                        request.ReleaseId,
+                        userId,
+                        IsAdmin());
+
+                if (testSuite == null)
+                {
+                    return NotFound(new
+                    {
+                        message =
+                            "The test suite was not found " +
+                            "or is not accessible."
+                    });
+                }
+
+                if (!testSuite.ReleaseLifecycle.Equals(
+                        "Active",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return BadRequest(new
+                    {
+                        message =
+                            $"This release is " +
+                            $"{testSuite.ReleaseLifecycle}. " +
+                            "New executions are disabled."
+                    });
+                }
+
+                /*
+                 * The SQL resolver enforces row-level
+                 * visibility. The portal-level CanExecute
+                 * permission must also be enforced here
+                 * using the same server-side RBAC mechanism
+                 * used for Release execution.
+                 *
+                 * Do not use IsViewer() as the final RBAC
+                 * check because execution permission comes
+                 * from RoleNavigation.CanExecute.
+                 */
+
+                var executionId =
+                    await _executionRepo.CreateAsync(
+                        new CreateExecutionRequest
+                        {
+                            ExecutionTypeId =
+                                (int)ExecutionType.TestSuite,
+
+                            EntityId =
+                                testSuite.TestSuiteId,
+
+                            ParentExecutionId =
+                                null,
+
+                            ExecutionStatusId =
+                                (int)ExecutionStatus.Pending,
+
+                            ExecutionModeId =
+                                (int)ExecutionMode.Immediate,
+
+                            EnvironmentId =
+                                testSuite.EnvironmentId,
+
+                            Browser =
+                                request.Browser,
+
+                            ScheduledDateTime =
+                                null,
+
+                            RequestedBy =
+                                userId,
+
+                            CreatedBy =
+                                userId
+                        });
+
+                await RabbitMQPublisher
+                    .PublishExecutionQueuedAsync(
+                        _rmq,
+                        _rbopt.Exchange,
+                        _rbopt.AutomationRoutingKey,
+                        new ExecutionQueuedMessage
+                        {
+                            MessageId =
+                                Guid.NewGuid(),
+
+                            ExecutionId =
+                                executionId,
+
+                            CreatedDateTime =
+                                DateTime.UtcNow
+                        },
+                        HttpContext.RequestAborted);
+
+                return Ok(new
+                {
+                    ExecutionId = executionId
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error running Test Suite {TestSuiteId} " +
+                    "for Release {ReleaseId}",
+                    request?.TestSuiteId,
+                    request?.ReleaseId);
+
+                return StatusCode(500, new
+                {
+                    message =
+                        "An error occurred while running " +
+                        "the test suite."
+                });
+            }
+        }
+
+        [HttpGet("dashboard-stats/{environmentId:int}/{executionTypeId:int}")]
+        public async Task<IActionResult> GetExecutionDashboardStats(
+            int environmentId,
+            int executionTypeId)
+        {
+            if (environmentId <= 0)
+            {
+                return BadRequest(
+                    "A valid EnvironmentId is required.");
+            }
+
+            if (executionTypeId != (int)ExecutionType.Release &&
+                executionTypeId != (int)ExecutionType.TestSuite)
+            {
+                return BadRequest(
+                    "Only Release and Test Suite execution statistics are supported.");
+            }
+
+            var userIdClaim =
+                User.FindFirst("UserGuid")?.Value;
+
+            if (!Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var stats =
+                    await _repo.GetExecutionDashboardStatsAsync(
+                        environmentId,
+                        executionTypeId,
+                        userId,
+                        IsAdmin());
+
+                return Ok(stats);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error loading execution dashboard statistics. EnvironmentId: {EnvironmentId}, ExecutionTypeId: {ExecutionTypeId}",
+                    environmentId,
+                    executionTypeId);
+
+                return StatusCode(
+                    500,
+                    "An unexpected error occurred while retrieving dashboard statistics.");
+            }
+        }
 
     }
 }

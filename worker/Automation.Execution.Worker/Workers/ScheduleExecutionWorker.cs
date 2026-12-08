@@ -796,6 +796,8 @@ namespace Automation.Execution.Worker.Workers
                             TestCaseAssignmentId =
                                 execution.EntityId,
 
+                            UseLoginAliases = true,
+
                             AccessToken =
                                 tokenGenerator
                                     .GenerateTestRunnerToken()

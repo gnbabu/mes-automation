@@ -8,5 +8,7 @@
         public string TestCaseId { get; set; }
         public string TestDataFlow { get; set; }
         public List<string> TestDataNotes { get; set; } = new();
+
+        public List<string> RequiredLogins { get; set; } = new();
     }
 }

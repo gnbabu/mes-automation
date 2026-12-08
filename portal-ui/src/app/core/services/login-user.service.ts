@@ -8,7 +8,11 @@ import {
   ILoginUserModel,
   ILoginUserRequestDto,
   ILoginUserTestCaseAssignmentRequest,
-  ILoginUserRole
+  ILoginUserRole,
+  IRequiredLoginResponse,
+  ISaveLoginAliasAssignmentsRequest,
+  ILoginAliasTestCaseAssignment,
+  ILoginAliasTestCaseAssignmentPagedResult
 } from '@interfaces';
 
 import {
@@ -195,4 +199,81 @@ export class LoginUserService {
       `LoginUser/${id}/hard`
     );
   }
+
+  /*
+  * Retrieves required login aliases discovered
+  * from the test case DLL.
+  *
+  * Includes assigned accounts and completion status.
+  */
+  getRequiredLogins(
+    testCaseAssignmentId: number
+  ): Observable<IRequiredLoginResponse> {
+
+    return this.httpService.get<IRequiredLoginResponse>(
+      `LoginUser/test-case-assignment/${testCaseAssignmentId}/required-logins`
+    );
+  }
+
+  /*
+  * Saves alias-to-login-user mappings
+  * for a specific test case assignment.
+  *
+  * Multiple aliases may reference
+  * the same LoginUserId.
+  */
+  saveLoginBindings(
+    testCaseAssignmentId: number,
+    request: ISaveLoginAliasAssignmentsRequest
+  ): Observable<void> {
+
+    return this.httpService.put<void>(
+      `LoginUser/test-case-assignment/${testCaseAssignmentId}/login-bindings`,
+      request
+    );
+  }
+
+  /*
+  * Returns releases containing test cases
+  * assigned to the current portal user
+  * for the selected environment.
+  *
+  * Does not require LoginUserId.
+  */
+  getAssignmentReleases(
+    environmentId: number
+  ): Observable<ICredentialReleaseOption[]> {
+
+    return this.httpService.get<ICredentialReleaseOption[]>(
+      `LoginUser/environment/${environmentId}/releases`
+    );
+  }
+
+  /*
+ * Retrieves test case assignments for the
+ * selected environment and release.
+ *
+ * Does not require a selected LoginUserId.
+ */
+getAssignmentsByRelease(
+    environmentId: number,
+    releaseId: number,
+    pageNumber: number = 1,
+    pageSize: number = 10,
+    search: string = ''
+): Observable<ILoginAliasTestCaseAssignmentPagedResult> {
+
+    const url =
+        `LoginUser/assignments-by-release` +
+        `?environmentId=${environmentId}` +
+        `&releaseId=${releaseId}` +
+        `&pageNumber=${pageNumber}` +
+        `&pageSize=${pageSize}` +
+        `&search=${encodeURIComponent(search)}`;
+
+    return this.httpService.get<
+        ILoginAliasTestCaseAssignmentPagedResult
+    >(url);
+}
+
 }

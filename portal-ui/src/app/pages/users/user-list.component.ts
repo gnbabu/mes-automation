@@ -65,11 +65,20 @@ export class UserListComponent implements OnInit {
   @ViewChild('lastLoginTemplate', { static: true })
   lastLoginTemplate!: TemplateRef<any>;
 
+  @ViewChild('loginTypeTemplate', { static: true })
+  loginTypeTemplate!: TemplateRef<any>;
+
+  @Input()
+  currentUserId: string = '';
+
+  @Output()
+  deleteUser = new EventEmitter<IUsers>();
+
 
   constructor(
     private usersService: UsersService,
     private navigationService: NavigationService
-  ) {}
+  ) { }
 
 
   ngOnInit(): void {
@@ -80,6 +89,23 @@ export class UserListComponent implements OnInit {
       );
 
     this.initializeColumns();
+  }
+
+  deleteUserClicked(user: IUsers): void {
+
+    if (!this.permission?.canDelete) {
+      return;
+    }
+
+    if (!this.currentUserId) {
+      return;
+    }
+
+    if (user.userId === this.currentUserId) {
+      return;
+    }
+
+    this.deleteUser.emit(user);
   }
 
 
@@ -111,6 +137,12 @@ export class UserListComponent implements OnInit {
         header: 'Priority',
         sortable: true,
         cellTemplate: this.priorityTemplate,
+      },
+      {
+        field: 'isSso',
+        header: 'Login Type',
+        sortable: true,
+        cellTemplate: this.loginTypeTemplate,
       },
       {
         field: 'statusName',
@@ -157,6 +189,10 @@ export class UserListComponent implements OnInit {
     }
 
     const newStatus = !user.isApproved;
+
+    if (user.userId === this.currentUserId && !newStatus) {
+      return;
+    }
 
     const request = {
       userId: user.userId,

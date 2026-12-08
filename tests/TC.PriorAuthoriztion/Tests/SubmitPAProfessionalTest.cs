@@ -12,7 +12,7 @@ using BasePageHelper = SdetToolbox.Pages.PageHelper;
 
 namespace TC.PriorAuthoriztion.Tests
 {
-    [TestFixture("TechAdmin")]
+    [TestFixture]
     [TestDataFlow(typeof(SubmitPAProfessional))]
     [TestDataNote("Attachments", "Professional PAs need at least one attachment.")]
     [TestDataNote("Attachments", "A full path on the machine that runs the test, or a path relative to the test DLL folder, e.g. TestFiles\\SampleAttachment.pdf (shipped with the tests).", Field = "FilePath")]
@@ -21,18 +21,6 @@ namespace TC.PriorAuthoriztion.Tests
     {
         private TestCaseExecutionLog _testCaseExecutionLog = null!;
         private Screeshots? _screenshots;
-        private readonly string _profile;
-
-        public SubmitPAProfessionalTest(string profile)
-        {
-            _profile = profile;
-        }
-
-        [OneTimeSetUp]
-        public async Task LoginForSuite()
-        {
-            await LoginByAlias(_profile);
-        }
 
         [Test]
         [Category("IntegrationTests")]

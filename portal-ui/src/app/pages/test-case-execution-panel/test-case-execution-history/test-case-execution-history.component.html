@@ -1,28 +1,28 @@
-<app-breadcrumb [items]="[
-    'Test Case Execution Panel',
-    'Execution History'
-  ]" (helpClick)="openExecutionHistoryHelp()">
+<app-breadcrumb [items]="['Execution Panel', pageTitle]" (helpClick)="openExecutionHistoryHelp()">
 </app-breadcrumb>
 
 <div class="execution-history-container">
     <div class="header-section d-flex justify-content-between align-items-start mb-3">
         <div>
-            <h1 class="mb-1">Test Case Execution History</h1>
+            <h1 class="mb-1">{{ pageTitle }}</h1>
 
             <p class="text-muted mb-0">
-                Review previous runs, step logs, and screenshots for this assignment.
+                {{ pageDescription }}
             </p>
         </div>
 
         <button type="button" class="btn-back" (click)="backToTestCases()">
+
             <i class="bi bi-arrow-left"></i>
-            Back to Test Cases
+
+            Back to Execution Panel
+
         </button>
     </div>
 
     <div class="brand-header-underline mb-3"></div>
 
-    <div class="assignment-summary-card">
+    <div class="assignment-summary-card" *ngIf="executionType === 'testCase'">
         <div class="summary-icon">
             <i class="bi bi-card-checklist"></i>
         </div>
@@ -31,7 +31,7 @@
             <div class="summary-label">Test Case ID</div>
 
             <div class="summary-value">
-                {{ testCase?.testCaseId ?? '—' }}
+                {{ historyEntity?.testCaseId ?? '—' }}
             </div>
         </div>
 
@@ -41,7 +41,7 @@
             <div class="summary-label">Test Case</div>
 
             <div class="summary-value">
-                {{ testCase?.methodName ?? '—' }}
+                {{ historyEntity?.entityName ?? '—' }}
             </div>
         </div>
 
@@ -52,8 +52,8 @@
 
             <div class="summary-value">
                 {{
-                environment?.environmentName
-                ?? testCase?.environment
+                historyEntity?.environmentName
+                ?? environment?.environmentName
                 ?? '—'
                 }}
             </div>
@@ -65,7 +65,7 @@
             <div class="summary-label">Release</div>
 
             <div class="summary-value">
-                {{ release?.releaseName ?? '—' }}
+                {{ historyEntity?.releaseName ?? '—' }}
             </div>
         </div>
 
@@ -78,6 +78,63 @@
                 {{ testCaseAssignmentId }}
             </div>
         </div>
+    </div>
+
+    <!-- =====================================================
+     Release / Test Suite Summary
+===================================================== -->
+
+    <div class="assignment-summary-card" *ngIf="executionType !== 'testCase' && historyEntity">
+
+        <div class="summary-icon">
+            <i class="bi" [ngClass]="executionType === 'release'
+        ? 'bi-box-seam'
+        : 'bi-collection'">
+            </i>
+        </div>
+
+        <div class="summary-item">
+            <div class="summary-label">
+                {{ executionType === 'release' ? 'Release' : 'Test Suite' }}
+            </div>
+
+            <div class="summary-value">
+                {{ historyEntity.entityName }}
+            </div>
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-item">
+            <div class="summary-label">Version</div>
+
+            <div class="summary-value">
+                {{ historyEntity.entityVersion || '—' }}
+            </div>
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-item">
+            <div class="summary-label">
+                {{ executionType === 'release' ? 'Release ID' : 'Test Suite ID' }}
+            </div>
+
+            <div class="summary-value">
+                {{ historyEntity.entityId }}
+            </div>
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-item">
+            <div class="summary-label">Environment ID</div>
+
+            <div class="summary-value">
+                {{ historyEntity.environmentId ?? '—' }}
+            </div>
+        </div>
+
     </div>
 
     <!-- Execution Statistics -->
@@ -181,13 +238,6 @@
                 </button>
             </div>
         </div>
-
-        <div class="history-loading-state" *ngIf="isLoadingHistory">
-            <div class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></div>
-
-            <span>Loading execution history...</span>
-        </div>
-
         <div class="alert alert-danger history-error-state" *ngIf="historyLoadFailed && !isLoadingHistory">
             <span>
                 Execution history could not be loaded.
@@ -197,7 +247,7 @@
                 Try Again
             </button>
         </div>
-        <ng-container *ngIf="!isLoadingHistory && !historyLoadFailed">
+        <ng-container *ngIf="!historyLoadFailed">
 
             <!-- History Filters -->
             <div class="history-filter-row">
@@ -254,34 +304,41 @@
                         <i class="bi bi-search"></i>
 
                         <input id="historySearch" type="text" class="form-control" placeholder="Search execution ID"
-                            [(ngModel)]="historyFilter.searchText" (ngModelChange)="onHistoryFilterChange()" />
+                            [(ngModel)]="historyFilter.searchText" (ngModelChange)="onHistorySearchChange($event)" />
                     </div>
                 </div>
             </div>
 
             <!-- History Grid -->
-            <div class="history-grid-wrapper" *ngIf="filteredExecutions.length > 0">
+            <!-- History Grid -->
+            <div class="history-grid-wrapper" *ngIf="historyEntity">
 
-                <app-data-grid [selectionEnabled]="false" [columns]="historyColumns" [data]="filteredExecutions"
-                    [pagingEnabled]="true" [pageSize]="5" [sortingMode]="'client'">
+                <!-- Loading Overlay -->
+                <div class="history-grid-loading-overlay" *ngIf="isLoadingHistory">
+
+                    <div class="history-grid-loading-content">
+
+                        <div class="spinner-border spinner-border-sm" role="status">
+                        </div>
+
+                        <span>
+                            Loading execution history...
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <app-data-grid #historyGrid [selectionEnabled]="false" [columns]="historyColumns"
+                    [data]="filteredExecutions" [pagingEnabled]="true" [pagingMode]="'server'" [sortingMode]="'server'"
+                    [pageSize]="historyPagination.pageSize" [totalRecords]="historyTotalRecords"
+                    [noDataMessage]="'No executions match the selected filters.'" [fetchServerData]="fetchHistoryPage"
+                    [initialSortField]="'startedAt'" [initialSortDirection]="'desc'"
+                    [resetKey]="executionType + ':' + executionEntityId">
                 </app-data-grid>
 
             </div>
 
-            <!-- Empty History -->
-            <div class="history-empty-state" *ngIf="filteredExecutions.length === 0">
-
-                <i class="bi bi-clock-history"></i>
-
-                <strong>
-                    No execution history found
-                </strong>
-
-                <span>
-                    No executions match the selected filters.
-                </span>
-
-            </div>
 
         </ng-container>
     </div>
@@ -314,6 +371,16 @@
                 (click)="setDetailsTab('screenshots')">
                 Screenshots
                 ({{ selectedExecutionDetails.screenshots.length }})
+            </button>
+
+            <button type="button" class="details-tab" [class.active]="activeDetailsTab === 'videos'"
+                (click)="setDetailsTab('videos')">
+
+                <i class="bi bi-play-circle me-1"></i>
+
+                Video Playback
+                ({{ executionVideoCount }})
+
             </button>
 
             <button type="button" class="details-tab" [class.active]="
@@ -425,6 +492,119 @@
                     </div>
                 </div>
             </ng-template>
+        </div>
+
+        <!-- Video Playback -->
+        <div class="details-tab-content" *ngIf="activeDetailsTab === 'videos'">
+
+            <!-- Loading recordings -->
+            <div class="details-empty-state" *ngIf="isLoadingVideos">
+
+                <div class="spinner-border spinner-border-sm"></div>
+
+                <span>
+                    Loading execution recordings...
+                </span>
+
+            </div>
+
+            <!-- Loading error -->
+            <div class="alert alert-danger" *ngIf="videoLoadFailed && !isLoadingVideos">
+
+                Unable to load execution recordings.
+
+                <button type="button" class="btn btn-sm btn-outline-danger ms-2" (click)="setDetailsTab('videos')">
+
+                    Retry
+
+                </button>
+
+            </div>
+
+            <!-- Available recordings -->
+            <ng-container *ngIf="!isLoadingVideos && !videoLoadFailed">
+
+                <div class="execution-video-list" *ngIf="executionVideos.length > 0; else noVideos">
+
+                    <button type="button" class="execution-video-item" *ngFor="let video of executionVideos"
+                        [class.active]="selectedVideo?.executionVideoId === video.executionVideoId"
+                        (click)="viewExecutionVideo(video)">
+
+                        <i class="bi bi-camera-video"></i>
+
+                        <div class="execution-video-info">
+
+                            <strong>
+                                {{ video.caption || 'Execution Recording' }}
+                            </strong>
+
+                            <span>
+                                Login User ID: {{ video.loginUserId }}
+                            </span>
+
+                            <small>
+                                {{ video.createdOn | date:'MMM d, y h:mm:ss a' }}
+                            </small>
+
+                        </div>
+
+                        <i class="bi bi-play-circle"></i>
+
+                    </button>
+
+                </div>
+
+                <!-- No recordings -->
+                <ng-template #noVideos>
+
+                    <div class="details-empty-state">
+
+                        <i class="bi bi-camera-video-off"></i>
+
+                        <div>
+                            No video recordings are available for this execution.
+                        </div>
+
+                    </div>
+
+                </ng-template>
+
+            </ng-container>
+
+            <!-- Loading selected video -->
+            <div class="details-empty-state" *ngIf="isLoadingVideo">
+
+                <div class="spinner-border spinner-border-sm"></div>
+
+                <span>
+                    Loading video...
+                </span>
+
+            </div>
+
+            <!-- Video player -->
+            <div class="execution-video-player" *ngIf="selectedVideoUrl && !isLoadingVideo">
+
+                <div class="execution-video-player-header">
+
+                    <h6>
+                        {{ selectedVideo?.caption || 'Execution Recording' }}
+                    </h6>
+
+                    <span>
+                        {{ selectedVideo?.fileName }}
+                    </span>
+
+                </div>
+
+                <video [src]="selectedVideoUrl" controls playsinline preload="metadata" class="execution-video-element">
+
+                    Your browser does not support MP4 playback.
+
+                </video>
+
+            </div>
+
         </div>
 
         <!-- Run Information -->
@@ -563,9 +743,14 @@
 
     <!-- History Actions -->
     <ng-template #historyActionsTemplate let-row>
-        <button type="button" class="btn-view-details" (click)="selectExecution(row)">
+
+        <button *ngIf="executionType === 'testCase'" type="button" class="btn-view-details"
+            (click)="selectExecution(row)">
+
             View Details
+
         </button>
+
     </ng-template>
 
     <!-- Screenshot Preview Overlay -->

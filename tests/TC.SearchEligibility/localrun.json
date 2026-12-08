@@ -12,7 +12,7 @@
   "LoginUsersByRole": {
     "TechAdmin": {
       "UserName": "autotechadmin",
-      "Password": "__PNM_TEST_USER_PASSWORD__"
+      "Password": "Abcde123!"
     }
   },
   "Otp": {

@@ -62,5 +62,42 @@ namespace AutomationAPI.Repositories.Interfaces
             string? userRole);
 
         Task<IEnumerable<LoginUserRoleModel>> GetLoginUserRolesAsync();
+
+        Task<bool> UpdateSecretIdAsync(
+            int loginUserId,
+            string secretId,
+            Guid modifiedBy);
+
+        Task<string?> GetSecretIdAsync(int loginUserId);
+
+        Task<RequiredLoginMetadataModel?> GetRequiredLoginMetadataAsync(
+            int testCaseAssignmentId,
+            Guid portalUserId);
+
+        Task<IEnumerable<AssignedLoginAliasModel>> GetAssignedLoginAliasesAsync(
+            int testCaseAssignmentId,
+            Guid portalUserId);
+
+        Task SaveLoginAliasAssignmentsAsync(
+            int testCaseAssignmentId,
+            Guid portalUserId,
+            Guid modifiedBy,
+            IReadOnlyList<LoginAliasAssignmentItem> bindings);
+
+        Task<IEnumerable<CredentialReleaseOptionModel>> GetAssignmentReleasesAsync(
+            int environmentId,
+            Guid portalUserId);
+
+        Task<LoginAliasTestCaseAssignmentPagedResult> GetAssignmentsByReleaseAsync(
+            int environmentId,
+            int releaseId,
+            Guid portalUserId,
+            int pageNumber,
+            int pageSize,
+            string? search);
+
+        Task<ResolvedLoginAliasModel?> ResolveLoginAliasAsync(
+            int testCaseAssignmentId,
+            string loginAlias);
     }
 }

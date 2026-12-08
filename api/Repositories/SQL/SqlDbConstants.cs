@@ -15,10 +15,8 @@
         public const string UpdateUserProfile = "[aut].[usp_UpdateUserProfile]";
         public const string DeleteUser = "[aut].[usp_DeleteUser]";
         public const string SetUserActiveStatus = "[aut].[usp_SetUserActiveStatus]";
-        public const string UserGetForPasswordChange =
-            "aut.usp_UserGetForPasswordChange";
-        public const string ChangePassword =
-            "aut.usp_ChangePassword";
+        public const string UserGetForPasswordChange = "aut.usp_UserGetForPasswordChange";
+        public const string ChangePassword = "aut.usp_ChangePassword";
 
         public const string GetUserRoles = "[aut].[usp_GetUserRoles]";
         public const string FilterAllUsers = "[aut].[usp_GetFilteredUsers]";
@@ -155,14 +153,21 @@
         public const string EnvironmentSoftDelete = "[aut].[usp_EnvironmentSoftDelete]";
         public const string EnvironmentHardDelete = "[aut].[usp_EnvironmentHardDelete]";
 
+        public const string LoginUserResolveLoginAlias =
+            "aut.usp_LoginUser_ResolveLoginAlias";
+
         // Login User Management (per-environment credentials, selected explicitly at Run
         // Now/Schedule time
         public const string LoginUserCreate = "[aut].[usp_LoginUserCreate]";
+
+        public const string LoginUserUpdateSecretId = "aut.usp_LoginUserUpdateSecretId";
+
         public const string LoginUserUpdate = "[aut].[usp_LoginUserUpdate]";
         public const string LoginUserSoftDelete = "[aut].[usp_LoginUserSoftDelete]";
         public const string LoginUserHardDelete = "[aut].[usp_LoginUserHardDelete]";
         public const string LoginUserGetByEnvironment = "[aut].[usp_LoginUser_GetByEnvironment]";
         public const string LoginUserGetByEnvironmentAndPortalUser = "[aut].[usp_LoginUser_GetByEnvironmentAndPortalUser]";
+        public const string LoginUserGetSecretId = "aut.usp_LoginUserGetSecretId";
         public const string LoginUserGetCredentials = "[aut].[usp_LoginUserGetCredentials]";
         public const string LoginUserResolveByRole = "[aut].[usp_LoginUserResolveByRole]";
         public const string LoginUserGetById = "[aut].[usp_LoginUserGetById]";
@@ -303,6 +308,21 @@
         public const string GetAssignedReleasesForUser =
             "[aut].[usp_GetAssignedReleasesForUser]";
 
+        public const string GetReleaseExecutionGrid =
+            "aut.usp_GetReleaseExecutionGrid";
+
+        public const string GetExecutionHistoryByType =
+            "aut.usp_GetExecutionHistoryByType";
+
+        public const string GetReleaseForExecution =
+            "aut.usp_GetReleaseForExecution";
+
+        public const string GetTestSuiteExecutionGrid =
+            "aut.usp_TestSuiteExecutionGrid_Get";
+
+        public const string GetTestSuiteForExecution =
+            "aut.usp_TestSuiteExecution_Get";
+
         public const string GetAssignmentsForUser =
             "[aut].[usp_GetAssignmentsForUser]";
 
@@ -416,9 +436,23 @@
 
         public const string LoginUserGetCredentialReleases =
             "aut.usp_LoginUser_GetCredentialReleases";
+        public const string LoginUserGetAssignmentReleases =
+            "aut.usp_LoginUser_GetAssignmentReleases";
 
         public const string LoginUserGetTestCaseAssignments =
             "aut.usp_LoginUser_GetTestCaseAssignments";
+
+        public const string LoginUserGetAssignmentsByRelease =
+            "aut.usp_LoginUser_GetAssignmentsByRelease";
+
+        public const string LoginUserGetRequiredLoginMetadata =
+            "aut.usp_LoginUser_GetRequiredLoginMetadata";
+
+        public const string LoginUserSaveLoginAliasAssignments =
+            "aut.usp_LoginUser_SaveLoginAliasAssignments";
+
+        public const string LoginUserGetAssignedLoginAliases =
+            "aut.usp_LoginUser_GetAssignedLoginAliases";
 
         public const string LoginUserSaveTestCaseAssignments =
             "aut.usp_LoginUser_SaveTestCaseAssignments";
@@ -461,6 +495,9 @@
 
         public const string CreateSsoUser =
             "aut.usp_UserCreateFromSso";
+
+        public const string GetExecutionDashboardStats =
+            "aut.usp_GetExecutionDashboardStats";
 
     }
 }

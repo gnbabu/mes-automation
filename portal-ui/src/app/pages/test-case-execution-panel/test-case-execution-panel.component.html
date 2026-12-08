@@ -1,17 +1,19 @@
-<app-breadcrumb [items]="[
-    'Test Case Execution Panel'
-  ]" (helpClick)="openEnvironmentHelp()">
+<app-breadcrumb [items]="['Execution Panel']" (helpClick)="openEnvironmentHelp()">
 </app-breadcrumb>
+
 <div class="test-case-execution-panelcontainer">
+
   <!-- Header Section -->
   <div class="header-section d-flex justify-content-between align-items-start mb-3">
     <div>
-      <h1 class="mb-1">Test Case Execution Panel</h1>
+      <h1 class="mb-1">Execution Panel</h1>
+
       <p class="text-muted mb-0">
-        Schedule and execute the test cases assigned to you.
+        Execute and schedule releases, test suites, and individual test cases.
       </p>
     </div>
   </div>
+
   <div class="brand-header-underline mb-3"></div>
 
   <!-- Assignment Dropdown -->
@@ -25,7 +27,7 @@
       </app-dropdown>
     </div>
 
-    <div class="filter-group filter-release">
+    <div class="filter-group filter-release" *ngIf="activeExecutionTab === 'testCase'">
       <label class="filter-label">Release</label>
       <app-dropdown id="releaseFilterSelect" [options]="releaseFilterOptions" valueAccessor="releaseId"
         textAccessor="releaseName" placeholder="Select Release" [(selected)]="selectedReleaseFilter"
@@ -47,153 +49,637 @@
 
   </div>
 
-  <!-- Assignment Banner -->
-  <div class="assignment-info-card">
+  <!-- =====================================================
+     Execution Type Tabs
+===================================================== -->
 
-    <div class="assignment-main">
+  <div class="execution-tabs" role="tablist" aria-label="Execution type">
 
-      <div class="info-item">
-        <div class="info-label">Test Suite</div>
-        <div class="info-value">
-          {{ selectedReleaseFilter?.releaseName }}
-        </div>
-      </div>
+    <!-- Release Execution -->
+    <button type="button" role="tab" class="execution-tab" [class.active]="activeExecutionTab === 'release'"
+      [attr.aria-selected]="activeExecutionTab === 'release'" (click)="setExecutionTab('release')">
 
-      <div class="info-item">
-        <div class="info-label">Environment</div>
-        <div class="info-value">
-          {{ selectedEnvironment?.environmentName }}
-        </div>
-      </div>
+      <i class="bi bi-box-seam"></i>
 
-      <div class="info-item">
-        <div class="info-label">Release</div>
+      <span>Release Execution</span>
 
-        <div class="d-flex align-items-center gap-2">
-          <span class="info-value">
-            {{ selectedReleaseFilter?.releaseName }}
-            v{{ selectedReleaseFilter?.version }}
-          </span>
+    </button>
 
-          <span class="status-pill" [ngClass]="
-            releaseLifecycleBadgeClass(
-              selectedReleaseFilter?.releaseLifecycle
-            )
-          ">
-            {{ selectedReleaseFilter?.releaseLifecycle }}
-          </span>
-        </div>
+    <!-- Test Suite Execution -->
+    <button type="button" role="tab" class="execution-tab" [class.active]="activeExecutionTab === 'testSuite'"
+      [attr.aria-selected]="activeExecutionTab === 'testSuite'" (click)="setExecutionTab('testSuite')">
 
-      </div>
+      <i class="bi bi-collection"></i>
 
-    </div>
+      <span>Test Suite Execution</span>
 
-    <div class="assignment-name">
-      <span>Environment:</span>
-      {{ selectedEnvironment?.environmentName }}
-    </div>
+    </button>
+
+    <!-- Test Case Execution -->
+    <button type="button" role="tab" class="execution-tab" [class.active]="activeExecutionTab === 'testCase'"
+      [attr.aria-selected]="activeExecutionTab === 'testCase'" (click)="setExecutionTab('testCase')">
+
+      <i class="bi bi-card-checklist"></i>
+
+      <span>Test Case Execution</span>
+
+    </button>
 
   </div>
 
-  <div class="alert alert-warning mb-3" *ngIf="permission && !permission.canExecute">
-    You have Viewer (read-only) access. Running or scheduling test
-    executions is disabled.
-  </div>
-  <br />
+  <!-- =====================================================
+     Release Execution
+===================================================== -->
 
-  <div class="alert alert-warning mb-3" *ngIf="permission?.canExecute && !isReleaseActive()">
-    This release is
-    {{ selectedReleaseFilter?.releaseLifecycle }}.
-    Running or scheduling new test executions is disabled.
-  </div>
-  <div class="row g-3 mb-4">
-    <div class="col-md-4">
-      <div class="stat-box border-total">
-        <div class="stat-icon total-icon">
-          <i class="bi bi-card-checklist"></i>
-        </div>
+  <div *ngIf="activeExecutionTab === 'release'">
 
-        <div class="stat-content">
-          <div class="stat-title">Total Assigned</div>
-          <div class="stat-value">{{ stats.totalAssigned }}</div>
-          <div class="stat-description">
-            Test cases assigned to you
+    <!-- =====================================================
+     RELEASE EXECUTION DASHBOARD
+===================================================== -->
+
+    <div class="row g-3 mb-4">
+
+      <!-- Total Releases -->
+      <div class="col-md-4">
+        <div class="stat-box border-total">
+
+          <div class="stat-icon total-icon">
+            <i class="bi bi-box-seam"></i>
           </div>
-          <div class="stat-progress total-progress"></div>
-        </div>
-      </div>
-    </div>
 
-    <div class="col-md-4">
-      <div class="stat-box border-running">
-        <div class="stat-icon pending-icon">
-          <i class="bi bi-clock-history"></i>
-        </div>
+          <div class="stat-content">
+            <div class="stat-title">Total Releases</div>
 
-        <div class="stat-content">
-          <div class="stat-title">Pending Execution</div>
-          <div class="stat-value">{{ stats.pendingExecution }}</div>
-          <div class="stat-description">
-            Not yet executed
+            <div class="stat-value">
+              {{ releaseStats.total }}
+            </div>
+
+            <div class="stat-description">
+              Releases available for execution
+            </div>
+
+            <div class="stat-progress total-progress"></div>
           </div>
-          <div class="stat-progress pending-progress"></div>
+
         </div>
       </div>
-    </div>
 
-    <div class="col-md-4">
-      <div class="stat-box border-passed">
-        <div class="stat-icon complete-icon">
-          <i class="bi bi-check-lg"></i>
-        </div>
+      <!-- Pending Execution -->
+      <div class="col-md-4">
+        <div class="stat-box border-running">
 
-        <div class="stat-content">
-          <div class="stat-title">Completed</div>
-          <div class="stat-value">{{ stats.completed }}</div>
-          <div class="stat-description">
-            Successfully executed
+          <div class="stat-icon pending-icon">
+            <i class="bi bi-clock-history"></i>
           </div>
-          <div class="stat-progress complete-progress"></div>
+
+          <div class="stat-content">
+            <div class="stat-title">Pending Execution</div>
+
+            <div class="stat-value">
+              {{ releaseStats.pending }}
+            </div>
+
+            <div class="stat-description">
+              Release executions awaiting completion
+            </div>
+
+            <div class="stat-progress pending-progress"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Completed -->
+      <div class="col-md-4">
+        <div class="stat-box border-passed">
+
+          <div class="stat-icon complete-icon">
+            <i class="bi bi-check-lg"></i>
+          </div>
+
+          <div class="stat-content">
+            <div class="stat-title">Completed</div>
+
+            <div class="stat-value">
+              {{ releaseStats.completed }}
+            </div>
+
+            <div class="stat-description">
+              Completed release executions
+            </div>
+
+            <div class="stat-progress complete-progress"></div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+
+    <!-- Bulk Release Execution -->
+    <div class="filter-card p-3 mb-3">
+
+      <div class="row align-items-center g-3">
+
+        <!-- Title -->
+        <div class="col-md-6">
+
+          <h5 class="fw-semibold m-0">
+            Bulk Schedule Execution
+            ({{ selectedReleases.length }} selected)
+          </h5>
+
+        </div>
+
+        <!-- Spacer -->
+        <div class="col-md-3"></div>
+
+        <!-- Buttons -->
+        <div class="col-md-3 bulk-actions-col d-flex justify-content-end gap-2">
+
+          <button *ngIf="permission?.canExecute" type="button" class="btn-purple"
+            [disabled]="selectedReleases.length === 0">
+
+            Bulk Run Now ({{ selectedReleases.length }})
+
+          </button>
+
+          <button *ngIf="permission?.canExecute" type="button" class="btn btn-primary"
+            [disabled]="selectedReleases.length === 0">
+
+            Bulk Schedule ({{ selectedReleases.length }})
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+    <div class="table-card">
+
+      <!-- Header -->
+      <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <div>
+          <h5 class="mb-1">Release Execution</h5>
+
+          <p class="text-muted mb-0">
+            Execute or schedule complete releases.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- No Environment Selected -->
+      <div *ngIf="!selectedEnvironment" class="alert alert-info mb-0">
+
+        Please select an environment to view releases.
+
+      </div>
+
+      <!-- Read-only Warning -->
+      <div *ngIf="selectedEnvironment && permission && !permission.canExecute" class="alert alert-warning mb-3">
+
+        You have read-only access.
+        Running or scheduling executions is disabled.
+
+      </div>
+
+      <!-- Release Grid -->
+      <div *ngIf="selectedEnvironment" class="table-responsive">
+
+        <app-data-grid #releaseGrid [columns]="releaseColumns" [data]="releaseGridData"
+          [selectionEnabled]="permission?.canExecute === true" [selectedRows]="selectedReleases"
+          (selectedRowsChange)="onReleaseSelectionChanged($event)" [rowSelectableFn]="isReleaseSelectable"
+          [pagingEnabled]="true" [pagingMode]="'server'" [sortingMode]="'server'"
+          [pageSize]="releasePagination.pageSize" [totalRecords]="releaseTotalRecords"
+          [fetchServerData]="fetchReleasePage" [serverSelectionEnabled]="true">
+        </app-data-grid>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+     Test Suite Execution
+===================================================== -->
+
+  <div *ngIf="activeExecutionTab === 'testSuite'">
+
+    <!-- =====================================================
+     TEST SUITE EXECUTION DASHBOARD
+===================================================== -->
+
+    <div class="row g-3 mb-4">
+
+      <!-- Total Test Suites -->
+      <div class="col-md-4">
+        <div class="stat-box border-total">
+
+          <div class="stat-icon total-icon">
+            <i class="bi bi-collection"></i>
+          </div>
+
+          <div class="stat-content">
+            <div class="stat-title">Total Test Suites</div>
+
+            <div class="stat-value">
+              {{ testSuiteStats.total }}
+            </div>
+
+            <div class="stat-description">
+              Test suites available for execution
+            </div>
+
+            <div class="stat-progress total-progress"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Pending Execution -->
+      <div class="col-md-4">
+        <div class="stat-box border-running">
+
+          <div class="stat-icon pending-icon">
+            <i class="bi bi-clock-history"></i>
+          </div>
+
+          <div class="stat-content">
+            <div class="stat-title">Pending Execution</div>
+
+            <div class="stat-value">
+              {{ testSuiteStats.pending }}
+            </div>
+
+            <div class="stat-description">
+              Test suite executions awaiting completion
+            </div>
+
+            <div class="stat-progress pending-progress"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Completed -->
+      <div class="col-md-4">
+        <div class="stat-box border-passed">
+
+          <div class="stat-icon complete-icon">
+            <i class="bi bi-check-lg"></i>
+          </div>
+
+          <div class="stat-content">
+            <div class="stat-title">Completed</div>
+
+            <div class="stat-value">
+              {{ testSuiteStats.completed }}
+            </div>
+
+            <div class="stat-description">
+              Completed test suite executions
+            </div>
+
+            <div class="stat-progress complete-progress"></div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bulk Test Suite Execution -->
+    <div class="filter-card p-3 mb-3">
+
+      <div class="row align-items-center g-3">
+
+        <!-- Title -->
+        <div class="col-md-6">
+
+          <h5 class="fw-semibold m-0">
+            Bulk Schedule Execution
+            ({{ selectedTestSuites.length }} selected)
+          </h5>
+
+        </div>
+
+        <!-- Spacer -->
+        <div class="col-md-3"></div>
+
+        <!-- Buttons -->
+        <div class="col-md-3 bulk-actions-col d-flex justify-content-end gap-2">
+
+          <button *ngIf="permission?.canExecute" type="button" class="btn-purple"
+            [disabled]="selectedTestSuites.length === 0">
+
+            Bulk Run Now ({{ selectedTestSuites.length }})
+
+          </button>
+
+          <button *ngIf="permission?.canExecute" type="button" class="btn btn-primary"
+            [disabled]="selectedTestSuites.length === 0">
+
+            Bulk Schedule ({{ selectedTestSuites.length }})
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+    <div class="table-card">
+
+      <!-- Header -->
+      <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <div>
+
+          <h5 class="mb-1">
+            Test Suite Execution
+          </h5>
+
+          <p class="text-muted mb-0">
+            Execute or schedule test suites and their test cases.
+          </p>
+
+        </div>
+
+      </div>
+
+      <!-- No Environment Selected -->
+      <div *ngIf="!selectedEnvironment" class="alert alert-info mb-0">
+
+        Please select an environment to view test suites.
+
+      </div>
+
+      <!-- Read-only Warning -->
+      <div *ngIf="
+        selectedEnvironment &&
+        permission &&
+        !permission.canExecute
+      " class="alert alert-warning mb-3">
+
+        You have read-only access.
+        Running or scheduling test suite executions is disabled.
+
+      </div>
+
+      <!-- Test Suite Grid -->
+      <div *ngIf="selectedEnvironment" class="table-responsive">
+        <app-data-grid #testSuiteGrid [columns]="testSuiteColumns" [data]="testSuiteGridData"
+          [selectionEnabled]="permission?.canExecute === true" [selectedRows]="selectedTestSuites"
+          (selectedRowsChange)="onTestSuiteSelectionChanged($event)" [rowSelectableFn]="isTestSuiteSelectable"
+          [pagingEnabled]="true" [pagingMode]="'server'" [sortingMode]="'server'"
+          [pageSize]="testSuitePagination.pageSize" [totalRecords]="testSuiteTotalRecords"
+          [fetchServerData]="fetchTestSuitePage" [serverSelectionEnabled]="true">
+        </app-data-grid>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+     Test Case Execution
+===================================================== -->
+
+  <div *ngIf="activeExecutionTab === 'testCase'">
+    <div class="alert alert-warning mb-3" *ngIf="permission?.canExecute && !isReleaseActive()">
+      This release is
+      {{ selectedReleaseFilter?.releaseLifecycle }}.
+      Running or scheduling new test executions is disabled.
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="stat-box border-total">
+          <div class="stat-icon total-icon">
+            <i class="bi bi-card-checklist"></i>
+          </div>
+
+          <div class="stat-content">
+            <div class="stat-title">Total Assigned</div>
+            <div class="stat-value">{{ stats.totalAssigned }}</div>
+            <div class="stat-description">
+              Test cases assigned to you
+            </div>
+            <div class="stat-progress total-progress"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="stat-box border-running">
+          <div class="stat-icon pending-icon">
+            <i class="bi bi-clock-history"></i>
+          </div>
+
+          <div class="stat-content">
+            <div class="stat-title">Pending Execution</div>
+            <div class="stat-value">{{ stats.pendingExecution }}</div>
+            <div class="stat-description">
+              Not yet executed
+            </div>
+            <div class="stat-progress pending-progress"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="stat-box border-passed">
+          <div class="stat-icon complete-icon">
+            <i class="bi bi-check-lg"></i>
+          </div>
+
+          <div class="stat-content">
+            <div class="stat-title">Completed</div>
+            <div class="stat-value">{{ stats.completed }}</div>
+            <div class="stat-description">
+              Successfully executed
+            </div>
+            <div class="stat-progress complete-progress"></div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
-  <!-- Bulk Schedule Execution -->
-  <div class="filter-card p-3 mb-3">
-    <div class="row align-items-center g-3">
-      <!-- Column 1: Title -->
-      <div class="col-md-6">
-        <h5 class="fw-semibold m-0">
-          Bulk Schedule Execution ({{ selectedTestCases.length }} selected)
-        </h5>
-      </div>
+    <!-- Bulk Schedule Execution -->
+    <div class="filter-card p-3 mb-3">
+      <div class="row align-items-center g-3">
+        <!-- Column 1: Title -->
+        <div class="col-md-6">
+          <h5 class="fw-semibold m-0">
+            Bulk Schedule Execution ({{ selectedTestCases.length }} selected)
+          </h5>
+        </div>
 
-      <!-- Column 2: Empty or future elements -->
-      <div class="col-md-3"></div>
+        <!-- Column 2: Empty or future elements -->
+        <div class="col-md-3"></div>
 
-      <!-- Column 3: Buttons side-by-side -->
-      <div class="col-md-3 bulk-actions-col d-flex justify-content-end gap-2">
-        <button *ngIf="permission?.canExecute" class="btn-purple" (click)="onBulkRunNow()"
-          [disabled]="selectedTestCases.length === 0 || !canExecuteTests()">
-          Bulk Run Now ({{ selectedTestCases.length }})
-        </button>
-        <button *ngIf="permission?.canExecute" class="btn btn-primary" (click)="onBulkSchedule()"
-          [disabled]="selectedTestCases.length === 0 || !canExecuteTests()">
-          Bulk Schedule ({{ selectedTestCases.length }})
-        </button>
+        <!-- Column 3: Buttons side-by-side -->
+        <div class="col-md-3 bulk-actions-col d-flex justify-content-end gap-2">
+          <button *ngIf="permission?.canExecute" class="btn-purple" (click)="onBulkRunNow()"
+            [disabled]="selectedTestCases.length === 0 || !canExecuteTests()">
+            Bulk Run Now ({{ selectedTestCases.length }})
+          </button>
+          <button *ngIf="permission?.canExecute" class="btn btn-primary" (click)="onBulkSchedule()"
+            [disabled]="selectedTestCases.length === 0 || !canExecuteTests()">
+            Bulk Schedule ({{ selectedTestCases.length }})
+          </button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="table-card">
-    <h5>My Assigned Test Cases</h5>
-    <div class="table-responsive">
-      <app-data-grid [selectionEnabled]="permission?.canExecute === true" [columns]="columns" [data]="testCases"
-        [(selectedRows)]="selectedTestCases" [pagingEnabled]="true" [pageSize]="10" [sortingMode]="'client'"
-        (selectedRowsChange)="onSelectionChanged($event)" [rowSelectableFn]="isTestCaseSelectable"></app-data-grid>
+    <div class="table-card">
+      <h5>My Assigned Test Cases</h5>
+      <div class="table-responsive">
+        <app-data-grid #testCaseGrid [columns]="columns" [data]="testCases" [selectionEnabled]="permission?.canExecute === true"
+          [selectedRows]="selectedTestCases" (selectedRowsChange)="onTestCaseSelectionChanged($event)"
+          [rowSelectableFn]="isTestCaseSelectable" [pagingEnabled]="true" [pagingMode]="'server'"
+          [sortingMode]="'server'" [pageSize]="testCasePagination.pageSize" [totalRecords]="testCaseTotalRecords"
+          [fetchServerData]="fetchTestCasePage" [serverSelectionEnabled]="true">
+        </app-data-grid>
+      </div>
     </div>
   </div>
 </div>
+
+<!-- =====================================================
+     Release Lifecycle Template
+===================================================== -->
+
+<ng-template #releaseLifecycleTemplate let-row>
+
+  <span class="status-pill" [ngClass]="releaseLifecycleBadgeClass(row.releaseLifecycle)">
+
+    {{ row.releaseLifecycle }}
+
+  </span>
+
+</ng-template>
+<!-- =====================================================
+     Release Actions Template
+===================================================== -->
+
+<ng-template #releaseActionsTemplate let-row>
+
+  <div class="d-flex gap-2 flex-wrap">
+
+    <!-- Run Release Now -->
+    <button *ngIf="permission?.canExecute" type="button" class="btn-purple"
+      [disabled]="row.releaseLifecycle !== 'Active'" (click)="onReleaseRunNow(row)">
+
+      Run Now
+
+    </button>
+
+    <!-- Schedule Release -->
+    <button *ngIf="permission?.canExecute" type="button" class="btn btn-primary"
+      [disabled]="row.releaseLifecycle !== 'Active'" (click)="onScheduleRelease(row)">
+
+      Schedule
+
+    </button>
+
+    <!-- Release Execution History -->
+    <button type="button" class="icon-history" (click)="onViewReleaseExecutionHistory(row)"
+      title="View Release Execution History" aria-label="View Release Execution History">
+
+      <i class="bi bi-clock-history"></i>
+
+    </button>
+
+  </div>
+
+</ng-template>
+
+<!-- =====================================================
+     Release Assignment Template
+===================================================== -->
+
+<ng-template #releaseAssignmentTemplate let-row>
+
+  <span class="fw-semibold">
+    {{ row.assignedToMeCount }}/{{ row.testCaseCount }}
+  </span>
+
+</ng-template>
+
+<!-- =====================================================
+     Test Suite Lifecycle Template
+===================================================== -->
+
+<ng-template #testSuiteLifecycleTemplate let-row>
+
+  <span class="status-pill" [ngClass]="
+      releaseLifecycleBadgeClass(
+        row.releaseLifecycle
+      )
+    ">
+
+    {{ row.releaseLifecycle }}
+
+  </span>
+
+</ng-template>
+
+
+<!-- =====================================================
+     Test Suite Assignment Template
+===================================================== -->
+
+<ng-template #testSuiteAssignmentTemplate let-row>
+
+  <span class="fw-semibold">
+
+    {{ row.assignedToMeCount }}/{{ row.testCaseCount }}
+
+  </span>
+
+</ng-template>
+
+
+<!-- =====================================================
+     Test Suite Actions Template
+===================================================== -->
+
+<ng-template #testSuiteActionsTemplate let-row>
+
+  <div class="d-flex gap-2 flex-wrap">
+
+    <!-- Run Test Suite Now -->
+    <button *ngIf="permission?.canExecute" type="button" class="btn-purple"
+      [disabled]="row.releaseLifecycle !== 'Active'" (click)="onTestSuiteRunNow(row)">
+
+      Run Now
+
+    </button>
+
+    <!-- Schedule Test Suite -->
+    <button *ngIf="permission?.canExecute" type="button" class="btn btn-primary"
+      [disabled]="row.releaseLifecycle !== 'Active'" (click)="onScheduleTestSuite(row)">
+
+      Schedule
+
+    </button>
+
+    <!-- Test Suite Execution History -->
+    <button type="button" class="icon-history" (click)="onViewTestSuiteExecutionHistory(row)"
+      title="View Test Suite Execution History" aria-label="View Test Suite Execution History">
+
+      <i class="bi bi-clock-history"></i>
+
+    </button>
+
+  </div>
+
+</ng-template>
 
 <!-- Test Case ID Bold Template -->
 <ng-template #testCaseIdTemplate let-row let-value="value">
@@ -229,7 +715,8 @@
     </button>
 
     <!-- Schedule Execution -->
-    <button *ngIf="permission?.canExecute" class="btn btn-primary" (click)="onSchedule(row)" [disabled]="!canExecuteTests()">
+    <button *ngIf="permission?.canExecute" class="btn btn-primary" (click)="onSchedule(row)"
+      [disabled]="!canExecuteTests()">
       Schedule
     </button>
     <!-- View Screenshots -->
@@ -237,13 +724,8 @@
       <i class="bi bi-camera"></i>
     </button>
     <!-- View Execution History -->
-    <button
-      type="button"
-      class="icon-history"
-      (click)="onViewExecutionHistory(row)"
-      title="View Execution History"
-      aria-label="View Execution History"
-    >
+    <button type="button" class="icon-history" (click)="onViewExecutionHistory(row)" title="View Execution History"
+      aria-label="View Execution History">
       <i class="bi bi-clock-history"></i>
     </button>
 

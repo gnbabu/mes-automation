@@ -1,37 +1,167 @@
-<div class="dropdown-container" [class.disabled]="disabled" #dropdown>
+<div class="custom-dropdown" [class.custom-dropdown-open]="isOpen" [class.custom-dropdown-disabled]="isDropdownDisabled"
+  [class.custom-dropdown-invalid]="isInvalid">
 
-  <div class="dropdown-toggle form-select" (click)="toggleDropdown()">
+  <!-- ======================================================
+       TRIGGER
+  ======================================================= -->
 
-    {{ getSelectedText() }}
+  <button type="button" class="custom-dropdown-trigger" [class.has-value]="hasSelection" [class.is-invalid]="isInvalid"
+    [disabled]="isDropdownDisabled" [attr.aria-expanded]="isOpen" [attr.aria-disabled]="isDropdownDisabled"
+    aria-haspopup="listbox" (click)="toggleDropdown()" (keydown)="onTriggerKeydown($event)">
 
-  </div>
+    <span class="custom-dropdown-value" [class.custom-dropdown-placeholder]="!hasSelection">
+      {{ getSelectedText() }}
+    </span>
 
-  <div class="dropdown-menu show" *ngIf="isOpen">
+    <span class="custom-dropdown-trigger-actions">
 
-    <div class="dropdown-actions">
+      <!-- Selected count -->
 
-      <button type="button" class="btn btn-sm btn-outline-primary" (click)="selectAll()">
+      <span *ngIf="hasSelection" class="custom-dropdown-selected-count">
+        {{ selectedCount }}
+      </span>
+
+      <!-- Chevron -->
+
+      <span class="custom-dropdown-chevron">
+        <i class="fas" [ngClass]="
+            isOpen
+              ? 'fa-chevron-up'
+              : 'fa-chevron-down'
+          "></i>
+      </span>
+
+    </span>
+
+  </button>
+
+
+  <!-- ======================================================
+       DROPDOWN PANEL
+  ======================================================= -->
+
+  <div *ngIf="isOpen" class="custom-dropdown-panel" role="listbox" aria-multiselectable="true"
+    [attr.aria-label]="placeholder" (keydown)="onPanelKeydown($event)">
+
+    <!-- Search -->
+
+    <div *ngIf="searchable" class="custom-dropdown-search">
+
+      <i class="fas fa-search"></i>
+
+      <input #searchInput type="text" class="form-control" [(ngModel)]="searchText" [placeholder]="searchPlaceholder"
+        autocomplete="off" (ngModelChange)="onSearchChange()" (click)="$event.stopPropagation()" />
+
+      <button *ngIf="searchText" type="button" class="custom-dropdown-search-clear" aria-label="Clear search"
+        title="Clear search" (click)="
+          searchText = '';
+          onSearchChange();
+          searchInput.focus()
+        ">
+        <i class="fas fa-times"></i>
+      </button>
+
+    </div>
+
+
+    <!-- ======================================================
+         SELECTION ACTIONS
+    ======================================================= -->
+
+    <div class="custom-dropdown-actions">
+
+      <button type="button" class="custom-dropdown-action-button select-all"
+        [disabled]="isDropdownDisabled || options.length === 0" (click)="selectAll()">
+        <i class="fas fa-check-double"></i>
         Select All
       </button>
 
-      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearAll()">
+      <button type="button" class="custom-dropdown-action-button clear-all"
+        [disabled]="isDropdownDisabled || !hasSelection" (click)="clearAll()">
+        <i class="fas fa-times"></i>
         Clear
       </button>
 
     </div>
 
-    <div class="dropdown-options">
 
-      <div *ngFor="let opt of options" class="form-check">
+    <!-- ======================================================
+         OPTIONS
+    ======================================================= -->
 
-        <input type="checkbox" class="form-check-input" [checked]="isSelected(opt)" (change)="toggleSelection(opt)"
-          [id]="getOptionId(opt)" />
+    <div class="custom-dropdown-options" *ngIf="pagedOptions.length > 0">
 
-        <label class="form-check-label" [for]="getOptionId(opt)">
+      <button *ngFor="
+          let opt of pagedOptions;
+          let optionIndex = index
+        " type="button" class="custom-dropdown-option" [class.selected]="isSelected(opt)"
+        [class.active]="activeOptionIndex === optionIndex" role="option" [attr.aria-selected]="isSelected(opt)"
+        (mouseenter)="activeOptionIndex = optionIndex" (click)="toggleSelection(opt)">
 
+        <!-- Checkbox -->
+
+        <span class="custom-dropdown-checkbox">
+          <i *ngIf="isSelected(opt)" class="fas fa-check"></i>
+        </span>
+
+        <!-- Option text -->
+
+        <span class="custom-dropdown-option-text">
           {{ getOptionText(opt) }}
+        </span>
 
-        </label>
+      </button>
+
+    </div>
+
+
+    <!-- ======================================================
+         NO RESULTS
+    ======================================================= -->
+
+    <div *ngIf="pagedOptions.length === 0" class="custom-dropdown-empty">
+
+      <i class="fas fa-search"></i>
+
+      <span>
+        {{ noResultsText }}
+      </span>
+
+    </div>
+
+
+    <!-- ======================================================
+         PAGINATION
+    ======================================================= -->
+
+    <div *ngIf="paginationEnabled" class="custom-dropdown-pagination">
+
+      <!-- Result count -->
+
+      <div class="custom-dropdown-result-count">
+
+        {{ firstVisibleResult }}–{{ lastVisibleResult }}
+        of {{ filteredOptions.length }}
+
+      </div>
+
+      <!-- Page controls -->
+
+      <div class="custom-dropdown-page-controls">
+
+        <button type="button" class="custom-dropdown-page-button" [disabled]="currentPage === 1"
+          aria-label="Previous page" title="Previous page" (click)="goToPreviousPage($event)">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+
+        <span class="custom-dropdown-page-number">
+          {{ currentPage }} / {{ totalPages }}
+        </span>
+
+        <button type="button" class="custom-dropdown-page-button" [disabled]="currentPage === totalPages"
+          aria-label="Next page" title="Next page" (click)="goToNextPage($event)">
+          <i class="fas fa-chevron-right"></i>
+        </button>
 
       </div>
 

@@ -123,7 +123,7 @@ export class UsersService {
     );
   }
 
-  delete(userId: number): Observable<any> {
+  delete(userId: string): Observable<any> {
     return this.httpService.delete(`Users/${userId}`);
   }
 

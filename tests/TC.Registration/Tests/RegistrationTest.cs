@@ -14,23 +14,10 @@ using TC.ProviderDataEntry.Pages.Registration;
 
 namespace TC.ProviderDataEntry.Tests
 {
-    [TestFixture("TechAdmin")] // ProviderAdmin
+    [TestFixture]
 
     public class RegistrationTest : BaseFeatureFixture
     {
-        private readonly string _profile;
-
-        public RegistrationTest(string profile)
-        {
-            _profile = profile;
-        }
-
-        [OneTimeSetUp]
-        public async Task LoginForSuite()
-        {
-            await LoginByAlias(_profile);
-        }
-
 
         [Test]
         [Author("Vishnuvardhan Reddy")]

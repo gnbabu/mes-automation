@@ -18,7 +18,7 @@
             </h4>
 
             <p class="run-now-subtitle">
-              Choose a browser and start this test case.
+              Choose a browser and start this {{ executionTypeLabel.toLowerCase() }}.
             </p>
           </div>
 
@@ -36,32 +36,46 @@
       ====================================================== -->
       <div class="run-now-body">
 
-        <!-- Test Case Summary -->
+        <!-- Execution Summary -->
         <div class="run-now-summary" *ngIf="context">
 
           <!-- Row 1 -->
           <div class="summary-row">
 
             <div class="summary-field">
+
               <span class="summary-label">
-                Test Case
+                {{ executionTypeLabel }}
               </span>
 
-              <strong class="summary-value" [title]="context.testCaseName || ''">
-                {{ context.testCaseName || '—' }}
+              <strong class="summary-value" [title]="executionName">
+
+                {{ executionName }}
+
               </strong>
+
             </div>
 
             <div class="summary-divider"></div>
 
             <div class="summary-field">
+
               <span class="summary-label">
-                Test Case ID
+                {{ executionType === 'Release' ? 'Version' : executionTypeLabel + ' ID' }}
               </span>
 
               <strong class="summary-value">
-                {{ context.testCaseId ?? '—' }}
+
+                <ng-container *ngIf="executionType === 'Release'; else executionIdValue">
+                  {{ context.releaseVersion ? 'v' + context.releaseVersion : '—' }}
+                </ng-container>
+
+                <ng-template #executionIdValue>
+                  {{ executionId ?? '—' }}
+                </ng-template>
+
               </strong>
+
             </div>
 
           </div>
@@ -70,29 +84,37 @@
           <div class="summary-row">
 
             <div class="summary-field">
+
               <span class="summary-label">
                 Environment
               </span>
 
               <strong class="summary-value" [title]="context.environmentName || ''">
+
                 {{ context.environmentName || '—' }}
+
               </strong>
+
             </div>
 
             <div class="summary-divider"></div>
 
             <div class="summary-field">
+
               <span class="summary-label">
                 Release
               </span>
 
               <strong class="summary-value" [title]="getReleaseDisplay()">
+
                 {{ context.releaseName || '—' }}
 
                 <ng-container *ngIf="context.releaseVersion">
                   v{{ context.releaseVersion }}
                 </ng-container>
+
               </strong>
+
             </div>
 
           </div>
@@ -171,8 +193,7 @@
           </div>
 
           <span>
-            This test case will be queued to run immediately
-            using its assigned configuration.
+            {{ executionDescription }}
           </span>
 
         </div>

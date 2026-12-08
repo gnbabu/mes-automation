@@ -31,28 +31,12 @@ using TestScreenshot = Selenium.BaseComponents.Utilities.TestScreenshot;
 
 namespace TC.Reports.Tests
 {
-    [TestFixture("TechAdmin")]
+    [TestFixture]
     public class MSPReportsTests : BaseFeatureFixture
     {
         private Screeshots? _screenshots;
         private TestCaseExecutionLog _testCaseExecutionLog;
-        private readonly string _profile;
 
-        public MSPReportsTests(string profile)
-        {
-            _profile = profile;
-            _testCaseExecutionLog = new TestCaseExecutionLog
-            {
-                LogLevel = TestCaseLogLevel.Info,
-                ExecutionStatus = ExecutionStatus.Running,
-            };
-        }
-
-        [OneTimeSetUp]
-        public async Task LoginForSuite()
-        {
-            await LoginByAlias(_profile);
-        }
 
         // Shared by both [Test] methods and FillDentalPAFields - logs+screenshots one
         // step, matching the pattern already proven in TC.PriorAuthSearch/TC.SearchRA/

@@ -33,11 +33,10 @@ export class DataGridComponent implements AfterViewInit, OnInit, OnChanges {
   @Input() totalRecords = 0;
   @Input() selectionEnabled: boolean = false;
   @Input() theme: 'purple' | 'light' = 'light';
-  // Below 768px, renders each row as a stacked label/value card instead of forcing the
-  // table into a tiny horizontal-scroll strip (per the task's explicit "don't just shrink
-  // the table" requirement). Defaults on since it's driven entirely by the same `columns`
-  // config every caller already provides - set to false to keep the old table-only (with
-  // horizontal scroll) behavior for a grid that's simple/narrow enough not to need it.
+  @Input() serverSelectionEnabled = false;
+  @Input() resetKey: string | number = '';
+  @Input() initialSortField = '';
+  @Input() initialSortDirection: 'asc' | 'desc' = 'asc';
   @Input() mobileCardView: boolean = true;
 
   // Two-way binding property
@@ -76,50 +75,111 @@ export class DataGridComponent implements AfterViewInit, OnInit, OnChanges {
     });
   }
 
-  ngOnInit() {
+  ngOnInit(): void {
+
     this.pageSize = Number(this.pageSize) || 5;
-    if (this.pagingMode === 'server' || this.sortingMode === 'server') {
-      this.loadServerData();
+
+    this.sortField = this.initialSortField;
+
+    this.sortDirection = this.initialSortDirection;
+
+    if (this.selectionEnabled && !this.serverSelectionEnabled) {
+
+      this.data.forEach(row => {
+        row.selected = row.selected || false;
+      });
+
+      this.updateSelectedRows();
+
     }
 
-    if (this.selectionEnabled) {
-      this.data.forEach((row) => (row.selected = row.selected || false));
-      this.updateSelectedRows(); // initialize selectedRows
-    }
   }
 
-  ngOnChanges(changes: SimpleChanges) {
+  ngOnChanges(changes: SimpleChanges): void {
+
+    if (changes['initialSortField'] &&
+      !changes['initialSortField'].firstChange) {
+
+      this.sortField = this.initialSortField;
+
+    }
+
+    if (changes['initialSortDirection'] &&
+      !changes['initialSortDirection'].firstChange) {
+
+      this.sortDirection = this.initialSortDirection;
+
+    }
+
+    if (
+      changes['resetKey'] &&
+      !changes['resetKey'].firstChange
+    ) {
+
+      this.currentPage = 1;
+
+      this.sortField = this.initialSortField;
+      this.sortDirection = this.initialSortDirection;
+
+    }
+
+    if (
+      changes['pageSize'] &&
+      !changes['pageSize'].firstChange
+    ) {
+
+      this.pageSize = Number(this.pageSize) || 5;
+
+      this.currentPage = 1;
+
+    }
+
     if (changes['data']) {
-      this.clampCurrentPage();
 
       if (this.selectionEnabled && this.data) {
-        // Make sure row.selected exists
-        this.data.forEach((row) => {
+
+        this.data.forEach(row => {
+
           if (row.selected === undefined) {
             row.selected = false;
           }
+
         });
 
-        // Update selectedRows for two-way binding
-        this.updateSelectedRows();
+        if (!this.serverSelectionEnabled) {
+          this.updateSelectedRows();
+        }
+
       }
+
     }
 
-    if (changes['pageSize'] && !changes['pageSize'].firstChange) {
-      this.pageSize = Number(this.pageSize) || 1;
-      this.currentPage = 1;
-      if (this.pagingMode === 'server') this.loadServerData();
-      else this.clampCurrentPage();
-    }
+    if (this.pagingMode === 'client') {
+  this.clampCurrentPage();
+}
+
   }
 
   get pagedData(): any[] {
-    const sorted = this.sortedData;
-    if (!this.pagingEnabled) return sorted;
-    if (this.pagingMode === 'server') return sorted;
 
-    const start = (this.currentPage - 1) * this.pageSize;
-    return sorted.slice(start, start + this.pageSize);
+    const sorted = this.sortedData;
+
+    if (!this.pagingEnabled) {
+      return sorted;
+    }
+
+    if (this.pagingMode === 'server') {
+      return sorted;
+    }
+
+    const start =
+      (this.currentPage - 1) * this.pageSize;
+
+    return sorted.slice(
+      start,
+      start + this.pageSize
+    );
+
   }
 
   get sortedData(): any[] {
@@ -135,32 +195,68 @@ export class DataGridComponent implements AfterViewInit, OnInit, OnChanges {
     });
   }
 
-  changePage(page: number) {
+  changePage(page: number): void {
+
     const total = this.totalPages();
-    if (page < 1 || page > total) return;
-    this.currentPage = page;
-    if (this.pagingMode === 'server') this.loadServerData();
-  }
 
-  changePageSize(size: number) {
-    const newSize = Number(size);
-    if (isNaN(newSize) || newSize <= 0) return;
-    if (newSize === this.pageSize) return;
-    this.pageSize = newSize;
-    this.currentPage = 1;
-    if (this.pagingMode === 'server') this.loadServerData();
-  }
-
-  changeSort(field: string) {
-    if (this.sortField === field) {
-      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
-    } else {
-      this.sortField = field;
-      this.sortDirection = 'asc';
+    if (page < 1 || page > total) {
+      return;
     }
-    if (this.sortingMode === 'server') this.loadServerData();
-    else this.currentPage = 1;
+
+    if (page === this.currentPage) {
+      return;
+    }
+
+    this.currentPage = page;
+
+    if (this.pagingMode === 'server') {
+      this.loadServerData();
+    }
+
   }
+
+  changePageSize(size: number): void {
+
+    const newSize = Number(size);
+
+    if (
+      !Number.isFinite(newSize) ||
+      newSize <= 0
+    ) {
+      return;
+    }
+
+    if (newSize === this.pageSize) {
+      return;
+    }
+
+    this.pageSize = newSize;
+
+    this.currentPage = 1;
+
+    if (this.pagingMode === 'server') {
+      this.loadServerData();
+    }
+
+  }
+
+changeSort(field: string): void {
+
+  if (this.sortField === field) {
+    this.sortDirection =
+      this.sortDirection === 'asc' ? 'desc' : 'asc';
+  } else {
+    this.sortField = field;
+    this.sortDirection = 'asc';
+  }
+
+  this.currentPage = 1;
+
+  if (this.sortingMode === 'server') {
+    this.loadServerData();
+  }
+
+}
 
   loadServerData() {
     if (this.fetchServerData) {
@@ -215,9 +311,84 @@ export class DataGridComponent implements AfterViewInit, OnInit, OnChanges {
   }
 
   /** Update selectedRows property and emit two-way binding event */
-  private updateSelectedRows() {
-    this.selectedRows = this.data.filter((r) => r.selected);
+  private updateSelectedRows(): void {
+
+    const currentPageSelection =
+      this.data.filter(row => row.selected);
+
+    if (this.serverSelectionEnabled) {
+
+      // Parent maintains selections across pages.
+      this.selectedRowsChange.emit(currentPageSelection);
+
+      return;
+
+    }
+
+    // Existing client-side behavior.
+    this.selectedRows = currentPageSelection;
+
     this.selectedRowsChange.emit(this.selectedRows);
+
+  }
+
+  get visiblePages(): (number | null)[] {
+
+    const total = this.totalPages();
+
+    const current = this.currentPage;
+
+    if (total <= 7) {
+
+      return Array.from(
+        { length: total },
+        (_, i) => i + 1
+      );
+
+    }
+
+    const pages = new Set<number>();
+
+    // Always include first and last pages.
+    pages.add(1);
+    pages.add(total);
+
+    // Show pages surrounding current page.
+    for (
+      let page = current - 2;
+      page <= current + 2;
+      page++
+    ) {
+
+      if (page >= 1 && page <= total) {
+        pages.add(page);
+      }
+
+    }
+
+    const sortedPages =
+      Array.from(pages).sort((a, b) => a - b);
+
+    const result: (number | null)[] = [];
+
+    sortedPages.forEach((page, index) => {
+
+      if (index > 0) {
+
+        const previous = sortedPages[index - 1];
+
+        if (page - previous > 1) {
+          result.push(null);
+        }
+
+      }
+
+      result.push(page);
+
+    });
+
+    return result;
+
   }
 
   /** Public method to get selected rows on-demand */
@@ -231,4 +402,5 @@ export class DataGridComponent implements AfterViewInit, OnInit, OnChanges {
     );
     return selectableRows.length === 0;
   }
+
 }

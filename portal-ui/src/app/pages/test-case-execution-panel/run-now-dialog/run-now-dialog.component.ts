@@ -9,13 +9,26 @@ import { CommonModule } from '@angular/common';
 
 import { ModalService } from '@services';
 
+export type RunNowExecutionType =
+  | 'Release'
+  | 'TestSuite'
+  | 'TestCase';
 
 export interface RunNowContext {
+
+  executionType?: RunNowExecutionType;
+
   testCaseName?: string | null;
   testCaseId?: number | null;
+
+  testSuiteName?: string | null;
+  testSuiteId?: number | null;
+
   environmentName?: string | null;
+
   releaseName?: string | null;
   releaseVersion?: string | null;
+
 }
 
 
@@ -55,7 +68,7 @@ export class RunNowDialogComponent
 
   constructor(
     private modalService: ModalService
-  ) {}
+  ) { }
 
 
   ngAfterViewInit(): void {
@@ -68,6 +81,74 @@ export class RunNowDialogComponent
       );
 
     });
+
+  }
+
+  get executionType(): RunNowExecutionType {
+    return this.context?.executionType ?? 'TestCase';
+  }
+
+  get executionTypeLabel(): string {
+
+    switch (this.executionType) {
+
+      case 'Release':
+        return 'Release';
+
+      case 'TestSuite':
+        return 'Test Suite';
+
+      default:
+        return 'Test Case';
+    }
+
+  }
+
+  get executionName(): string {
+
+    switch (this.executionType) {
+
+      case 'Release':
+        return this.context?.releaseName ?? '—';
+
+      case 'TestSuite':
+        return this.context?.testSuiteName ?? '—';
+
+      default:
+        return this.context?.testCaseName ?? '—';
+    }
+
+  }
+
+  get executionId(): number | null {
+
+    switch (this.executionType) {
+
+      case 'TestSuite':
+        return this.context?.testSuiteId ?? null;
+
+      case 'TestCase':
+        return this.context?.testCaseId ?? null;
+
+      default:
+        return null;
+    }
+
+  }
+
+  get executionDescription(): string {
+
+    switch (this.executionType) {
+
+      case 'Release':
+        return 'This release will be queued to run immediately.';
+
+      case 'TestSuite':
+        return 'This test suite will be queued to run immediately.';
+
+      default:
+        return 'This test case will be queued to run immediately using its assigned configuration.';
+    }
 
   }
 

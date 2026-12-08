@@ -757,6 +757,9 @@ namespace AutomationAPI.Repositories
                             ? null
                             : reader.GetInt32(reader.GetOrdinal("Status")),
 
+                        IsSso = !reader.IsDBNull(reader.GetOrdinal("IsSso"))
+                            && reader.GetBoolean(reader.GetOrdinal("IsSso")),
+
                         StatusName = reader.IsDBNull(reader.GetOrdinal("StatusName"))
                             ? string.Empty
                             : reader.GetString(reader.GetOrdinal("StatusName")),

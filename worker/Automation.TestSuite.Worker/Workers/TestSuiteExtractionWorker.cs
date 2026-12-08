@@ -249,7 +249,10 @@ namespace Automation.TestSuite.Worker.Workers
                         testSuite.TestSuiteId,
                         "Extraction Failed");
 
-                    throw;
+                    _logger.LogError(
+                        ex,
+                        "Extraction failed for TestSuiteId {TestSuiteId}",
+                        testSuite.TestSuiteId);
                 }
                 catch (ValidationFailedException ex)
                 {
@@ -257,7 +260,10 @@ namespace Automation.TestSuite.Worker.Workers
                         testSuite.TestSuiteId,
                         "Validation Failed");
 
-                    throw;
+                    _logger.LogError(
+                        ex,
+                        "Validation failed for TestSuiteId {TestSuiteId}",
+                        testSuite.TestSuiteId);
                 }
                 catch (ActivationFailedException ex)
                 {
@@ -265,13 +271,25 @@ namespace Automation.TestSuite.Worker.Workers
                         testSuite.TestSuiteId,
                         "Activation Failed");
 
+                    _logger.LogError(
+                        ex,
+                        "Activation failed for TestSuiteId {TestSuiteId}",
+                        testSuite.TestSuiteId);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
                     throw;
                 }
-                catch
+                catch (Exception ex)
                 {
                     await testSuiteRepository.UpdateStatusAsync(
                         testSuite.TestSuiteId,
                         "Processing Failed");
+
+                    _logger.LogError(
+                        ex,
+                        "Processing failed for TestSuiteId {TestSuiteId}",
+                        testSuite.TestSuiteId);
 
                     throw;
                 }
@@ -281,7 +299,8 @@ namespace Automation.TestSuite.Worker.Workers
             {
                 _logger.LogError(
                     ex,
-                    "Unable to resolve IDocumentRepository");
+                    "TestSuite processing failed for TestSuiteId {TestSuiteId}",
+                    message.TestSuiteId);
 
                 throw;
             }

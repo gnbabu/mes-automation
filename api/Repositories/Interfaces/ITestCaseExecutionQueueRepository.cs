@@ -13,17 +13,23 @@ namespace AutomationAPI.Repositories.Interfaces
         Task<IEnumerable<PendingExecutionQueue>> GetPendingExecutionQueuesAsync();
         Task<int> UpdateQueueStatusAsync(Guid queueId, string status);
 
-        Task<IEnumerable<ReleaseDropdownModel>> GetAssignedReleasesForUserAsync(Guid userId);
+        Task<IEnumerable<ReleaseDropdownModel>> GetAssignedReleasesForUserAsync(Guid userId, bool canViewAll);
 
         Task<IEnumerable<AssignmentDropdownModel>> GetAssignmentsForUserAsync(Guid userId, int releaseId);
 
         Task<ReleaseExecutionSummaryModel> GetReleaseExecutionSummaryAsync(int releaseId, Guid userId);
 
-        Task<IEnumerable<AssignedTestCaseModel>> GetReleaseTestCasesAsync(int releaseId, Guid userId);
+        Task<PagedResult<AssignedTestCaseModel>> GetReleaseTestCasesAsync(
+            int releaseId,
+            Guid userId,
+            int pageNumber,
+            int pageSize,
+            string sortField,
+            string sortDirection);
 
-        Task<IEnumerable<ExecutionEnvironmentModel>> GetMyEnvironmentsAsync(Guid userId);
+        Task<IEnumerable<ExecutionEnvironmentModel>> GetMyEnvironmentsAsync(Guid userId, bool canViewAll);
 
-        Task<IEnumerable<MyReleaseModel>> GetReleasesByEnvironmentAsync(int environmentId, Guid userId);
+        Task<IEnumerable<MyReleaseModel>> GetReleasesByEnvironmentAsync(int environmentId, Guid userId, bool canViewAll);
 
         Task<TestCaseExecutionHistoryPageDto?> GetExecutionHistoryPageAsync(
             int testCaseAssignmentId,
@@ -42,6 +48,55 @@ namespace AutomationAPI.Repositories.Interfaces
             Guid userId,
             bool canViewAll
         );
+
+        Task<PagedResult<ReleaseExecutionGridModel>> GetReleaseExecutionGridAsync(
+            int environmentId,
+            Guid userId,
+            bool canViewAll,
+            int pageNumber,
+            int pageSize,
+            string sortField,
+            string sortDirection);
+
+        Task<ReleaseExecutionInfoModel?> GetReleaseForExecutionAsync(
+            int releaseId,
+            Guid userId,
+            bool canViewAll);
+
+        Task<ExecutionHistoryByTypePageDto?> GetExecutionHistoryByTypeAsync(
+            int executionTypeId,
+            int entityId,
+            Guid userId,
+            bool canViewAll,
+            int pageNumber,
+            int pageSize,
+            string sortField,
+            string sortDirection,
+            string? status,
+            string? browser,
+            string dateRange,
+            string? searchText);
+
+        Task<PagedResult<TestSuiteExecutionGridModel>> GetTestSuiteExecutionGridAsync(
+            int environmentId,
+            Guid userId,
+            bool canViewAll,
+            int pageNumber,
+            int pageSize,
+            string sortField,
+            string sortDirection);
+
+        Task<TestSuiteExecutionInfoModel?> GetTestSuiteForExecutionAsync(
+            int testSuiteId,
+            int releaseId,
+            Guid userId,
+            bool canViewAll);
+
+        Task<ExecutionDashboardStatsModel> GetExecutionDashboardStatsAsync(
+            int environmentId,
+            int executionTypeId,
+            Guid userId,
+            bool canViewAll);
 
     }
 }

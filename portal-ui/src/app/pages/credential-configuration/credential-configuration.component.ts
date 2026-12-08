@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
-  OnInit
+  OnInit,
+  OnDestroy
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -14,10 +15,13 @@ import {
   IEnvironmentModel,
   ILoginUserModel,
   ILoginUserRequestDto,
-  ILoginUserTestCaseAssignmentRequest,
   ICredentialAssignmentLoginUser,
   INavigation,
-  ILoginUserRole
+  ILoginUserRole,
+  IRequiredLoginResponse,
+  IRequiredLoginAssignment,
+  ISaveLoginAliasAssignmentsRequest,
+  ILoginAliasTestCaseAssignment
 } from '@interfaces';
 
 import {
@@ -27,6 +31,13 @@ import {
   LoginUserService,
   NavigationService
 } from '@services';
+
+import {
+  Subject,
+  debounceTime,
+  distinctUntilChanged,
+  takeUntil
+} from 'rxjs';
 
 import {
   AppDropdownComponent
@@ -51,13 +62,37 @@ import {
     './credential-configuration.component.css'
 })
 export class CredentialConfigurationComponent
-  implements OnInit {
+  implements OnInit, OnDestroy {
 
   /*
    * ==========================================================
    * ENVIRONMENT
    * ==========================================================
    */
+  /* ==========================================================
+   * TEST CASE PAGINATION
+   * ========================================================== */
+
+
+  /* ==========================================================
+   * TEST CASE PAGINATION
+   * ========================================================== */
+
+  pageNumber = 1;
+
+  pageSize = 10;
+
+  totalCount = 0;
+
+  totalPages = 0;
+
+  pageSizeOptions = [10, 25, 50];
+
+  private testCaseSearchSubject = new Subject<string>();
+
+  private destroy$ = new Subject<void>();
+
+  private assignmentRequestVersion = 0;
 
   environments: IEnvironmentModel[] = [];
 
@@ -68,6 +103,23 @@ export class CredentialConfigurationComponent
   environmentTextAccessor =
     (environment: IEnvironmentModel): string =>
       environment.environmentName ?? '';
+
+  /* ==========================================================
+  * LOGIN ALIAS ASSIGNMENTS
+  * ========================================================== */
+
+  selectedAliasTestCase:
+    ILoginAliasTestCaseAssignment | null = null;
+
+  requiredLoginResponse:
+    IRequiredLoginResponse | null = null;
+
+  loginAliasAssignments:
+    IRequiredLoginAssignment[] = [];
+
+  loadingRequiredLogins = false;
+
+  savingLoginBindings = false;
 
   /*
    * ==========================================================
@@ -127,7 +179,7 @@ export class CredentialConfigurationComponent
       release.releaseName ?? '';
 
   testCaseAssignments:
-    ICredentialTestCaseAssignment[] = [];
+    ILoginAliasTestCaseAssignment[] = [];
 
   selectedAssignmentTestCaseIds:
     number[] = [];
@@ -165,6 +217,7 @@ export class CredentialConfigurationComponent
   savingAssignments = false;
 
   showPassword = false;
+  showTotpSecret = false;
 
   constructor(
     private envService: EnvironmentService,
@@ -176,13 +229,40 @@ export class CredentialConfigurationComponent
   }
 
   ngOnInit(): void {
+
     this.permission =
       this.navigationService.getPermission(
         'CREDENTIAL_CONFIGURATION'
       );
+
     this.loadEnvironments();
     this.loadAuthenticationTypes();
     this.loadLoginUserRoles();
+
+    this.testCaseSearchSubject
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+
+        this.pageNumber = 1;
+
+        this.clearLoginAliasSelection();
+
+        this.loadTestCaseAssignments();
+      });
+  }
+
+  ngOnDestroy(): void {
+
+    this.assignmentRequestVersion++;
+
+    this.destroy$.next();
+    this.destroy$.complete();
+
+    this.testCaseSearchSubject.complete();
   }
 
   /*
@@ -215,6 +295,82 @@ export class CredentialConfigurationComponent
       });
   }
 
+  selectTestCaseForAliases(
+    assignment: ILoginAliasTestCaseAssignment
+  ): void {
+
+    if (!this.permission?.canEdit) {
+      return;
+    }
+
+    this.selectedAliasTestCase = assignment;
+
+    this.requiredLoginResponse = null;
+
+    this.loginAliasAssignments = [];
+
+    this.loadRequiredLogins(
+      assignment.assignmentTestCaseId
+    );
+  }
+
+  private loadRequiredLogins(
+    testCaseAssignmentId: number
+  ): void {
+
+    this.loadingRequiredLogins = true;
+
+    this.loginUserService
+      .getRequiredLogins(testCaseAssignmentId)
+      .subscribe({
+
+        next: response => {
+
+          if (
+            this.selectedAliasTestCase
+              ?.assignmentTestCaseId !==
+            testCaseAssignmentId
+          ) {
+            return;
+          }
+
+          this.requiredLoginResponse = response;
+
+          this.loginAliasAssignments =
+            (response.requiredLogins ?? [])
+              .map(item => ({ ...item }));
+
+          this.loadingRequiredLogins = false;
+        },
+
+        error: error => {
+
+          if (
+            this.selectedAliasTestCase
+              ?.assignmentTestCaseId !==
+            testCaseAssignmentId
+          ) {
+            return;
+          }
+
+          console.error(
+            'Failed to load required login aliases:',
+            error
+          );
+
+          this.requiredLoginResponse = null;
+
+          this.loginAliasAssignments = [];
+
+          this.loadingRequiredLogins = false;
+
+          this.toaster.error(
+            'Failed to load required login aliases.'
+          );
+        }
+      });
+  }
+
   onEnvironmentChange(): void {
     this.startAdd();
 
@@ -234,6 +390,14 @@ export class CredentialConfigurationComponent
 
     this.primaryAssignmentTestCaseIds = [];
 
+    this.assignmentRequestVersion++;
+
+    this.pageNumber = 1;
+
+    this.totalCount = 0;
+
+    this.totalPages = 0;
+
     this.resetSummary();
 
     if (!this.selectedEnvironment) {
@@ -243,6 +407,10 @@ export class CredentialConfigurationComponent
     this.loadLoginUsers();
 
     this.loadConfigurationSummary();
+
+    this.clearLoginAliasSelection();
+
+    this.loadAssignmentReleases();
 
     // Do NOT load releases here.
     // Releases depend on the credential that the user selects.
@@ -436,8 +604,24 @@ export class CredentialConfigurationComponent
 
       password: '',
 
+      totpSecret: '',
+
       isActive: true
     };
+  }
+
+  toggleTotpSecretVisibility(): void {
+    this.showTotpSecret = !this.showTotpSecret;
+  }
+
+  onAuthenticationTypeChange(): void {
+    this.showTotpSecret = false;
+
+    if (
+      this.selectedAuthenticationTypeName !== 'OHID IOP'
+    ) {
+      this.model.totpSecret = '';
+    }
   }
 
   startAdd(): void {
@@ -447,6 +631,7 @@ export class CredentialConfigurationComponent
       this.emptyModel();
 
     this.showPassword = false;
+    this.showTotpSecret = false;
 
     this.setDefaultAuthenticationType();
   }
@@ -487,12 +672,14 @@ export class CredentialConfigurationComponent
        * existing encrypted credential.
        */
       password: '',
+      totpSecret: '',
 
       isActive:
         loginUser.isActive
     };
 
     this.showPassword = false;
+    this.showTotpSecret = false;
   }
 
   cancelEdit(): void {
@@ -610,7 +797,15 @@ export class CredentialConfigurationComponent
               ?.loginUserId ===
             loginUser.loginUserId
           ) {
-            this.clearAssignmentSelection();
+            if (
+              this.loginAliasAssignments.some(
+                item => item.loginUserId === loginUser.loginUserId
+              )
+            ) {
+              this.clearLoginAliasSelection();
+            }
+
+            this.loadTestCaseAssignments();
           }
 
           this.loadLoginUsers();
@@ -737,24 +932,118 @@ export class CredentialConfigurationComponent
   ): void {
 
     if (releaseId != null) {
-      this.selectedReleaseId =
-        releaseId;
+      this.selectedReleaseId = releaseId;
     }
+
+    this.assignmentRequestVersion++;
 
     this.testCaseAssignments = [];
 
-    this.selectedAssignmentTestCaseIds = [];
+    this.testCaseSearch = '';
 
-    this.primaryAssignmentTestCaseIds = [];
+    this.pageNumber = 1;
 
-    if (
-      !this.selectedReleaseId ||
-      !this.selectedLoginUser
-    ) {
+    this.totalCount = 0;
+    this.totalPages = 0;
+
+    this.clearLoginAliasSelection();
+
+    if (!this.selectedReleaseId) {
       return;
     }
 
     this.loadTestCaseAssignments();
+  }
+
+  /* ==========================================================
+ * SAVE LOGIN ALIAS BINDINGS
+ * ========================================================== */
+
+  saveLoginAliasAssignments(): void {
+
+    if (
+      !this.permission?.canEdit ||
+      !this.selectedAliasTestCase ||
+      this.loadingRequiredLogins ||
+      this.savingLoginBindings ||
+      !this.requiredLoginResponse
+    ) {
+      return;
+    }
+
+    const testCaseAssignmentId =
+      this.selectedAliasTestCase.assignmentTestCaseId;
+
+    /*
+     * Include only aliases with selected accounts.
+     *
+     * Missing aliases are intentionally omitted
+     * because partial assignments are supported.
+     */
+    const bindings = this.loginAliasAssignments
+      .filter(item =>
+        item.loginUserId != null &&
+        item.isAssigned
+      )
+      .map(item => ({
+        alias: item.alias,
+        loginUserId: item.loginUserId!
+      }));
+
+    const request: ISaveLoginAliasAssignmentsRequest = {
+      bindings
+    };
+
+    this.savingLoginBindings = true;
+
+    this.loginUserService
+      .saveLoginBindings(
+        testCaseAssignmentId,
+        request
+      )
+      .subscribe({
+
+        next: () => {
+
+          this.savingLoginBindings = false;
+
+          this.toaster.success(
+            'Login alias assignments saved successfully.'
+          );
+
+          /*
+           * Refresh assignment status from SQL.
+           */
+          this.loadRequiredLogins(
+            testCaseAssignmentId
+          );
+
+          /*
+           * Refresh credential counts.
+           */
+          this.loadLoginUsers();
+
+          this.loadConfigurationSummary();
+
+          this.loadTestCaseAssignments();
+        },
+
+        error: error => {
+
+          this.savingLoginBindings = false;
+
+          console.error(
+            'Failed to save login alias assignments:',
+            error
+          );
+
+          this.toaster.error(
+            error?.error?.message ??
+            error?.error ??
+            'Failed to save login alias assignments.'
+          );
+        }
+      });
   }
 
   /*
@@ -764,66 +1053,73 @@ export class CredentialConfigurationComponent
    */
 
   private loadTestCaseAssignments(): void {
+
     if (
       !this.selectedEnvironment ||
-      !this.selectedReleaseId ||
-      !this.selectedLoginUser
+      !this.selectedReleaseId
     ) {
       return;
     }
 
+    const environmentId =
+      this.selectedEnvironment.environmentId;
+
+    const releaseId =
+      this.selectedReleaseId;
+
+    const requestVersion =
+      ++this.assignmentRequestVersion;
+
     this.loadingAssignments = true;
 
     this.loginUserService
-      .getTestCaseAssignments(
-        this.selectedEnvironment
-          .environmentId,
-
-        this.selectedReleaseId,
-
-        this.selectedLoginUser
-          .loginUserId
+      .getAssignmentsByRelease(
+        environmentId,
+        releaseId,
+        this.pageNumber,
+        this.pageSize,
+        this.testCaseSearch.trim()
+      )
+      .pipe(
+        takeUntil(this.destroy$)
       )
       .subscribe({
-        next: assignments => {
+
+        next: response => {
+
+          if (
+            requestVersion !==
+            this.assignmentRequestVersion
+          ) {
+            return;
+          }
 
           this.testCaseAssignments =
-            assignments ?? [];
+            response.items ?? [];
 
-          /*
-          * Restore all test-case assignments that already
-          * include the selected credential.
-          */
-          this.selectedAssignmentTestCaseIds =
-            this.testCaseAssignments
-              .filter(
-                item =>
-                  item.isAssignedToSelectedCredential
-              )
-              .map(
-                item =>
-                  item.assignmentTestCaseId
-              );
+          this.totalCount =
+            response.totalCount ?? 0;
 
-          /*
-          * Restore test-case assignments where the selected
-          * credential is currently the primary login.
-          */
-          this.primaryAssignmentTestCaseIds =
-            this.testCaseAssignments
-              .filter(
-                item =>
-                  item.isSelectedCredentialPrimary
-              )
-              .map(
-                item =>
-                  item.assignmentTestCaseId
-              );
+          this.totalPages =
+            response.totalPages ?? 0;
+
+          this.pageNumber =
+            response.pageNumber ?? 1;
+
+          this.pageSize =
+            response.pageSize ?? 10;
 
           this.loadingAssignments = false;
         },
 
         error: error => {
+
+          if (
+            requestVersion !==
+            this.assignmentRequestVersion
+          ) {
+            return;
+          }
 
           console.error(
             'Failed to load test case assignments:',
@@ -832,9 +1128,8 @@ export class CredentialConfigurationComponent
 
           this.testCaseAssignments = [];
 
-          this.selectedAssignmentTestCaseIds = [];
-
-          this.primaryAssignmentTestCaseIds = [];
+          this.totalCount = 0;
+          this.totalPages = 0;
 
           this.loadingAssignments = false;
 
@@ -845,29 +1140,55 @@ export class CredentialConfigurationComponent
       });
   }
 
-  get filteredTestCaseAssignments():
-    ICredentialTestCaseAssignment[] {
+  goToPage(page: number): void {
 
-    const search =
-      this.testCaseSearch
-        ?.trim()
-        .toLowerCase();
-
-    if (!search) {
-      return this.testCaseAssignments;
+    if (
+      page < 1 ||
+      page > this.totalPages ||
+      page === this.pageNumber ||
+      this.loadingAssignments
+    ) {
+      return;
     }
 
-    return this.testCaseAssignments
-      .filter(
-        item =>
-          item.testCaseName
-            ?.toLowerCase()
-            .includes(search) ||
+    this.pageNumber = page;
 
-          item.testCaseNumber
-            ?.toLowerCase()
-            .includes(search)
-      );
+    this.clearLoginAliasSelection();
+
+    this.loadTestCaseAssignments();
+  }
+
+  onPageSizeChange(): void {
+
+    this.pageNumber = 1;
+
+    this.clearLoginAliasSelection();
+
+    this.loadTestCaseAssignments();
+  }
+
+  get paginationStart(): number {
+
+    if (this.totalCount === 0) {
+      return 0;
+    }
+
+    return (this.pageNumber - 1) *
+      this.pageSize + 1;
+  }
+
+  get paginationEnd(): number {
+
+    return Math.min(
+      this.pageNumber * this.pageSize,
+      this.totalCount
+    );
+  }
+
+  get filteredTestCaseAssignments():
+    ILoginAliasTestCaseAssignment[] {
+
+    return this.testCaseAssignments;
   }
 
   isTestCaseSelected(
@@ -1045,92 +1366,6 @@ export class CredentialConfigurationComponent
     }
   }
 
-  async saveAssignments():
-    Promise<void> {
-
-    if (
-      !this.permission?.canEdit ||
-      !this.selectedEnvironment ||
-      !this.selectedReleaseId ||
-      !this.selectedLoginUser ||
-      this.savingAssignments
-    ) {
-      return;
-    }
-
-    const request:
-      ILoginUserTestCaseAssignmentRequest = {
-
-      loginUserId:
-        this.selectedLoginUser
-          .loginUserId,
-
-      environmentId:
-        this.selectedEnvironment
-          .environmentId,
-
-      releaseId:
-        this.selectedReleaseId,
-
-      assignmentTestCaseIds:
-        [
-          ...this
-            .selectedAssignmentTestCaseIds
-        ],
-
-      primaryAssignmentTestCaseIds:
-        this.primaryAssignmentTestCaseIds
-          .filter(
-            assignmentTestCaseId =>
-              this.selectedAssignmentTestCaseIds
-                .includes(
-                  assignmentTestCaseId
-                )
-          )
-    };
-
-    this.savingAssignments = true;
-
-    this.loginUserService
-      .saveTestCaseAssignments(request)
-      .subscribe({
-        next: () => {
-
-          this.toaster.success(
-            'Credential assignments saved successfully.'
-          );
-
-          this.savingAssignments = false;
-
-          /*
-           * Refresh both sides because the table's
-           * assigned-test count may have changed.
-           */
-          this.loadTestCaseAssignments();
-
-          this.loadLoginUsers();
-
-          this.loadConfigurationSummary();
-        },
-
-        error: error => {
-
-          console.error(
-            'Failed to save test case credential assignments:',
-            error
-          );
-
-          this.savingAssignments = false;
-
-          this.toaster.error(
-            error?.error?.message ??
-            error?.error ??
-            'Failed to save test case credential assignments.'
-          );
-        }
-      });
-  }
-
   cancelAssignments(): void {
     this.selectedLoginUser = null;
 
@@ -1248,16 +1483,22 @@ export class CredentialConfigurationComponent
   }
 
   get isInvalid(): boolean {
+    const isNew =
+      this.editingLoginUserId == null;
+
     return (
       !this.selectedEnvironment ||
-      !this.model.userRole
-        ?.trim() ||
-      !this.model.userName
-        ?.trim() ||
+      !this.model.userRole?.trim() ||
+      !this.model.userName?.trim() ||
       !this.model.authenticationTypeId ||
       (
-        this.editingLoginUserId == null &&
+        isNew &&
         !this.model.password?.trim()
+      ) ||
+      (
+        isNew &&
+        this.isIopAuthentication &&
+        !this.model.totpSecret?.trim()
       )
     );
   }
@@ -1275,6 +1516,14 @@ export class CredentialConfigurationComponent
       ?.authenticationTypeName ?? '';
   }
 
+  get isIopAuthentication(): boolean {
+    return (
+      this.selectedAuthenticationTypeName
+        .trim()
+        .toLowerCase() === 'ohid iop'
+    );
+  }
+
   get isEditing(): boolean {
     return this.editingLoginUserId != null;
   }
@@ -1282,6 +1531,150 @@ export class CredentialConfigurationComponent
   openEnvironmentHelp(): void {
     alert(
       'Credential Configuration lets you manage your environment-specific login accounts and assign those credentials to your test case assignments.'
+    );
+  }
+
+  onLoginAliasAccountChange(
+    alias: string,
+    loginUserId: number | null
+  ): void {
+
+    const assignment =
+      this.loginAliasAssignments.find(
+        item =>
+          item.alias.toLowerCase() ===
+          alias.toLowerCase()
+      );
+
+    if (!assignment) {
+      return;
+    }
+
+    const selectedAccount =
+      this.loginUsers.find(
+        user =>
+          user.loginUserId === loginUserId
+      );
+
+    assignment.loginUserId =
+      selectedAccount?.loginUserId ?? null;
+
+    assignment.userName =
+      selectedAccount?.userName ?? null;
+
+    assignment.userRole =
+      selectedAccount?.userRole ?? null;
+
+    assignment.isAssigned =
+      selectedAccount != null &&
+      selectedAccount.isActive;
+  }
+
+  get requiredAliasCount(): number {
+    return this.loginAliasAssignments.length;
+  }
+
+  get assignedAliasCount(): number {
+    return this.loginAliasAssignments.filter(
+      item => item.isAssigned
+    ).length;
+  }
+
+  get remainingAliasCount(): number {
+    return this.requiredAliasCount -
+      this.assignedAliasCount;
+  }
+
+  get isAliasAssignmentComplete(): boolean {
+    return this.remainingAliasCount === 0;
+  }
+
+  private clearLoginAliasSelection(): void {
+
+    this.selectedAliasTestCase = null;
+
+    this.requiredLoginResponse = null;
+
+    this.loginAliasAssignments = [];
+
+    this.loadingRequiredLogins = false;
+
+    this.savingLoginBindings = false;
+  }
+
+  loginUserTextAccessor = (
+    loginUser: ILoginUserModel
+  ): string => {
+    return `${loginUser.userRole} · ${loginUser.userName}`;
+  };
+
+  clearSelectedAliasTestCase(): void {
+    this.clearLoginAliasSelection();
+  }
+
+  private loadAssignmentReleases(): void {
+
+    if (!this.selectedEnvironment) {
+      return;
+    }
+
+    const environmentId =
+      this.selectedEnvironment.environmentId;
+
+    this.loginUserService
+      .getAssignmentReleases(environmentId)
+      .subscribe({
+
+        next: releases => {
+
+          // Ignore a response for a previous environment.
+          if (
+            this.selectedEnvironment?.environmentId !==
+            environmentId
+          ) {
+            return;
+          }
+
+          this.releaseOptions = releases ?? [];
+
+          if (this.releaseOptions.length === 1) {
+
+            this.selectedReleaseId =
+              this.releaseOptions[0].releaseId;
+
+            this.onReleaseChange(
+              this.selectedReleaseId
+            );
+          }
+        },
+
+        error: error => {
+
+          if (
+            this.selectedEnvironment?.environmentId !==
+            environmentId
+          ) {
+            return;
+          }
+
+          console.error(
+            'Failed to load assignment releases:',
+            error
+          );
+
+          this.releaseOptions = [];
+
+          this.toaster.error(
+            'Failed to load assignment releases.'
+          );
+        }
+      });
+  }
+
+  onTestCaseSearchChange(): void {
+
+    this.testCaseSearchSubject.next(
+      this.testCaseSearch.trim()
     );
   }
 }

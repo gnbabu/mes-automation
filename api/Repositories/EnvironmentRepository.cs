@@ -76,14 +76,27 @@ namespace AutomationAPI.Repositories
             return result.FirstOrDefault();
         }
 
-        public async Task SoftDeleteAsync(int environmentId, int? modifiedBy = null)
+        public async Task SoftDeleteAsync(
+            int environmentId,
+            Guid modifiedBy)
         {
             var parameters = new[]
             {
-                new SqlParameter("@EnvironmentId", environmentId),
-                new SqlParameter("@ModifiedBy", (object?)modifiedBy ?? DBNull.Value)
+                new SqlParameter(
+                    "@EnvironmentId",
+                    environmentId),
+
+                new SqlParameter(
+                    "@ModifiedBy",
+                    System.Data.SqlDbType.UniqueIdentifier)
+                {
+                    Value = modifiedBy
+                }
             };
-            await _db.ExecuteNonQueryAsync(SqlDbConstants.EnvironmentSoftDelete, parameters);
+
+            await _db.ExecuteNonQueryAsync(
+                SqlDbConstants.EnvironmentSoftDelete,
+                parameters);
         }
 
         public async Task HardDeleteAsync(int environmentId)
@@ -96,20 +109,51 @@ namespace AutomationAPI.Repositories
         {
             return new EnvironmentModel
             {
-                EnvironmentId = reader.GetInt32(reader.GetOrdinal("EnvironmentId")),
-                EnvironmentName = reader.GetString(reader.GetOrdinal("EnvironmentName")),
-                Description = reader.GetNullableString("Description") ?? string.Empty,
-                IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
+                EnvironmentId = reader.GetInt32(
+                    reader.GetOrdinal("EnvironmentId")),
+
+                EnvironmentName = reader.GetString(
+                    reader.GetOrdinal("EnvironmentName")),
+
+                Description = reader.GetNullableString("Description")
+                    ?? string.Empty,
+
+                IsActive = reader.GetBoolean(
+                    reader.GetOrdinal("IsActive")),
+
                 EnvironmentUrl = reader.GetNullableString("EnvironmentUrl"),
-                RequiresAuthentication = reader.GetBoolean(reader.GetOrdinal("RequiresAuthentication")),
-                EnableSso = reader.GetBoolean(reader.GetOrdinal("EnableSso")),
-                CreatedOn = reader.GetDateTime(reader.GetOrdinal("CreatedOn")),
-                UserName = reader.GetString(reader.GetOrdinal("UserName")),
-                Email = reader.GetString(reader.GetOrdinal("Email")),
+
+                RequiresAuthentication = reader.GetBoolean(
+                    reader.GetOrdinal("RequiresAuthentication")),
+
+                EnableSso = reader.GetBoolean(
+                    reader.GetOrdinal("EnableSso")),
+
+                CreatedBy = reader.IsDBNull(
+                    reader.GetOrdinal("UserID"))
+                        ? Guid.Empty
+                        : reader.GetGuid(
+                            reader.GetOrdinal("UserID")),
+
+                CreatedOn = reader.GetDateTime(
+                    reader.GetOrdinal("CreatedOn")),
+
+                UserName = reader.GetNullableString("UserName")
+                    ?? string.Empty,
+
+                Email = reader.GetNullableString("Email")
+                    ?? string.Empty,
+
                 ModifiedByName = reader.GetNullableString("ModifiedByName"),
-                ReleaseCount = reader.GetInt32(reader.GetOrdinal("ReleaseCount")),
-                HeaderColorStart = reader.GetNullableString("HeaderColorStart") ?? string.Empty,
-                HeaderColorEnd = reader.GetNullableString("HeaderColorEnd") ?? string.Empty
+
+                ReleaseCount = reader.GetInt32(
+                    reader.GetOrdinal("ReleaseCount")),
+
+                HeaderColorStart = reader.GetNullableString("HeaderColorStart")
+                    ?? string.Empty,
+
+                HeaderColorEnd = reader.GetNullableString("HeaderColorEnd")
+                    ?? string.Empty
             };
         }
     }

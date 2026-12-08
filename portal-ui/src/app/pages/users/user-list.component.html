@@ -57,33 +57,70 @@
 </ng-template>
 
 <!-- Actions -->
+<!-- Actions -->
 <ng-template #actionsTemplate let-row>
+
   <div
-    *ngIf="permission?.canEdit"
+    *ngIf="permission?.canEdit || permission?.canDelete"
     class="actions-wrapper">
 
+    <!-- Edit -->
     <button
+      *ngIf="permission?.canEdit"
       type="button"
       class="action-button"
       (click)="editUserClicked(row)">
+
       <i class="fas fa-pen"></i>
       Edit
+
     </button>
 
-    <div class="form-check form-switch switch-wrapper">
+    <!-- Activate / Deactivate -->
+    <div
+      *ngIf="permission?.canEdit"
+      class="form-check form-switch switch-wrapper">
+
       <input
         class="form-check-input"
         type="checkbox"
         role="switch"
         [id]="'user-active-' + row.userId"
         [checked]="row.isApproved"
-        [attr.aria-label]="
-          row.isApproved
-            ? 'Deactivate user'
-            : 'Activate user'
-        "
+        [disabled]="row.userId === currentUserId"
+        [attr.aria-label]="row.isApproved
+          ? 'Deactivate user'
+          : 'Activate user'"
         (change)="toggleActive(row)" />
+
     </div>
 
+    <!-- Delete -->
+    <button
+      *ngIf="permission?.canDelete && row.userId !== currentUserId"
+      type="button"
+      class="action-button delete-button"
+      (click)="deleteUserClicked(row)">
+
+      <i class="fas fa-trash-alt"></i>
+      Delete
+
+    </button>
+
   </div>
+
+</ng-template>
+<!-- Login Type -->
+<ng-template #loginTypeTemplate let-row>
+  <span
+    class="login-type-badge"
+    [ngClass]="row.isSso ? 'login-sso' : 'login-internal'">
+
+    <i
+      class="fas"
+      [ngClass]="row.isSso ? 'fa-shield-alt' : 'fa-key'">
+    </i>
+
+    {{ row.isSso ? 'SSO' : 'Internal' }}
+  </span>
 </ng-template>

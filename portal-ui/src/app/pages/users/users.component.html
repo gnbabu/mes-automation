@@ -129,6 +129,10 @@
 </div>
 <div *ngIf="!showForm" class="table-card">
   <h5>Users List</h5>
-  <app-user-list *ngIf="!showForm" [users]="filteredUsers" (editUser)="onEditUser($event)">
+  <app-user-list
+    [users]="filteredUsers"
+    [currentUserId]="currentUserId"
+    (editUser)="onEditUser($event)"
+    (deleteUser)="onDeleteUser($event)">
   </app-user-list>
 </div>

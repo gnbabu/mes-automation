@@ -120,18 +120,16 @@ namespace AutomationAPI.Repositories
                     "@PortalUserId",
                     SqlDbType.UniqueIdentifier)
                 {
-                    Value =
-                        request.PortalUserId.HasValue
-                            ? request.PortalUserId.Value
-                            : DBNull.Value
+                    Value = request.PortalUserId.HasValue
+                        ? request.PortalUserId.Value
+                        : DBNull.Value
                 },
 
                 new SqlParameter(
                     "@AuthenticationTypeId",
                     SqlDbType.Int)
                 {
-                    Value =
-                        request.AuthenticationTypeId
+                    Value = request.AuthenticationTypeId
                 },
 
                 new SqlParameter(
@@ -151,24 +149,12 @@ namespace AutomationAPI.Repositories
                 },
 
                 new SqlParameter(
-                    "@EncryptedPassword",
-                    SqlDbType.NVarChar,
-                    1000)
-                {
-                    Value =
-                        CredentialCipher.Encrypt(
-                            request.Password ??
-                            string.Empty)
-                },
-
-                new SqlParameter(
                     "@CreatedBy",
                     SqlDbType.UniqueIdentifier)
                 {
-                    Value =
-                        request.CreatedBy.HasValue
-                            ? request.CreatedBy.Value
-                            : DBNull.Value
+                    Value = request.CreatedBy.HasValue
+                        ? request.CreatedBy.Value
+                        : DBNull.Value
                 }
             };
 
@@ -177,49 +163,86 @@ namespace AutomationAPI.Repositories
                 parameters);
         }
 
-        public async Task<bool> UpdateAsync(
-    LoginUserRequestDto request,
-    Guid portalUserId)
+        public async Task<bool> UpdateSecretIdAsync(
+            int loginUserId,
+            string secretId,
+            Guid modifiedBy)
         {
             var parameters = new[]
             {
-        new SqlParameter(
-            "@LoginUserId",
-            request.LoginUserId!),
+                new SqlParameter(
+                    "@LoginUserId",
+                    SqlDbType.Int)
+                {
+                    Value = loginUserId
+                },
 
-        new SqlParameter(
-            "@PortalUserId",
-            portalUserId),
+                new SqlParameter(
+                    "@SecretId",
+                    SqlDbType.NVarChar,
+                    500)
+                {
+                    Value = secretId
+                },
 
-        new SqlParameter(
-            "@AuthenticationTypeId",
-            request.AuthenticationTypeId),
+                new SqlParameter(
+                    "@PortalUserId",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = modifiedBy
+                },
 
-        new SqlParameter(
-            "@UserRole",
-            request.UserRole),
+                new SqlParameter(
+                    "@ModifiedBy",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = modifiedBy
+                }
+            };
 
-        new SqlParameter(
-            "@UserName",
-            request.UserName),
+            var rowsAffected =
+                await _db.ExecuteScalarAsync<int>(
+                    SqlDbConstants.LoginUserUpdateSecretId,
+                    parameters);
 
-        new SqlParameter(
-            "@EncryptedPassword",
-            string.IsNullOrWhiteSpace(
-                request.Password)
-                ? DBNull.Value
-                : CredentialCipher.Encrypt(
-                    request.Password)),
+            return rowsAffected > 0;
+        }
 
-        new SqlParameter(
-            "@IsActive",
-            request.IsActive ?? true),
+        public async Task<bool> UpdateAsync(
+            LoginUserRequestDto request,
+            Guid portalUserId)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@LoginUserId",
+                    request.LoginUserId!),
 
-        new SqlParameter(
-            "@ModifiedBy",
-            (object?)request.ModifiedBy ??
-            DBNull.Value)
-    };
+                new SqlParameter(
+                    "@PortalUserId",
+                    portalUserId),
+
+                new SqlParameter(
+                    "@AuthenticationTypeId",
+                    request.AuthenticationTypeId),
+
+                new SqlParameter(
+                    "@UserRole",
+                    request.UserRole),
+
+                new SqlParameter(
+                    "@UserName",
+                    request.UserName),
+
+                new SqlParameter(
+                    "@IsActive",
+                    request.IsActive ?? true),
+
+                new SqlParameter(
+                    "@ModifiedBy",
+                    (object?)request.ModifiedBy ??
+                    DBNull.Value)
+            };
 
             var rowsAffected =
                 await _db.ExecuteScalarAsync<int>(
@@ -297,9 +320,24 @@ namespace AutomationAPI.Repositories
             };
         }
 
-        public async Task<
-    IEnumerable<AuthenticationTypeModel>>
-    GetAuthenticationTypesAsync()
+        public async Task<string?> GetSecretIdAsync(int loginUserId)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@LoginUserId",
+                    SqlDbType.Int)
+                {
+                    Value = loginUserId
+                }
+            };
+
+            return await _db.ExecuteScalarAsync<string?>(
+                SqlDbConstants.LoginUserGetSecretId,
+                parameters);
+        }
+
+        public async Task<IEnumerable<AuthenticationTypeModel>> GetAuthenticationTypesAsync()
         {
             return await _db.ExecuteReaderAsync(
                 SqlDbConstants
@@ -433,7 +471,27 @@ namespace AutomationAPI.Repositories
                             "IsSelectedCredential")) &&
                     reader.GetBoolean(
                         reader.GetOrdinal(
-                            "IsSelectedCredential"))
+                            "IsSelectedCredential")),
+
+                TestSuiteId =
+                    reader.GetInt32(
+                        reader.GetOrdinal("TestSuiteId")),
+
+                                ActiveLocationPath =
+                    reader.GetNullableString("ActiveLocationPath")
+                    ?? string.Empty,
+
+                                EntryAssembly =
+                    reader.GetNullableString("EntryAssembly")
+                    ?? string.Empty,
+
+                                EntryClass =
+                    reader.GetNullableString("EntryClass")
+                    ?? string.Empty,
+
+                                EntryMethod =
+                    reader.GetNullableString("EntryMethod")
+                    ?? string.Empty
             };
         }
 
@@ -479,7 +537,12 @@ namespace AutomationAPI.Repositories
                             row.TestCaseName,
                             row.TestCaseNumber,
                             row.AssignedUserId,
-                            row.AssignedUserName
+                            row.AssignedUserName,
+                            row.TestSuiteId,
+                            row.ActiveLocationPath,
+                            row.EntryAssembly,
+                            row.EntryClass,
+                            row.EntryMethod
                         })
                 .Select(
                     group =>
@@ -503,6 +566,23 @@ namespace AutomationAPI.Repositories
 
                             AssignedUserName =
                                 group.Key.AssignedUserName,
+
+                            TestSuiteId =
+                                group.Key.TestSuiteId,
+
+                            ActiveLocationPath =
+                                group.Key.ActiveLocationPath,
+
+                            EntryAssembly =
+                                group.Key.EntryAssembly,
+
+                            EntryClass =
+                                group.Key.EntryClass,
+
+                            EntryMethod =
+                                group.Key.EntryMethod,
+
+                            RequiredLogins = new List<string>(),
 
                             AssignedCredentials =
                                 group
@@ -823,6 +903,449 @@ namespace AutomationAPI.Repositories
                                 reader.GetOrdinal(
                                     "IsActive"))
                     });
+        }
+
+        public async Task<RequiredLoginMetadataModel?> GetRequiredLoginMetadataAsync(
+            int testCaseAssignmentId,
+            Guid portalUserId)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@TestCaseAssignmentId",
+                    SqlDbType.Int)
+                {
+                    Value = testCaseAssignmentId
+                },
+
+                new SqlParameter(
+                    "@PortalUserId",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = portalUserId
+                }
+            };
+
+            var results =
+                await _db.ExecuteReaderAsync(
+                    SqlDbConstants.LoginUserGetRequiredLoginMetadata,
+                    parameters,
+                    reader => new RequiredLoginMetadataModel
+                    {
+                        TestCaseAssignmentId =
+                            reader.GetInt32(
+                                reader.GetOrdinal("TestCaseAssignmentId")),
+
+                        EnvironmentId =
+                            reader.GetInt32(
+                                reader.GetOrdinal("EnvironmentId")),
+
+                        ReleaseId =
+                            reader.GetInt32(
+                                reader.GetOrdinal("ReleaseId")),
+
+                        TestCaseId =
+                            reader.GetInt32(
+                                reader.GetOrdinal("TestCaseId")),
+
+                        TestCaseName =
+                            reader.GetNullableString("TestCaseName")
+                            ?? string.Empty,
+
+                        TestSuiteId =
+                            reader.GetInt32(
+                                reader.GetOrdinal("TestSuiteId")),
+
+                        TestSuiteName =
+                            reader.GetNullableString("TestSuiteName")
+                            ?? string.Empty,
+
+                        ActiveLocationPath =
+                            reader.GetNullableString("ActiveLocationPath")
+                            ?? string.Empty,
+
+                        EntryAssembly =
+                            reader.GetNullableString("EntryAssembly")
+                            ?? string.Empty,
+
+                        EntryClass =
+                            reader.GetNullableString("EntryClass")
+                            ?? string.Empty,
+
+                        EntryMethod =
+                            reader.GetNullableString("EntryMethod")
+                            ?? string.Empty
+                    });
+
+            return results.FirstOrDefault();
+        }
+
+        public async Task<IEnumerable<AssignedLoginAliasModel>> GetAssignedLoginAliasesAsync(
+            int testCaseAssignmentId,
+            Guid portalUserId)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@TestCaseAssignmentId",
+                    testCaseAssignmentId),
+
+                new SqlParameter(
+                    "@PortalUserId",
+                    portalUserId)
+            };
+
+            return await _db.ExecuteReaderAsync(
+                SqlDbConstants.LoginUserGetAssignedLoginAliases,
+                parameters,
+                reader => new AssignedLoginAliasModel
+                {
+                    TestCaseAssignmentLoginUserId =
+                        reader.GetInt32(
+                            reader.GetOrdinal(
+                                "TestCaseAssignmentLoginUserId")),
+
+                    TestCaseAssignmentId =
+                        reader.GetInt32(
+                            reader.GetOrdinal(
+                                "TestCaseAssignmentId")),
+
+                    LoginAlias =
+                        reader.GetString(
+                            reader.GetOrdinal("LoginAlias")),
+
+                    LoginUserId =
+                        reader.GetInt32(
+                            reader.GetOrdinal("LoginUserId")),
+
+                    UserName =
+                        reader.GetString(
+                            reader.GetOrdinal("UserName")),
+
+                    UserRole =
+                        reader.GetString(
+                            reader.GetOrdinal("UserRole")),
+
+                    IsActive =
+                        reader.GetBoolean(
+                            reader.GetOrdinal("IsActive")),
+
+                    AuthenticationTypeId =
+                        reader.GetInt32(
+                            reader.GetOrdinal("AuthenticationTypeId")),
+
+                    AuthenticationTypeName =
+                        reader.GetNullableString(
+                            "AuthenticationTypeName")
+                        ?? string.Empty
+                });
+        }
+
+        public async Task SaveLoginAliasAssignmentsAsync(
+            int testCaseAssignmentId,
+            Guid portalUserId,
+            Guid modifiedBy,
+            IReadOnlyList<LoginAliasAssignmentItem> bindings)
+        {
+            var table = new DataTable();
+
+            table.Columns.Add(
+                "LoginAlias",
+                typeof(string));
+
+            table.Columns.Add(
+                "LoginUserId",
+                typeof(int));
+
+            foreach (var binding in bindings)
+            {
+                table.Rows.Add(
+                    binding.Alias.Trim(),
+                    binding.LoginUserId);
+            }
+
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@TestCaseAssignmentId",
+                    SqlDbType.Int)
+                {
+                    Value = testCaseAssignmentId
+                },
+
+                new SqlParameter(
+                    "@PortalUserId",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = portalUserId
+                },
+
+                new SqlParameter(
+                    "@ModifiedBy",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = modifiedBy
+                },
+
+                new SqlParameter(
+                    "@Assignments",
+                    SqlDbType.Structured)
+                {
+                    TypeName = "aut.LoginAliasAssignmentList",
+                    Value = table
+                }
+            };
+
+            await _db.ExecuteScalarAsync<int>(
+                SqlDbConstants.LoginUserSaveLoginAliasAssignments,
+                parameters);
+        }
+
+        public async Task<IEnumerable<CredentialReleaseOptionModel>> GetAssignmentReleasesAsync(
+            int environmentId,
+            Guid portalUserId)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@EnvironmentId",
+                    SqlDbType.Int)
+                {
+                    Value = environmentId
+                },
+
+                new SqlParameter(
+                    "@PortalUserId",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = portalUserId
+                }
+            };
+
+            return await _db.ExecuteReaderAsync(
+                SqlDbConstants.LoginUserGetAssignmentReleases,
+                parameters,
+                reader => new CredentialReleaseOptionModel
+                {
+                    ReleaseId =
+                        reader.GetInt32(
+                            reader.GetOrdinal("ReleaseId")),
+
+                    ReleaseName =
+                        reader.GetNullableString("ReleaseName")
+                        ?? string.Empty
+                });
+        }
+
+        public async Task<LoginAliasTestCaseAssignmentPagedResult> GetAssignmentsByReleaseAsync(
+            int environmentId,
+            int releaseId,
+            Guid portalUserId,
+            int pageNumber,
+            int pageSize,
+            string? search)
+        {
+            var result = new LoginAliasTestCaseAssignmentPagedResult
+            {
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            };
+
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@EnvironmentId",
+                    SqlDbType.Int)
+                {
+                    Value = environmentId
+                },
+
+                new SqlParameter(
+                    "@ReleaseId",
+                    SqlDbType.Int)
+                {
+                    Value = releaseId
+                },
+
+                new SqlParameter(
+                    "@PortalUserId",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = portalUserId
+                },
+
+                new SqlParameter(
+                    "@PageNumber",
+                    SqlDbType.Int)
+                {
+                    Value = pageNumber
+                },
+
+                new SqlParameter(
+                    "@PageSize",
+                    SqlDbType.Int)
+                {
+                    Value = pageSize
+                },
+
+                new SqlParameter(
+                    "@Search",
+                    SqlDbType.NVarChar,
+                    200)
+                {
+                    Value = string.IsNullOrWhiteSpace(search)
+                        ? DBNull.Value
+                        : search.Trim()
+                }
+            };
+
+            await _db.ExecuteMultipleReaderAsync(
+                SqlDbConstants.LoginUserGetAssignmentsByRelease,
+                parameters,
+                async reader =>
+                {
+                    /*
+                     * RESULT SET 1:
+                     * Paginated test case assignments.
+                     */
+                    while (await reader.ReadAsync())
+                    {
+                        result.Items.Add(
+                            new LoginAliasTestCaseAssignmentModel
+                            {
+                                AssignmentTestCaseId =
+                                    reader.GetInt32(
+                                        reader.GetOrdinal(
+                                            "AssignmentTestCaseId")),
+
+                                TestCaseId =
+                                    reader.GetInt32(
+                                        reader.GetOrdinal(
+                                            "TestCaseId")),
+
+                                TestCaseName =
+                                    reader.GetNullableString(
+                                        "TestCaseName")
+                                    ?? string.Empty,
+
+                                TestCaseNumber =
+                                    reader.GetNullableString(
+                                        "TestCaseNumber")
+                                    ?? string.Empty,
+
+                                TestSuiteId =
+                                    reader.GetInt32(
+                                        reader.GetOrdinal("TestSuiteId")),
+
+                                                                ActiveLocationPath =
+                                    reader.GetNullableString("ActiveLocationPath")
+                                    ?? string.Empty,
+
+                                                                EntryAssembly =
+                                    reader.GetNullableString("EntryAssembly")
+                                    ?? string.Empty,
+
+                                                                EntryClass =
+                                    reader.GetNullableString("EntryClass")
+                                    ?? string.Empty,
+
+                                                                EntryMethod =
+                                    reader.GetNullableString("EntryMethod")
+                                    ?? string.Empty
+                            });
+                    }
+
+                    /*
+                     * RESULT SET 2:
+                     * Pagination metadata.
+                     */
+                    if (await reader.NextResultAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            result.TotalCount =
+                                reader.GetInt32(
+                                    reader.GetOrdinal("TotalCount"));
+
+                            result.PageNumber =
+                                reader.GetInt32(
+                                    reader.GetOrdinal("PageNumber"));
+
+                            result.PageSize =
+                                reader.GetInt32(
+                                    reader.GetOrdinal("PageSize"));
+
+                            result.TotalPages =
+                                reader.GetInt32(
+                                    reader.GetOrdinal("TotalPages"));
+                        }
+                    }
+                });
+
+            return result;
+        }
+
+        public async Task<ResolvedLoginAliasModel?> ResolveLoginAliasAsync(
+            int testCaseAssignmentId,
+            string loginAlias)
+        {
+            if (testCaseAssignmentId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(testCaseAssignmentId));
+            }
+
+            if (string.IsNullOrWhiteSpace(loginAlias))
+            {
+                throw new ArgumentException(
+                    "Login alias is required.",
+                    nameof(loginAlias));
+            }
+
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@TestCaseAssignmentId",
+                    SqlDbType.Int)
+                {
+                    Value = testCaseAssignmentId
+                },
+
+                new SqlParameter(
+                    "@LoginAlias",
+                    SqlDbType.NVarChar,
+                    100)
+                {
+                    Value = loginAlias.Trim()
+                }
+            };
+
+            var results = (
+                await _db.ExecuteReaderAsync(
+                    SqlDbConstants.LoginUserResolveLoginAlias,
+                    parameters,
+                    reader => new ResolvedLoginAliasModel
+                    {
+                        LoginUserId = reader.GetInt32(
+                            reader.GetOrdinal("LoginUserId")),
+
+                        UserName = reader.GetString(
+                            reader.GetOrdinal("UserName")),
+
+                        AuthenticationTypeId = reader.GetInt32(
+                            reader.GetOrdinal("AuthenticationTypeId"))
+                    })
+            ).ToList();
+
+            if (results.Count > 1)
+            {
+                throw new InvalidOperationException(
+                    $"Multiple login users are mapped to alias " +
+                    $"'{loginAlias}' for TestCaseAssignmentId=" +
+                    $"{testCaseAssignmentId}.");
+            }
+
+            return results.FirstOrDefault();
         }
 
     }

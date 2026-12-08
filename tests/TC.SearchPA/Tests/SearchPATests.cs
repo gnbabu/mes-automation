@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using OpenQA.Selenium;
 using Selenium.BaseComponents.Attributes;
 using Selenium.BaseComponents.Pages;
 using Selenium.BaseComponents.Utilities;
@@ -7,102 +8,25 @@ using TestDataModels;
 
 namespace TC.PriorAuthSearch.Tests
 {
-    [TestFixture("TechAdmin")]
+    [TestFixture]
     [TestDataFlow(typeof(SearchPAScenarios))]
-    [TestDataNote("Provider", "Provider whose Search PA page is opened. Shared by every test case in this class.")]
-    [TestDataNote("Each of the other sections below (PayerOnly, Approved, Pend, DentalType, ... FutureDateOfBirth) is one independent search for its own test case - fill in only the fields that scenario needs; any field left blank is simply not typed into the search form.")]
-    [TestDataNote("PayerName defaults to 'Ohio Department of Medicaid' in every scenario that doesn't override it, since the application requires a Payer Name to search at all - MissingPayer explicitly clears it to trigger that validation.")]
-    [TestDataNote("AllowNoResults (present on every scenario): set to true when 'No search results found' is itself an acceptable outcome for that scenario (e.g. a Saved/Pend status that may have zero matching PAs in a given environment) - the test still fails on any other outcome (a validation message or a timeout).")]
-    [TestDataNote("EnforceFilterMatch (present on every scenario): when true, any returned row that doesn't match the scenario's own filters fails the test immediately; when false (the default), mismatches are only logged, not failed - useful while the application's own filtering is still being verified.")]
-    [TestDataNote("ExpectedMessage (negative scenarios only): the test fails unless the page's message contains this text - leave empty to only verify that no PA was returned, without checking the wording of the message.")]
-    [TestDataNote("ExpectedStatus / ExpectedAssignmentTypeCode / ExpectedProcedurePrefix (positive scenarios): what each returned row is checked against - set these to match whatever Status/AssignmentType the scenario actually searches with.")]
+    [TestDataNote("SearchCriteria", "One search per test case: the member to look up and the From/To DOS eligibility window. \"No records returned\" counts as a completed search.")]
+    [TestDataNote("SearchCriteria", "Optional. Leave empty to search by Medicaid Billing Number and date of birth only.", Field = "Ssn")]
     public class SearchPATests : BaseFeatureFixture
     {
         private const string FilterRule = "Every result row must match the selected filters; rows that don't are listed as failures.";
-        private TestCaseExecutionLog _testCaseExecutionLog = null!;
+        private TestCaseExecutionLog _log = null!;
+        private Screeshots? _screenshots;
         private SearchPASteps _steps = null!;
-        private readonly string _profile;
+        private readonly List<string> _captions = new();
 
-        public SearchPATests(string profile)
+
+        [SetUp]
+        public void BeforeTest()
         {
-            _profile = profile;
+            _screenshots = null;
+            _captions.Clear();
         }
-
-        [OneTimeSetUp]
-        public async Task LoginForSuite()
-        {
-            await LoginByAlias(_profile);
-        }
-
-        private void LogStep(string stepName, string message)
-        {
-            _testCaseExecutionLog.StepName = stepName;
-
-            _testCaseExecutionLog.LogMessage = message;
-
-            var testCaseExecutionLogId = APIGateway.SaveTestCaseLog(_testCaseExecutionLog);
-
-            try
-            {
-                var screenshotBytes = Common.PrintScreenShot(TestWebDriver, stepName);
-
-                if (screenshotBytes == null || screenshotBytes.Length == 0)
-                {
-                    TestContext.WriteLine(
-                        $"Screenshot skipped for '{stepName}': " +
-                        "browser returned no image data.");
-
-                    return;
-                }
-
-                APIGateway.SaveExecutionScreenshot(
-                    new ExecutionScreenshotUpload
-                    {
-                        ExecutionId = ExecutionId,
-                        TestCaseAssignmentId = TestCaseAssignmentId,
-                        TestCaseExecutionLogId = testCaseExecutionLogId,
-                        Caption = stepName,
-                        FileBytes = screenshotBytes,
-                        FileName = $"{SanitizeFileName(stepName)}.png",
-                        ContentType = "image/png"
-                    });
-            }
-            catch (Exception ex)
-            {
-                /*
-                 * Screenshot failure must never fail the
-                 * actual automated test.
-                 */
-                TestContext.WriteLine(
-                    $"Screenshot capture/upload failed for " +
-                    $"'{stepName}': {ex.Message}");
-            }
-        }
-
-        private static string SanitizeFileName(string value)
-        {
-            var result =
-                string.IsNullOrWhiteSpace(value)
-                    ? "Screenshot"
-                    : value.Trim();
-
-            foreach (
-                var invalidCharacter in
-                Path.GetInvalidFileNameChars()
-            )
-            {
-                result =
-                    result.Replace(
-                        invalidCharacter,
-                        '-');
-            }
-
-            return result.Replace(
-                ' ',
-                '-');
-        }
-
-        #region New Test Scenarios
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Author("Vishnuvardhan Reddy")]
@@ -110,116 +34,133 @@ namespace TC.PriorAuthSearch.Tests
         [Property("Priority", "High"), Property("TestCaseId", "TCSearchPA")]
         [TestDataFlow(typeof(SearchPAScenarios))]
         [TestDataNote("Provider", "Provider whose Search PA page is opened.")]
-        public void NavigateToSeachPAPage()
+        public async Task NavigateToSeachPAPage()
         {
+            await LoginByAlias("TechAdmin");
             StartLog("TCSearchPA");
             LogStep("Login to PNM", "Login to PNM succesfully...!");
             var data = TestData.Load<SearchPAScenarios>();
             OpenSearchPA(data.Provider.ProviderMedicaidId);
-            LogStep("Test case executed successfully...!", "Search PA page shown");
+            LogStep("Test case executed successfully...!", "Search PA page shown", screenshot: false);
         }
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Search with Payer Name only returns PAs")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_SPA_01")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("PayerOnly", "Positive: Payer Name only; at least one PA must be returned.")]
-        public void PayerOnly_ReturnsPAs() => Positive("TC_SPA_01", d => d.PayerOnly);
+        public Task PayerOnly_ReturnsPAs() => Positive("TC_SPA_01", d => d.PayerOnly);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Status Approved returns only APPROVED PAs")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_SPA_02")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("Approved", FilterRule)]
-        public void StatusApproved_ReturnsApprovedPAs() => Positive("TC_SPA_02", d => d.Approved);
+
+        public Task StatusApproved_ReturnsApprovedPAs() => Positive("TC_SPA_02", d => d.Approved);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Status Pend returns only pended PAs")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_SPA_03")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("Pend", FilterRule)]
-        public void StatusPend_ReturnsPendedPAs() => Positive("TC_SPA_03", d => d.Pend);
+
+        public Task StatusPend_ReturnsPendedPAs() => Positive("TC_SPA_03", d => d.Pend);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Status Saved returns only SAVED PAs (or no results)")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_SPA_04")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("Saved", FilterRule + " AllowNoResults accepts 'No search results found'.")]
-        public void StatusSaved_ReturnsSavedPAs() => Positive("TC_SPA_04", d => d.Saved);
+
+        public Task StatusSaved_ReturnsSavedPAs() => Positive("TC_SPA_04", d => d.Saved);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Assignment Type Dental returns only Dental PAs")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_SPA_05")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("DentalType", FilterRule + " Dental = Assignment Type 03 with D procedure codes.")]
-        public void AssignmentDental_ReturnsDentalPAs() => Positive("TC_SPA_05", d => d.DentalType);
+
+        public Task AssignmentDental_ReturnsDentalPAs() => Positive("TC_SPA_05", d => d.DentalType);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Assignment Type Wheelchairs returns only Professional (Wheelchairs) PAs")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_SPA_06")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("WheelchairsType", FilterRule + " Wheelchairs (Professional) = Assignment Type 19.")]
-        public void AssignmentWheelchairs_ReturnsProfessionalPAs() => Positive("TC_SPA_06", d => d.WheelchairsType);
+
+        public Task AssignmentWheelchairs_ReturnsProfessionalPAs() => Positive("TC_SPA_06", d => d.WheelchairsType);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Assignment Type Hospital Inpatient returns only Institutional PAs")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_SPA_07")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("HospitalInpatientType", FilterRule + " Hospital Inpatient (Institutional) = Assignment Type 34.")]
-        public void AssignmentHospitalInpatient_ReturnsInstitutionalPAs() => Positive("TC_SPA_07", d => d.HospitalInpatientType);
+
+        public Task AssignmentHospitalInpatient_ReturnsInstitutionalPAs() => Positive("TC_SPA_07", d => d.HospitalInpatientType);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Dental + Approved returns only approved Dental PAs")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_08")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("DentalApproved", FilterRule)]
-        public void DentalApproved_ReturnsMatchingPAs() => Positive("TC_SPA_08", d => d.DentalApproved);
+
+        public Task DentalApproved_ReturnsMatchingPAs() => Positive("TC_SPA_08", d => d.DentalApproved);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Dental + Pend returns only pended Dental PAs")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_09")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("DentalPend", FilterRule)]
-        public void DentalPend_ReturnsMatchingPAs() => Positive("TC_SPA_09", d => d.DentalPend);
+
+        public Task DentalPend_ReturnsMatchingPAs() => Positive("TC_SPA_09", d => d.DentalPend);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Dental + Saved returns only saved Dental PAs (or no results)")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_10")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("DentalSaved", FilterRule)]
-        public void DentalSaved_ReturnsMatchingPAs() => Positive("TC_SPA_10", d => d.DentalSaved);
+
+        public Task DentalSaved_ReturnsMatchingPAs() => Positive("TC_SPA_10", d => d.DentalSaved);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Wheelchairs + Approved returns only approved Professional PAs")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_11")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("WheelchairsApproved", FilterRule)]
-        public void WheelchairsApproved_ReturnsMatchingPAs() => Positive("TC_SPA_11", d => d.WheelchairsApproved);
+
+        public Task WheelchairsApproved_ReturnsMatchingPAs() => Positive("TC_SPA_11", d => d.WheelchairsApproved);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Wheelchairs + Pend returns only pended Professional PAs")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_12")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("WheelchairsPend", FilterRule)]
-        public void WheelchairsPend_ReturnsMatchingPAs() => Positive("TC_SPA_12", d => d.WheelchairsPend);
+
+        public Task WheelchairsPend_ReturnsMatchingPAs() => Positive("TC_SPA_12", d => d.WheelchairsPend);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Wheelchairs + Saved returns only saved Professional PAs (or no results)")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_13")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("WheelchairsSaved", FilterRule)]
-        public void WheelchairsSaved_ReturnsMatchingPAs() => Positive("TC_SPA_13", d => d.WheelchairsSaved);
+
+        public Task WheelchairsSaved_ReturnsMatchingPAs() => Positive("TC_SPA_13", d => d.WheelchairsSaved);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Hospital Inpatient + Approved returns only approved Institutional PAs")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_14")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("HospitalInpatientApproved", FilterRule)]
-        public void HospitalInpatientApproved_ReturnsMatchingPAs() => Positive("TC_SPA_14", d => d.HospitalInpatientApproved);
+
+        public Task HospitalInpatientApproved_ReturnsMatchingPAs() => Positive("TC_SPA_14", d => d.HospitalInpatientApproved);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Hospital Inpatient + Pend returns only pended Institutional PAs")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_15")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("HospitalInpatientPend", FilterRule)]
-        public void HospitalInpatientPend_ReturnsMatchingPAs() => Positive("TC_SPA_15", d => d.HospitalInpatientPend);
+
+        public Task HospitalInpatientPend_ReturnsMatchingPAs() => Positive("TC_SPA_15", d => d.HospitalInpatientPend);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Hospital Inpatient + Saved returns only saved Institutional PAs (or no results)")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_16")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("HospitalInpatientSaved", FilterRule)]
-        public void HospitalInpatientSaved_ReturnsMatchingPAs() => Positive("TC_SPA_16", d => d.HospitalInpatientSaved);
+
+        public Task HospitalInpatientSaved_ReturnsMatchingPAs() => Positive("TC_SPA_16", d => d.HospitalInpatientSaved);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Search by PA number returns exactly that PA and opens it")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_SPA_17")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("ByPaNumber", "Positive: exactly the PA number entered must be returned; its link must open the PA.")]
-        public void ByPaNumber_ReturnsThatPA()
+
+        public async Task ByPaNumber_ReturnsThatPA()
         {
             var (scenario, rows) = RunPositive("TC_SPA_17", d => d.ByPaNumber);
             if (!rows.Any(r => Cell(r, "PA Number").Equals(scenario.PriorAuthorizationNumber, StringComparison.OrdinalIgnoreCase)))
@@ -231,33 +172,36 @@ namespace TC.PriorAuthSearch.Tests
             if (!opened && scenario.EnforceFilterMatch)
                 Fail(openMessage);
             LogStep("Open PA", opened ? openMessage : $"Not enforced (EnforceFilterMatch is off): {openMessage}");
-            LogStep("Test case executed successfully...!", $"{scenario.PriorAuthorizationNumber} found in the search results.");
+            LogStep("Test case executed successfully...!", $"{scenario.PriorAuthorizationNumber} found in the search results.", screenshot: false);
         }
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Search by Medicaid Billing Number returns only that member's PAs")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_SPA_18")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("ByMedicaidId", FilterRule)]
-        public void ByMedicaidId_ReturnsMemberPAs() => Positive("TC_SPA_18", d => d.ByMedicaidId);
+
+        public Task ByMedicaidId_ReturnsMemberPAs() => Positive("TC_SPA_18", d => d.ByMedicaidId);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Max Records limits the number of returned PAs")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_19")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("MaxRecords", "Positive: no more rows than Max Records (5, 20, 50 or 100).")]
-        public void MaxRecords_LimitsRows()
+
+        public async Task MaxRecords_LimitsRows()
         {
             var (scenario, rows) = RunPositive("TC_SPA_19", d => d.MaxRecords);
             var max = int.Parse(scenario.MaxRecords);
             if (rows.Count > max)
                 Fail($"Max Records {max} returned {rows.Count} rows.");
-            LogStep("Test case executed successfully...!", $"{rows.Count} row(s) for Max Records {max}.");
+            LogStep("Test case executed successfully...!", $"{rows.Count} row(s) for Max Records {max}.", screenshot: false);
         }
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Clear resets the search fields and results")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_20")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("Clear", "Searches with these values, then Clear must reset every field and remove the results.")]
-        public void Clear_ResetsSearch()
+
+        public async Task Clear_ResetsSearch()
         {
             var (scenario, result) = RunSearch("TC_SPA_20", d => d.Clear);
             LogStep("Search before Clear", $"{result.Outcome}: {result.Rows.Count} row(s)");
@@ -282,49 +226,56 @@ namespace TC.PriorAuthSearch.Tests
             LogStep("After Clear", problems.Count == 0 ? "All fields reset, no results shown" : string.Join("; ", problems));
             if (problems.Count > 0)
                 Fail("Clear didn't reset the search: " + string.Join("; ", problems));
-            LogStep("Test case executed successfully...!", "Clear reset the search.");
+            LogStep("Test case executed successfully...!", "Clear reset the search.", screenshot: false);
         }
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Payer Name not selected shows the required message")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_21")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("MissingPayer", "Negative: no rows; the message must contain ExpectedMessage.")]
-        public void MissingPayer_ShowsRequired() => Negative("TC_SPA_21", d => d.MissingPayer);
+
+        public Task MissingPayer_ShowsRequired() => Negative("TC_SPA_21", d => d.MissingPayer);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Unknown PA number returns no results")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_22")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("UnknownPaNumber", "Negative: no rows; the message must contain ExpectedMessage.")]
-        public void UnknownPaNumber_ReturnsNoResults() => Negative("TC_SPA_22", d => d.UnknownPaNumber);
+
+        public Task UnknownPaNumber_ReturnsNoResults() => Negative("TC_SPA_22", d => d.UnknownPaNumber);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Invalid Medicaid Billing Number returns no PAs")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_23")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("InvalidMedicaidId", "Negative: no rows (validation message or no results).")]
-        public void InvalidMedicaidId_ReturnsNoPAs() => Negative("TC_SPA_23", d => d.InvalidMedicaidId);
+
+        public Task InvalidMedicaidId_ReturnsNoPAs() => Negative("TC_SPA_23", d => d.InvalidMedicaidId);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "PA Effective Date after PA Expiration Date shows a validation message")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_24")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("EffectiveAfterExpiration", "Negative: no rows; the message must contain ExpectedMessage.")]
-        public void EffectiveAfterExpiration_ShowsValidation() => Negative("TC_SPA_24", d => d.EffectiveAfterExpiration);
+
+        public Task EffectiveAfterExpiration_ShowsValidation() => Negative("TC_SPA_24", d => d.EffectiveAfterExpiration);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Dental PA number with Assignment Type Hospital Inpatient returns no results")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_25")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("PaNumberTypeMismatch", "Negative: no rows; the message must contain ExpectedMessage.")]
-        public void PaNumberTypeMismatch_ReturnsNoResults() => Negative("TC_SPA_25", d => d.PaNumberTypeMismatch);
+
+        public Task PaNumberTypeMismatch_ReturnsNoResults() => Negative("TC_SPA_25", d => d.PaNumberTypeMismatch);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Future date of birth returns no PAs")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_SPA_26")]
         [TestDataFlow(typeof(SearchPAScenarios)), TestDataNote("FutureDateOfBirth", "Negative: no rows (validation message or no results).")]
-        public void FutureDateOfBirth_ReturnsNoPAs() => Negative("TC_SPA_26", d => d.FutureDateOfBirth);
 
-        private void Positive(string testCaseId, Func<SearchPAScenarios, SearchPAScenario> pick)
+        public Task FutureDateOfBirth_ReturnsNoPAs() => Negative("TC_SPA_26", d => d.FutureDateOfBirth);
+
+        private async Task Positive(string testCaseId, Func<SearchPAScenarios, SearchPAScenario> pick)
         {
+            await LoginByAlias("TechAdmin");
             var (_, rows) = RunPositive(testCaseId, pick);
-            LogStep("Test case executed successfully...!", $"{rows.Count} PA(s) returned, all matching the filters.");
+            LogStep("Test case executed successfully...!", $"{rows.Count} PA(s) returned, all matching the filters.", screenshot: false);
         }
 
         private (SearchPAScenario Scenario, IReadOnlyList<Dictionary<string, string>> Rows) RunPositive(string testCaseId, Func<SearchPAScenarios, SearchPAScenario> pick)
@@ -339,12 +290,11 @@ namespace TC.PriorAuthSearch.Tests
             if (result.Outcome != PASearchOutcome.Found)
                 Fail($"No PAs found for {Filters(scenario)}: {result.Outcome} {result.Message}".Trim());
 
-            var rowDescriptions = new List<string>();
             var mismatches = new List<string>();
             foreach (var row in result.Rows)
             {
                 var problems = RowProblems(scenario, row);
-                rowDescriptions.Add(Describe(row) + (problems.Count > 0 ? "  ✗ " + string.Join(", ", problems) : ""));
+                LogStep($"PA {Cell(row, "PA Number")}", Describe(row) + (problems.Count > 0 ? "  ✗ " + string.Join(", ", problems) : ""), screenshot: false);
                 if (problems.Count > 0)
                     mismatches.Add($"{Cell(row, "PA Number")} ({string.Join(", ", problems)})");
             }
@@ -352,15 +302,15 @@ namespace TC.PriorAuthSearch.Tests
             var summary = $"{mismatches.Count} of {result.Rows.Count} row(s) don't match {Filters(scenario)}: " + string.Join("; ", mismatches.Take(10)) + (mismatches.Count > 10 ? " …" : "");
             if (mismatches.Count > 0 && scenario.EnforceFilterMatch)
                 Fail(summary);
-            LogStep("Filter check", (mismatches.Count == 0
+            LogStep("Filter check", mismatches.Count == 0
                 ? $"All {result.Rows.Count} row(s) match {Filters(scenario)}."
-                : $"Not enforced (EnforceFilterMatch is off): {summary}")
-                + RowDetail(rowDescriptions));
+                : $"Not enforced (EnforceFilterMatch is off): {summary}", screenshot: false);
             return (scenario, result.Rows);
         }
 
-        private void Negative(string testCaseId, Func<SearchPAScenarios, SearchPAScenario> pick)
+        private async Task Negative(string testCaseId, Func<SearchPAScenarios, SearchPAScenario> pick)
         {
+            await LoginByAlias("TechAdmin");
             var (scenario, result) = RunSearch(testCaseId, pick);
             var message = result.Outcome == PASearchOutcome.NoResults && !result.Message.Contains("No search results found", StringComparison.OrdinalIgnoreCase)
                 ? $"No search results found {result.Message}".Trim()
@@ -373,19 +323,19 @@ namespace TC.PriorAuthSearch.Tests
             if (result.Outcome == PASearchOutcome.Found)
             {
                 var matching = result.Rows.Where(r => RowProblems(scenario, r).Count == 0).ToList();
-                var rowDescriptions = result.Rows.Select(Describe).ToList();
+                foreach (var row in result.Rows)
+                    LogStep($"PA {Cell(row, "PA Number")}", Describe(row), screenshot: false);
                 if (matching.Count > 0 || scenario.EnforceFilterMatch)
                     Fail($"Expected no PAs matching {Filters(scenario)}, but {(matching.Count > 0 ? matching.Count : result.Rows.Count)} were returned, e.g. {Describe((matching.Count > 0 ? matching : result.Rows.ToList())[0])}");
                 LogStep("Test case executed successfully...!",
-                    $"No PA matching {Filters(scenario)} was returned; the search listed {result.Rows.Count} unrelated PA(s) (filters not applied by the application)."
-                    + RowDetail(rowDescriptions));
+                    $"No PA matching {Filters(scenario)} was returned; the search listed {result.Rows.Count} unrelated PA(s) (filters not applied by the application).", screenshot: false);
                 return;
             }
 
             if (!string.IsNullOrWhiteSpace(scenario.ExpectedMessage) && !message.Contains(scenario.ExpectedMessage, StringComparison.OrdinalIgnoreCase))
                 Fail($"Expected a message containing \"{scenario.ExpectedMessage}\", but the page showed \"{message}\".");
 
-            LogStep("Test case executed successfully...!", $"Search was rejected as expected: {message}");
+            LogStep("Test case executed successfully...!", $"Search was rejected as expected: {message}", screenshot: false);
         }
 
         private (SearchPAScenario Scenario, PASearchResult Result) RunSearch(string testCaseId, Func<SearchPAScenarios, SearchPAScenario> pick)
@@ -408,9 +358,6 @@ namespace TC.PriorAuthSearch.Tests
             _steps.OpenSearchPA(providerMedicaidId);
             LogStep("Search PA", $"Opened Search PA for provider {providerMedicaidId}");
         }
-
-        private static string RowDetail(List<string> rowDescriptions) =>
-            rowDescriptions.Count == 0 ? "" : Environment.NewLine + string.Join(Environment.NewLine, rowDescriptions.Take(20)) + (rowDescriptions.Count > 20 ? Environment.NewLine + "…" : "");
 
         private static List<string> RowProblems(SearchPAScenario s, Dictionary<string, string> row)
         {
@@ -453,21 +400,48 @@ namespace TC.PriorAuthSearch.Tests
 
         private void StartLog(string testCaseId)
         {
-            _testCaseExecutionLog = new TestCaseExecutionLog
+            _log = new TestCaseExecutionLog
             {
                 ExecutionId = ExecutionId,
                 TestCaseAssignmentId = TestCaseAssignmentId,
                 LogLevel = TestCaseLogLevel.Info,
-                ExecutionStatus = ExecutionStatus.Running
+                ExecutionStatus = ExecutionStatus.Running,
             };
+            _screenshots = new Screeshots { TestCaseAssignmentId = TestCaseAssignmentId, screenShot = new List<byte[]>() };
         }
 
         private void Fail(string message)
         {
-            LogStep("Test case failed", message);
+            LogStep("Test case failed", message, screenshot: false);
             Assert.Fail(message);
         }
 
-        #endregion
+        private void LogStep(string stepName, string message, bool screenshot = true)
+        {
+            _log.StepName = stepName;
+            _log.LogMessage = message;
+            APIGateway.SaveTestCaseLog(_log);
+            if (!screenshot || _screenshots?.screenShot == null) return;
+            _screenshots.screenShot.Add(Common.PrintScreenShot(TestWebDriver, stepName));
+            _captions.Add(stepName);
+        }
+
+        [TearDown]
+        public void AfterTest()
+        {
+            if (_screenshots?.screenShot == null || !_screenshots.screenShot.Any() || (_screenshots.TestCaseAssignmentId == 0 && !LocalRun.IsActive))
+                return;
+
+            APIGateway.SaveMethodScreenShots(_screenshots.screenShot
+                .Select((screen, index) => new TestScreenshot
+                {
+                    ID = index + 1,
+                    TestCaseAssignmentId = _screenshots.TestCaseAssignmentId,
+                    Caption = index < _captions.Count ? _captions[index] : $"Screenshot_{index + 1}",
+                    Screenshot = $"data:image/png;base64,{Convert.ToBase64String(screen)}",
+                    TakenAt = DateTime.Now,
+                })
+                .ToList());
+        }
     }
 }

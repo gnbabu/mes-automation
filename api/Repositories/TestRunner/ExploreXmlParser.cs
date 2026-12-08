@@ -54,12 +54,26 @@ namespace AutomationAPI.Repositories.TestRunner
                     {
                         methods.Add(new LibraryMethodInfo
                         {
-                            MethodName = testCaseNode.Attributes?["methodname"]?.Value ?? testCaseNode.Attributes?["name"]?.Value ?? "",
+                            MethodName = testCaseNode.Attributes?["methodname"]?.Value
+                                ?? testCaseNode.Attributes?["name"]?.Value ?? "",
+
                             Description = GetProperty(testCaseNode, "Description"),
+
                             Priority = GetProperty(testCaseNode, "Priority"),
+
                             TestCaseId = GetProperty(testCaseNode, "TestCaseId"),
+
                             TestDataFlow = GetProperty(testCaseNode, "TestDataFlow"),
-                            TestDataNotes = GetProperties(testCaseNode, "TestDataNote")
+
+                            TestDataNotes = GetProperties(
+                                testCaseNode,
+                                "TestDataNote"),
+
+                            RequiredLogins = GetProperties(
+                                testCaseNode,
+                                "RequiredLogin")
+                                .Distinct(StringComparer.OrdinalIgnoreCase)
+                                .ToList()
                         });
                     }
                 }

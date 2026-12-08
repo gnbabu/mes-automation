@@ -5,14 +5,15 @@
   <div class="pagination-header" *ngIf="pagingEnabled">
     <div class="page-size-row">
       Page Size:
-      <select
-        [(ngModel)]="pageSize"
-        (change)="changePageSize(pageSize)"
-        class="form-select d-inline-block w-auto custom-page-size"
-      >
-        <option *ngFor="let size of [5, 10, 20, 50]" [value]="size">
+      <select [ngModel]="pageSize" (ngModelChange)="changePageSize($event)"
+        class="form-select d-inline-block w-auto custom-page-size">
+
+        <option *ngFor="let size of [5, 10, 20, 50]" [ngValue]="size">
+
           {{ size }}
+
         </option>
+
       </select>
     </div>
     <div class="page-info-row">
@@ -32,25 +33,18 @@
 
     <div class="grid-card" *ngFor="let row of pagedData; let i = index">
       <div class="grid-card-select" *ngIf="selectionEnabled">
-        <input
-          type="checkbox"
-          class="checkbox-custom"
-          [(ngModel)]="row.selected"
-          [disabled]="!effectiveRowSelectableFn(row)"
-          (change)="onRowSelect(row)"
-        />
+        <input type="checkbox" class="checkbox-custom" [(ngModel)]="row.selected"
+          [disabled]="!effectiveRowSelectableFn(row)" (change)="onRowSelect(row)" />
       </div>
 
       <div class="grid-card-field" *ngFor="let col of columns; let colIndex = index">
         <div class="grid-card-label">{{ col.header }}</div>
         <div class="grid-card-value" [class.grid-card-value-primary]="colIndex === 0">
           <ng-container *ngIf="col.cellTemplate; else defaultMobileCell">
-            <ng-container
-              *ngTemplateOutlet="
+            <ng-container *ngTemplateOutlet="
                 col.cellTemplate;
                 context: { $implicit: row, value: row[col.field] }
-              "
-            ></ng-container>
+              "></ng-container>
           </ng-container>
 
           <ng-template #defaultMobileCell>
@@ -73,111 +67,80 @@
        with it, looking like stray cut-off text rather than a readable, always-visible
        header. -->
   <div class="grid-table-scroll" [class.d-none]="mobileCardView" [class.d-md-block]="mobileCardView">
-    <table
-      [ngClass]="
+    <table [ngClass]="
         theme === 'purple'
           ? 'table table-bordered table-striped grid-table'
           : 'table align-middle'
-      "
-    >
-    <thead class="table-light">
-      <tr>
-        <!-- Select All Checkbox -->
-        <th
-          *ngIf="selectionEnabled"
-          style="width: 40px; text-align: center; padding: 14px 14px !important"
-        >
-          <input
-            type="checkbox"
-            class="checkbox-custom"
-            [checked]="allSelected()"
-            (change)="toggleSelectAll($event)"
-            [disabled]="isSelectAllDisabled()"
-          />
-        </th>
+      ">
+      <thead class="table-light">
+        <tr>
+          <!-- Select All Checkbox -->
+          <th *ngIf="selectionEnabled" style="width: 40px; text-align: center; padding: 14px 14px !important">
+            <input type="checkbox" class="checkbox-custom" [checked]="allSelected()" (change)="toggleSelectAll($event)"
+              [disabled]="isSelectAllDisabled()" />
+          </th>
 
-        <!-- Column Headers -->
-        <th
-          *ngFor="let col of columns"
-          (click)="col.sortable ? changeSort(col.field) : null"
-          [style.cursor]="col.sortable ? 'pointer' : 'default'"
-          [style.width]="col.width"
-          [style.min-width]="col.width"
-        >
-          {{ col.header }}
-          <span *ngIf="col.sortable">
-            <span *ngIf="sortField === col.field">{{
-              sortDirection === "asc" ? "▲" : "▼"
-            }}</span>
-          </span>
-        </th>
-      </tr>
-    </thead>
+          <!-- Column Headers -->
+          <th *ngFor="let col of columns" (click)="col.sortable ? changeSort(col.field) : null"
+            [style.cursor]="col.sortable ? 'pointer' : 'default'" [style.width]="col.width"
+            [style.min-width]="col.width">
+            {{ col.header }}
+            <span *ngIf="col.sortable">
+              <span *ngIf="sortField === col.field">{{
+                sortDirection === "asc" ? "▲" : "▼"
+                }}</span>
+            </span>
+          </th>
+        </tr>
+      </thead>
 
-    <tbody>
-      <!-- No Records -->
-      <tr *ngIf="pagedData.length === 0">
-        <td
-          [attr.colspan]="columns.length + (selectionEnabled ? 1 : 0)"
-          class="text-center text-muted"
-        >
-          {{ noDataMessage || "No records found" }}
-        </td>
-      </tr>
+      <tbody>
+        <!-- No Records -->
+        <tr *ngIf="pagedData.length === 0">
+          <td [attr.colspan]="columns.length + (selectionEnabled ? 1 : 0)" class="text-center text-muted">
+            {{ noDataMessage || "No records found" }}
+          </td>
+        </tr>
 
-      <!-- Table Rows -->
-      <tr *ngFor="let row of pagedData">
-        <!-- Row Selection Checkbox -->
-        <td *ngIf="selectionEnabled" class="text-center">
-          <input
-            type="checkbox"
-            class="checkbox-custom"
-            [(ngModel)]="row.selected"
-            [disabled]="!effectiveRowSelectableFn(row)"
-            (change)="onRowSelect(row)"
-          />
-        </td>
+        <!-- Table Rows -->
+        <tr *ngFor="let row of pagedData">
+          <!-- Row Selection Checkbox -->
+          <td *ngIf="selectionEnabled" class="text-center">
+            <input type="checkbox" class="checkbox-custom" [(ngModel)]="row.selected"
+              [disabled]="!effectiveRowSelectableFn(row)" (change)="onRowSelect(row)" />
+          </td>
 
-        <!-- Row Cells -->
-        <td *ngFor="let col of columns" [style.width]="col.width" [style.min-width]="col.width">
-          <ng-container *ngIf="col.cellTemplate; else defaultCell">
-            <ng-container
-              *ngTemplateOutlet="
+          <!-- Row Cells -->
+          <td *ngFor="let col of columns" [style.width]="col.width" [style.min-width]="col.width">
+            <ng-container *ngIf="col.cellTemplate; else defaultCell">
+              <ng-container *ngTemplateOutlet="
                 col.cellTemplate;
                 context: { $implicit: row, value: row[col.field] }
-              "
-            ></ng-container>
-          </ng-container>
-
-          <ng-template #defaultCell>
-            <ng-container [ngSwitch]="col.type">
-              <!-- Date -->
-              <span
-                class="cell-text"
-                *ngSwitchCase="'date'"
-                [title]="row[col.field] | date : 'MM-dd-yyyy'"
-              >
-                {{ row[col.field] | date : "MM-dd-yyyy" }}
-              </span>
-
-              <!-- DateTime -->
-              <span
-                class="cell-text"
-                *ngSwitchCase="'datetime'"
-                [title]="row[col.field] | date : 'MM-dd-yyyy HH:mm:ss'"
-              >
-                {{ row[col.field] | date : "MM-dd-yyyy HH:mm:ss" }}
-              </span>
-
-              <!-- Default -->
-              <span *ngSwitchDefault [title]="row[col.field]" class="cell-text">
-                {{ row[col.field] }}
-              </span>
+              "></ng-container>
             </ng-container>
-          </ng-template>
-        </td>
-      </tr>
-    </tbody>
+
+            <ng-template #defaultCell>
+              <ng-container [ngSwitch]="col.type">
+                <!-- Date -->
+                <span class="cell-text" *ngSwitchCase="'date'" [title]="row[col.field] | date : 'MM-dd-yyyy'">
+                  {{ row[col.field] | date : "MM-dd-yyyy" }}
+                </span>
+
+                <!-- DateTime -->
+                <span class="cell-text" *ngSwitchCase="'datetime'"
+                  [title]="row[col.field] | date : 'MM-dd-yyyy HH:mm:ss'">
+                  {{ row[col.field] | date : "MM-dd-yyyy HH:mm:ss" }}
+                </span>
+
+                <!-- Default -->
+                <span *ngSwitchDefault [title]="row[col.field]" class="cell-text">
+                  {{ row[col.field] }}
+                </span>
+              </ng-container>
+            </ng-template>
+          </td>
+        </tr>
+      </tbody>
     </table>
   </div>
 
@@ -185,27 +148,79 @@
        Previous/current-page/Next remain, per the task's simplified mobile pagination
        mockup) so a grid with many pages doesn't overflow a phone-width nav bar. -->
   <div class="d-flex justify-content-end mt-3">
+
     <nav *ngIf="pagingEnabled && totalPages() > 1">
+
       <ul class="pagination">
+
+        <!-- Previous -->
         <li class="page-item" [class.disabled]="currentPage === 1">
-          <a class="page-link" (click)="changePage(currentPage - 1)"
-            >Previous</a
-          >
+
+          <button type="button" class="page-link" [disabled]="currentPage === 1" (click)="changePage(currentPage - 1)">
+
+            Previous
+
+          </button>
+
         </li>
+
+        <!-- Mobile Current Page -->
         <li class="page-item disabled d-sm-none">
-          <a class="page-link">{{ currentPage }} / {{ totalPages() }}</a>
+
+          <span class="page-link">
+
+            {{ currentPage }} / {{ totalPages() }}
+
+          </span>
+
         </li>
-        <li
-          class="page-item d-none d-sm-block"
-          *ngFor="let p of [].constructor(totalPages()); let i = index"
-          [class.active]="i + 1 === currentPage"
-        >
-          <a class="page-link" (click)="changePage(i + 1)">{{ i + 1 }}</a>
-        </li>
+
+        <!-- Windowed Page Numbers -->
+        <ng-container *ngFor="let page of visiblePages">
+
+          <li *ngIf="page !== null; else ellipsis" class="page-item d-none d-sm-block"
+            [class.active]="page === currentPage">
+
+            <button type="button" class="page-link" [attr.aria-current]="page === currentPage ? 'page' : null"
+              (click)="changePage(page!)">
+
+              {{ page }}
+
+            </button>
+
+          </li>
+
+          <ng-template #ellipsis>
+
+            <li class="page-item disabled d-none d-sm-block">
+
+              <span class="page-link">
+
+                ...
+
+              </span>
+
+            </li>
+
+          </ng-template>
+
+        </ng-container>
+
+        <!-- Next -->
         <li class="page-item" [class.disabled]="currentPage === totalPages()">
-          <a class="page-link" (click)="changePage(currentPage + 1)">Next</a>
+
+          <button type="button" class="page-link" [disabled]="currentPage === totalPages()"
+            (click)="changePage(currentPage + 1)">
+
+            Next
+
+          </button>
+
         </li>
+
       </ul>
+
     </nav>
+
   </div>
 </div>

@@ -83,7 +83,8 @@ namespace AutomationAPI.Repositories
                     Description = method.Description,
                     Priority = method.Priority,
                     TestCaseId = method.TestCaseId,
-                    AssignedUsers = new List<string>() // empty, since not required
+                    AssignedUsers = new List<string>(),
+                    RequiredLogins = method.RequiredLogins
                 })
                 .ToList();
 

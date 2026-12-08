@@ -24,22 +24,52 @@ namespace AutomationAPI.Controllers
             _logger = logger;
         }
 
-        // GET: api/environments
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            return Ok(await _repo.GetAllAsync());
+            try
+            {
+                var environments = await _repo.GetAllAsync();
+
+                return Ok(environments);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to retrieve environments.");
+
+                return StatusCode(
+                    500,
+                    "Failed to retrieve environments.");
+            }
         }
 
-        // GET: api/environments/{id}
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
             if (id <= 0)
                 return BadRequest("Invalid Environment Id");
 
-            var env = await _repo.GetByIdAsync(id);
-            return env == null ? NotFound() : Ok(env);
+            try
+            {
+                var env = await _repo.GetByIdAsync(id);
+
+                return env == null
+                    ? NotFound()
+                    : Ok(env);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to retrieve environment {EnvironmentId}.",
+                    id);
+
+                return StatusCode(
+                    500,
+                    "Failed to retrieve environment.");
+            }
         }
 
         // POST: api/environments
@@ -91,7 +121,14 @@ namespace AutomationAPI.Controllers
             if (existing == null)
                 return NotFound();
 
-            request.ModifiedBy = GetCurrentUserId();
+            var currentUserId = GetCurrentUserId();
+
+            if (!currentUserId.HasValue)
+            {
+                return Unauthorized();
+            }
+
+            request.ModifiedBy = currentUserId.Value;
 
             try
             {
@@ -159,32 +196,56 @@ namespace AutomationAPI.Controllers
             return Ok();
         }
 
-        // SOFT DELETE (used by the list page's Disable action)
         [HttpDelete("{id:int}/soft")]
         public async Task<IActionResult> SoftDelete(int id)
         {
             if (id <= 0)
                 return BadRequest("Invalid EnvironmentId");
 
-            var env = await _repo.GetByIdAsync(id);
-            if (env == null)
-                return NotFound();
+            var currentUserId = GetCurrentUserId();
 
-            await _repo.SoftDeleteAsync(id, GetCurrentUserId());
+            if (!currentUserId.HasValue)
+                return Unauthorized();
 
-            await _activityLog.LogAsync(
-                "Environment",
-                id,
-                env.EnvironmentName,
-                "Disabled",
-                this.GetAuditUserId(),
-                this.GetAuditUserName(),
-                snapshot: new
+            try
+            {
+                var env = await _repo.GetByIdAsync(id);
+
+                if (env == null)
+                    return NotFound();
+
+                await _repo.SoftDeleteAsync(
+                    id,
+                    currentUserId.Value);
+
+                await _activityLog.LogAsync(
+                    "Environment",
+                    id,
+                    env.EnvironmentName,
+                    "Disabled",
+                    this.GetAuditUserId(),
+                    this.GetAuditUserName(),
+                    snapshot: new
+                    {
+                        environmentName = env.EnvironmentName
+                    });
+
+                return Ok(new
                 {
-                    environmentName = env.EnvironmentName
+                    Message = "Environment soft-deleted successfully"
                 });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to disable environment {EnvironmentId}.",
+                    id);
 
-            return Ok(new { Message = "Environment soft-deleted successfully" });
+                return StatusCode(
+                    500,
+                    "Failed to disable environment.");
+            }
         }
 
         // HARD DELETE
@@ -225,10 +286,14 @@ namespace AutomationAPI.Controllers
 
         // ---- helpers ----
 
-        private int? GetCurrentUserId()
+        private Guid? GetCurrentUserId()
         {
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            return int.TryParse(userIdClaim, out var userId) && userId > 0 ? userId : null;
+
+            return Guid.TryParse(userIdClaim, out var userId)
+                && userId != Guid.Empty
+                ? userId
+                : null;
         }
 
         private static string GetUserMessage(Exception ex, string fallback)

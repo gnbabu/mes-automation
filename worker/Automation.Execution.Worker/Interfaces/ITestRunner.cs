@@ -15,6 +15,8 @@ namespace Automation.Execution.Worker.Interfaces
         public int TestCaseAssignmentId { get; set; }
         public int? LoginUserId { get; set; }
         public int? EnvironmentId { get; set; }
+
+        public bool UseLoginAliases { get; set; } = false;
     }
 
     public interface ITestRunner

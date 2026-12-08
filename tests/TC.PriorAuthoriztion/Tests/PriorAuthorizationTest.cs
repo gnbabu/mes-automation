@@ -24,24 +24,12 @@ using BasePageHelper = SdetToolbox.Pages.PageHelper;
 
 namespace TC.PriorAuthoriztion.Tests
 {
-    [TestFixture("TechAdmin")]
+    [TestFixture]
     public class PriorAuthorizationTest : BaseFeatureFixture
     {
         private PriorAuthorizationService _priorAuthService;
         private TestCaseExecutionLog _testCaseExecutionLog;
         private Screeshots? _screenshots;
-        private readonly string _profile;
-
-        public PriorAuthorizationTest(string profile)
-        {
-            _profile = profile;
-        }
-
-        [OneTimeSetUp]
-        public async Task LoginForSuite()
-        {
-            await LoginByAlias(_profile);
-        }
 
         [SetUp]
         public new void BeforeEachTest()

@@ -9,5 +9,6 @@
         public string Priority { get; set; }
         public string TestCaseId { get; set; }
         public List<string> AssignedUsers { get; set; } = new();
+        public List<string> RequiredLogins { get; set; } = new();
     }
 }

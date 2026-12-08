@@ -552,6 +552,8 @@ namespace Automation.Execution.Worker.TestRunner
 
             var testParameters = new Dictionary<string, string>();
 
+            testParameters["UseLoginAliases"] = request.UseLoginAliases.ToString();
+
             if (!string.IsNullOrWhiteSpace(request.Browser))
             {
                 testParameters["Browser"] =

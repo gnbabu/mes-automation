@@ -3,6 +3,21 @@ import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
+  AppMultiselectDropdownComponent
+} from 'app/core/components/app-multiselect-dropdown/app-multiselect-dropdown.component';
+import {
+  forkJoin,
+  of,
+  from,
+  concatMap,
+  toArray
+} from 'rxjs';
+
+import {
+  catchError,
+  map
+} from 'rxjs/operators';
+import {
   GridColumn,
   IAssignedTestCase,
   IAssignmentCreateUpdateRequest,
@@ -23,14 +38,12 @@ import { AppDropdownComponent } from 'app/core/components/app-dropdown/app-dropd
 import { DataGridComponent } from 'app/core/components/data-grid/data-grid.component';
 import { pairBadgeTextColor } from 'app/core/utils/badge-class.util';
 import { BreadcrumbComponent } from 'app/core/components/breadcrumb/breadcrumb.component';
-import {
-  forkJoin
-} from 'rxjs';
+
 
 @Component({
   selector: 'app-test-case-assignment-user',
   standalone: true,
-  imports: [AppDropdownComponent, CommonModule, FormsModule, DataGridComponent, BreadcrumbComponent],
+  imports: [AppDropdownComponent, CommonModule, FormsModule, DataGridComponent, BreadcrumbComponent, AppMultiselectDropdownComponent],
   templateUrl: './test-case-assignment-user.component.html',
   styleUrl: './test-case-assignment-user.component.css',
 })
@@ -49,7 +62,7 @@ export class TestCaseAssignmentUserComponent implements OnInit {
   availableTestSuites: ITestSuiteModel[] = [];
 
   users: IUsers[] = [];
-  selectedUser: IUsers | null = null;
+  selectedUserIds: string[] = [];
   permission?: INavigation;
 
   searchSuiteText = '';
@@ -85,6 +98,7 @@ export class TestCaseAssignmentUserComponent implements OnInit {
     { statusName: 'Assigned' },
     { statusName: 'Unassigned' }
   ];
+  isSavingAssignments = false;
 
   selectedStatusFilter: string | null = null;
 
@@ -197,6 +211,18 @@ export class TestCaseAssignmentUserComponent implements OnInit {
     this.unassignedCount = 0;
   }
 
+  userDisplayName = (user: IUsers): string => {
+    const firstName = user.firstName?.trim() ?? '';
+    const lastName = user.lastName?.trim() ?? '';
+    const userName = user.userName?.trim() ?? '';
+
+    const fullName = `${firstName} ${lastName}`.trim();
+
+    return fullName
+      ? `${fullName} (${userName})`
+      : userName;
+  };
+
   onEnvironmentChange(
     environment: IEnvironmentModel | null
   ): void {
@@ -206,7 +232,7 @@ export class TestCaseAssignmentUserComponent implements OnInit {
 
     this.selectedRelease = null;
 
-    this.selectedUser = null;
+    this.selectedUserIds = [];
 
     this.releases = [];
 
@@ -848,7 +874,7 @@ export class TestCaseAssignmentUserComponent implements OnInit {
     this.selectedRelease =
       release;
 
-    this.selectedUser = null;
+    this.selectedUserIds = [];
 
     this.availableTestSuites = [];
 
@@ -899,19 +925,20 @@ export class TestCaseAssignmentUserComponent implements OnInit {
     this.loadCurrentAssignments();
   }
 
-  onUserChange(
-    user: IUsers | null
-  ): void {
-
-    this.selectedUser = user;
-  }
-
   get selectedUserName(): string {
 
-    return (
-      this.selectedUser?.userName ??
-      'None Selected'
-    );
+    if (this.selectedUserIds.length === 0) {
+      return 'None Selected';
+    }
+
+    const selectedUsers =
+      this.users.filter(user =>
+        this.selectedUserIds.includes(user.userId)
+      );
+
+    return selectedUsers
+      .map(user => this.userDisplayName(user))
+      .join(', ');
   }
 
   get selectedReleaseDisplay(): string {
@@ -1184,136 +1211,154 @@ export class TestCaseAssignmentUserComponent implements OnInit {
 
     if (
       !this.selectedRelease ||
-      !this.selectedUser
+      this.selectedUserIds.length === 0
     ) {
       this.toaster.error(
-        'Please select Release and User.'
+        'Please select Release and at least one User.'
       );
-
       return;
     }
 
     const testCasesToAssign =
-      this.assignmentScope ===
-        'allInSuites'
+      this.assignmentScope === 'allInSuites'
         ? this.availableTestCases
         : this.selectedMethods;
 
     if (testCasesToAssign.length === 0) {
-
       this.toaster.error(
         'No Test Cases selected.'
       );
-
       return;
     }
 
-    const request:
-      IAssignmentCreateUpdateRequest = {
+    const assignedBy =
+      this.authService.getLoggedInUserId();
 
-      assignedUser:
-        this.selectedUser.userId,
-
-      assignedBy:
-        this.authService
-          .getLoggedInUserId(),
-
-      assignmentStatus:
-        'Assigned',
-
-      assignmentBehavior:
-        this.assignmentBehavior,
-
-      releaseId:
-        this.selectedRelease.releaseId,
-
-      releaseName:
-        this.selectedRelease.releaseName,
-
-      environment:
-        this.selectedRelease.environmentName,
-
-      testCases:
-        testCasesToAssign.map(
-          testCase => ({
-            testCaseId:
-              testCase.testCaseId,
-
-            testCaseDescription:
-              testCase.testCaseDescription,
-
-            testCaseStatus:
-              'Assigned'
-          })
-        )
-    };
-
-    const selectedIds =
-      new Set(
-        testCasesToAssign.map(
-          testCase =>
-            testCase.testCaseId
-        )
+    if (!assignedBy) {
+      this.toaster.error(
+        'Logged-in user information is missing.'
       );
+      return;
+    }
 
-    const addedCount =
-      [...selectedIds].filter(
-        id =>
-          !this.originallyAssignedIds
-            .has(id)
-      ).length;
+    const userIds = [
+      ...new Set(this.selectedUserIds)
+    ];
 
-    const removedCount =
-      this.assignmentBehavior === 'replace'
-        ? [...this.originallyAssignedIds]
-          .filter(
-            id =>
-              !selectedIds.has(id)
-          )
-          .length
-        : 0;
+    const requests = userIds.map(userId => {
 
-    this.testCaseAssignmentService
-      .saveAssignment(request)
+      const request: IAssignmentCreateUpdateRequest = {
+
+        assignedUser: userId,
+
+        assignedBy: assignedBy,
+
+        assignmentStatus: 'Assigned',
+
+        assignmentBehavior: this.assignmentBehavior,
+
+        releaseId: this.selectedRelease!.releaseId,
+
+        releaseName: this.selectedRelease!.releaseName,
+
+        environment:
+          this.selectedRelease!.environmentName,
+
+        testCases: testCasesToAssign.map(testCase => ({
+          testCaseId: testCase.testCaseId,
+          testCaseDescription:
+            testCase.testCaseDescription,
+          testCaseStatus: 'Assigned'
+        }))
+      };
+
+      return this.testCaseAssignmentService
+        .saveAssignment(request)
+        .pipe(
+          map(response => ({
+            userId,
+            success: true,
+            response
+          })),
+          catchError(error => {
+            console.error(
+              `Assignment failed for UserId ${userId}`,
+              error
+            );
+
+            return of({
+              userId,
+              success: false,
+              response: null
+            });
+          })
+        );
+    });
+
+    this.isSavingAssignments = true;
+
+    from(requests)
+      .pipe(
+        concatMap(request => request),
+        toArray()
+      )
       .subscribe({
-        next: response => {
 
-          this.showSaveResultToast(
-            response,
-            'Assignments saved successfully.',
-            addedCount,
-            removedCount
-          );
+        next: results => {
+
+          this.isSavingAssignments = false;
+
+          const successful =
+            results.filter(x => x.success);
+
+          const failed =
+            results.filter(x => !x.success);
+
+          const lockedCount =
+            successful.reduce(
+              (total, result) =>
+                total +
+                (result.response?.lockedCount ?? 0),
+              0
+            );
+
+          if (successful.length > 0) {
+            this.toaster.success(
+              `Assignments processed for ${successful.length} user(s).`
+            );
+          }
+
+          if (lockedCount > 0) {
+            this.toaster.info(
+              `${lockedCount} assignment operation(s) were blocked by execution locks.`
+            );
+          }
+
+          if (failed.length > 0) {
+            this.toaster.error(
+              `Assignments failed for ${failed.length} user(s).`
+            );
+          }
 
           this.loadCurrentAssignments();
         },
 
         error: error => {
 
+          this.isSavingAssignments = false;
+
           console.error(
-            'Assignment save failed:',
+            'Failed to save assignments:',
             error
           );
 
-          const message =
-            typeof error?.error === 'string'
-              ? error.error
-              : error?.error?.message;
-
           this.toaster.error(
-            message ||
             'Failed to save assignments.'
           );
         }
       });
   }
 
-  // Server-side lock enforcement (usp_CreateOrUpdateAssignmentWithTestCases) reports back
-  // how many test cases it left untouched because they'd already entered the execution
-  // pipeline - surfaced here so a Save/Reset that silently skipped something isn't a
-  // silent no-op from the user's point of view. addedCount/removedCount (Save only - Reset
-  // doesn't pass these) give a concrete "what actually changed" summary instead of a
-  // generic success message.
   private showSaveResultToast(
     res: any,
     defaultMessage: string,
@@ -1426,61 +1471,111 @@ export class TestCaseAssignmentUserComponent implements OnInit {
 
     if (
       !this.selectedRelease ||
-      !this.selectedUser
+      this.selectedUserIds.length === 0
     ) {
       this.toaster.error(
-        'Please select Release and User.'
+        'Please select Release and at least one User.'
       );
-
       return;
     }
 
-    const request:
-      IAssignmentCreateUpdateRequest = {
+    const assignedBy =
+      this.authService.getLoggedInUserId();
 
-      assignedUser:
-        this.selectedUser.userId,
+    if (!assignedBy) {
+      this.toaster.error(
+        'Logged-in user information is missing.'
+      );
+      return;
+    }
 
-      assignedBy:
-        this.authService
-          .getLoggedInUserId(),
+    const requests =
+      [...new Set(this.selectedUserIds)].map(userId => {
 
-      assignmentStatus:
-        'Removed',
+        const request: IAssignmentCreateUpdateRequest = {
 
-      assignmentBehavior:
-        'replace',
+          assignedUser: userId,
 
-      releaseName:
-        this.selectedRelease.releaseName,
+          assignedBy: assignedBy,
 
-      environment:
-        this.selectedRelease.environmentName,
+          assignmentStatus: 'Removed',
 
-      releaseId:
-        this.selectedRelease.releaseId,
+          assignmentBehavior: 'replace',
 
-      testCases: []
-    };
+          releaseName:
+            this.selectedRelease!.releaseName,
 
-    this.testCaseAssignmentService
-      .saveAssignment(request)
-      .subscribe({
-        next: response => {
+          environment:
+            this.selectedRelease!.environmentName,
 
-          this.showSaveResultToast(
-            response,
-            'All assignments reset.'
+          releaseId:
+            this.selectedRelease!.releaseId,
+
+          testCases: []
+        };
+
+        return this.testCaseAssignmentService
+          .saveAssignment(request)
+          .pipe(
+            map(response => ({
+              userId,
+              success: true,
+              response
+            })),
+            catchError(error => {
+              console.error(
+                `Reset failed for UserId ${userId}`,
+                error
+              );
+
+              return of({
+                userId,
+                success: false,
+                response: null
+              });
+            })
           );
+      });
+
+    this.isSavingAssignments = true;
+
+    from(requests)
+      .pipe(
+        concatMap(request => request),
+        toArray()
+      )
+      .subscribe({
+
+        next: results => {
+
+          this.isSavingAssignments = false;
+
+          const successful =
+            results.filter(x => x.success);
+
+          const failed =
+            results.filter(x => !x.success);
+
+          if (successful.length > 0) {
+            this.toaster.success(
+              `Assignments reset for ${successful.length} user(s).`
+            );
+          }
+
+          if (failed.length > 0) {
+            this.toaster.error(
+              `Reset failed for ${failed.length} user(s).`
+            );
+          }
 
           this.selectedMethods = [];
-
-          this.originallyAssignedIds.clear();
 
           this.loadCurrentAssignments();
         },
 
         error: error => {
+
+          this.isSavingAssignments = false;
 
           console.error(
             'Reset assignments failed:',

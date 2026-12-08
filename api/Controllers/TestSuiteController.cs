@@ -21,7 +21,7 @@ namespace AutomationAPI.Controllers
         private readonly ILogger<TestSuiteController> _logger;
         private readonly IConfiguration _configuration;
         private readonly TestSuiteSettings _testSuiteSettings;
-        private readonly AutomationAPI.Repositories.Interfaces.IDocumentRepository _documentRepository;
+        private readonly IDocumentRepository _documentRepository;
         private readonly S3Options _s3opt;
         private readonly IS3Storage _s3Storage;
         private readonly RabbitMqOptions _rbopt;
@@ -35,7 +35,7 @@ namespace AutomationAPI.Controllers
             ITestSuiteRepository testSuiteRepository,
             IConfiguration configuration,
             ILogger<TestSuiteController> logger,
-            AutomationAPI.Repositories.Interfaces.IDocumentRepository documentRepository,
+            IDocumentRepository documentRepository,
             IOptions<RabbitMqOptions> rbopt,
             IRabbitMqClient rmq,
             INotificationService notificationService,
@@ -207,7 +207,7 @@ namespace AutomationAPI.Controllers
 
                 var documentId =
                     await _documentRepository.InsertAsync(
-                        new AutomationAPI.Repositories.Models.CreateDocumentRequest
+                        new CreateDocumentRequest
                         {
                             DocumentTypeId = 1, // TestSuite ZIP
                             OriginalFileName = request.File.FileName,

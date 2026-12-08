@@ -55,6 +55,8 @@ public class TestCaseExecutionHistoryItemDto
 
     public string? Browser { get; set; }
 
+    public string? EnvironmentName { get; set; }
+
     public string Trigger { get; set; } = string.Empty;
 
     public string ExecutedBy { get; set; } = string.Empty;

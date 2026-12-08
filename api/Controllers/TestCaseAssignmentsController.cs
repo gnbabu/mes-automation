@@ -348,14 +348,12 @@ namespace AutomationAPI.Controllers
         }
 
         [HttpGet("users")]
-        public async Task<IActionResult>
-            GetUsersAsync()
+        public async Task<IActionResult> GetUsersAsync()
         {
             try
             {
                 var users =
-                    await _repository
-                        .GetUsersAsync();
+                    await _repository.GetUsersAsync();
 
                 return Ok(users);
             }

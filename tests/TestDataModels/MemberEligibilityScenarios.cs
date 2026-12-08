@@ -24,7 +24,7 @@ namespace TestDataModels
         public EligibilityScenario WrongDateOfBirth { get; set; } = Search(KnownMember, new DateTime(1980, 1, 1), expectedMessage: "No records returned");
         public EligibilityScenario MissingMedicaidId { get; set; } = Search("", KnownMemberDob, expectedMessage: "Please Enter Medicaid Billing Number or SSN");
         public EligibilityScenario MissingDateOfBirth { get; set; } = Search(KnownMember, null, expectedMessage: "Please Enter Date Of Birth");
-        public EligibilityScenario FromAfterToDos { get; set; } = Search(KnownMember, KnownMemberDob, ToDos.AddDays(1), FromDos, "To DOS must be greater than From DOS");
+        public EligibilityScenario FromAfterToDos { get; set; } = Search(KnownMember, KnownMemberDob, ToDos, FromDos, "To DOS must be greater than From DOS");
         public EligibilityScenario InvalidMedicaidIdFormat { get; set; } = Search("12AB", KnownMemberDob, expectedMessage: "12-digit number is required");
 
         private static EligibilityScenario Search(string medicaidId, DateTime? dateOfBirth, DateTime? from = null, DateTime? to = null, string expectedMessage = "") => new()

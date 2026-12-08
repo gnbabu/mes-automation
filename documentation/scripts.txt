@@ -1,6 +1,6 @@
 {
   "username": "vishnu",
-  "password": "__PORTAL_PASSWORD__"
+  "password": "Automation@2025"
 }
 
 SELECT
@@ -45,31 +45,6 @@ JOIN sys.schemas s
 JOIN sys.columns c
     ON t.object_id = c.object_id
 WHERE s.name = 'aut'
-AND t.name IN (
-    'User',
-    'Execution',
-    'ExecutionType',
-    'ExecutionSchedule',
-    'ExecutionStatus',
-    'ExecutionMode',
-    'ScheduleType',
-    'Environment',
-    'NotificationQueue',
-    'NotificationStatus',
-    'ExecutionResult',
-    'TestCaseAssignment',
-    'Release',
-    'ReleaseTestSuite',
-    'ReleaseTestCase',
-    'TestCase',
-    'TestSuite',
-    'TestSuiteStatus',
-    'TestCaseType',
-    'TestCaseExecutionQueue',
-    'TestScreenshots',
-    'TestCaseExecutionLogs',
-    'AssignmentStatus', 'UserRole','UserStatus'
-)
 GROUP BY
     s.name,
     t.name
@@ -106,3 +81,62 @@ SELECT * FROM aut.UserRole;
 
 SELECT 'UserStatus' AS TableName;
 SELECT * FROM aut.UserStatus;
+
+
+
+-- Drop View first
+DROP VIEW IF EXISTS [aut].[vw_TestCaseAssignments];
+GO
+
+-- Drop Stored Procedures
+DROP PROCEDURE IF EXISTS [aut].[usp_EnvironmentGetAll];
+DROP PROCEDURE IF EXISTS [aut].[usp_EnvironmentGetById];
+DROP PROCEDURE IF EXISTS [aut].[usp_ExecutionSchedule_Create];
+DROP PROCEDURE IF EXISTS [aut].[usp_ExecutionSchedule_GetAll];
+DROP PROCEDURE IF EXISTS [aut].[usp_GetAllAssignedTestCasesForRelease];
+DROP PROCEDURE IF EXISTS [aut].[usp_GetAllAssignedTestCasesInLibrary];
+DROP PROCEDURE IF EXISTS [aut].[usp_GetAssignedTestCasesForLibraryAndEnvironment];
+DROP PROCEDURE IF EXISTS [aut].[usp_GetAssignedTestCasesForLibraryAndRelease];
+DROP PROCEDURE IF EXISTS [aut].[usp_GetAssignmentsForUser];
+DROP PROCEDURE IF EXISTS [aut].[usp_GetTestCaseAssignmentsByUser];
+DROP PROCEDURE IF EXISTS [aut].[usp_GetTestCasesByAssignmentNameAndUser];
+DROP PROCEDURE IF EXISTS [aut].[usp_GetUserById];
+DROP PROCEDURE IF EXISTS [aut].[usp_GetUsernameByEmail];
+DROP PROCEDURE IF EXISTS [aut].[usp_LoginUserGetByEnvironment];
+DROP PROCEDURE IF EXISTS [aut].[usp_Release_SyncTestCases];
+DROP PROCEDURE IF EXISTS [aut].[usp_Release_SyncTestSuites];
+DROP PROCEDURE IF EXISTS [aut].[usp_Release_ToggleStatus];
+DROP PROCEDURE IF EXISTS [aut].[usp_ReleaseTestCase_Insert];
+DROP PROCEDURE IF EXISTS [aut].[usp_ReleaseTestSuite_Insert];
+DROP PROCEDURE IF EXISTS [aut].[usp_TestSuite_GetAll];
+GO
+
+
+DECLARE @SQL NVARCHAR(MAX) = N'';
+
+-- Drop foreign keys referencing either table
+SELECT @SQL +=
+    'ALTER TABLE '
+    + QUOTENAME(SCHEMA_NAME(t.schema_id))
+    + '.' + QUOTENAME(t.name)
+    + ' DROP CONSTRAINT '
+    + QUOTENAME(fk.name) + ';' + CHAR(13)
+FROM sys.foreign_keys fk
+INNER JOIN sys.tables t
+    ON fk.parent_object_id = t.object_id
+WHERE fk.referenced_object_id IN
+(
+    OBJECT_ID('aut.RecurringSchedule'),
+    OBJECT_ID('aut.TestCaseExecutionQueue')
+);
+
+-- Execute foreign key drops
+IF LEN(@SQL) > 0
+BEGIN
+    PRINT @SQL;
+    EXEC sp_executesql @SQL;
+END;
+
+-- Drop tables
+DROP TABLE IF EXISTS aut.RecurringSchedule;
+DROP TABLE IF EXISTS aut.TestCaseExecutionQueue;

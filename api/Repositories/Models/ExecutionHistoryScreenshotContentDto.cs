@@ -16,6 +16,8 @@
         public string StoragePath { get; set; } =
             string.Empty;
 
+        public string StorageProvider { get; set; } = string.Empty;
+
         public string BucketName { get; set; } =
             string.Empty;
 

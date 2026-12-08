@@ -67,6 +67,7 @@ export class RecurringScheduleFormComponent implements OnInit {
   returnToTestExecution = false;
   preselectedExecutionTypeId?: number;
   preselectedTargetIds: number[] = [];
+  preselectedEnvironmentId?: number;
 
   /*
    * Execution type
@@ -99,13 +100,26 @@ export class RecurringScheduleFormComponent implements OnInit {
   selectedTargetNames: string[] = [];
   selectedTargetName = '';
 
-  targetTextAccessor =
-    (item: any): string =>
-      item?.name ??
-      item?.testSuiteName ??
-      item?.releaseName ??
-      item?.testCaseName ??
+  targetTextAccessor = (item: any): string => {
+
+    if (!item) {
+      return '';
+    }
+
+    const prefix =
+      this.selectedExecutionTypeId === 1 ? 'RE' :
+        this.selectedExecutionTypeId === 2 ? 'TS' :
+          this.selectedExecutionTypeId === 3 ? 'TC' : '';
+
+    const name =
+      item.name ??
+      item.testSuiteName ??
+      item.releaseName ??
+      item.testCaseName ??
       '';
+
+    return `${prefix}-${item.id} - ${name}`;
+  };
 
   /*
    * Environment
@@ -242,6 +256,9 @@ export class RecurringScheduleFormComponent implements OnInit {
     this.preselectedTargetIds =
       navigationState.preselectedTargetIds ?? [];
 
+    this.preselectedEnvironmentId =
+      navigationState.preselectedEnvironmentId;
+
     const idParam =
       this.route.snapshot.paramMap.get('id');
 
@@ -263,6 +280,16 @@ export class RecurringScheduleFormComponent implements OnInit {
       ]);
 
       return;
+    }
+
+    if (
+      !this.isEdit &&
+      this.preselectedEnvironmentId
+    ) {
+      this.selectedEnvironmentId =
+        this.preselectedEnvironmentId;
+
+      this.setSelectedEnvironmentName();
     }
 
     if (idParam) {

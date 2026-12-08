@@ -27,22 +27,10 @@ using Common = Selenium.BaseComponents.Utilities.Common;
 
 namespace TC.PriorAuthInquiry.Tests
 {
-    [TestFixture("TechAdmin")]
+    [TestFixture]
     public class PriorAuthInquiryTest : BaseFeatureFixture
     {
         private Screeshots? _screenshots;
-        private readonly string _profile;
-
-        public PriorAuthInquiryTest(string profile)
-        {
-            _profile = profile;
-        }
-
-        [OneTimeSetUp]
-        public async Task LoginForSuite()
-        {
-            await LoginByAlias(_profile);
-        }
 
         // No real test steps exist yet in this project (confirmed: DataRepository's own
         // GetAutomationData is unused/broken - checks "SearchPA", not this project's

@@ -93,8 +93,9 @@
                 </label>
 
                 <app-multiselect-dropdown *ngIf="!isEdit" name="targetIds" [options]="targetOptions"
-                  [textAccessor]="targetTextAccessor" placeholder="Select Targets" [(ngModel)]="selectedTargets"
-                  (selectionChange)="onTargetsChange($event)">
+                  [textAccessor]="targetTextAccessor" placeholder="Select Targets" [searchable]="true" [pageSize]="10"
+                  searchPlaceholder="Search by ID or name..." noResultsText="No matching targets found."
+                  [(ngModel)]="selectedTargets" (selectionChange)="onTargetsChange($event)">
                 </app-multiselect-dropdown>
 
                 <input *ngIf="isEdit" type="text" class="form-control" [value]="selectedTargetName" readonly />
@@ -257,13 +258,8 @@
                 <input type="number" class="form-control interval-value" name="intervalValue" min="1" max="1440"
                   [(ngModel)]="intervalValue" />
 
-                <app-dropdown
-                  name="intervalUnitId"
-                  [options]="intervalUnitOptions"
-                  bindValue="intervalUnitId"
-                  [textAccessor]="intervalUnitTextAccessor"
-                  [showPlaceholder]="false"
-                  [(ngModel)]="intervalUnitId">
+                <app-dropdown name="intervalUnitId" [options]="intervalUnitOptions" bindValue="intervalUnitId"
+                  [textAccessor]="intervalUnitTextAccessor" [showPlaceholder]="false" [(ngModel)]="intervalUnitId">
                 </app-dropdown>
 
               </div>
@@ -847,19 +843,14 @@
 
         </button>
 
-        <button
-          *ngIf="
+        <button *ngIf="
             (!isEdit && permission?.canCreate) ||
             (isEdit && permission?.canEdit)
-          "
-          type="submit"
-          class="schedule-primary-button"
-          [disabled]="isInvalid || isSaving"
-        >
+          " type="submit" class="schedule-primary-button" [disabled]="isInvalid || isSaving">
           {{
-            isSaving
-              ? (isEdit ? 'Saving...' : 'Creating...')
-              : (isEdit ? 'Save Changes' : 'Create Schedule')
+          isSaving
+          ? (isEdit ? 'Saving...' : 'Creating...')
+          : (isEdit ? 'Save Changes' : 'Create Schedule')
           }}
         </button>
 

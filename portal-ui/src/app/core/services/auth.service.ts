@@ -256,11 +256,17 @@ export class AuthService {
         .getActiveAccount();
 
     this.msalService.logoutRedirect({
-      account:
-        activeAccount ?? undefined,
+      account: activeAccount ?? undefined,
 
       postLogoutRedirectUri:
-        environment.postLogoutRedirectUri
+        environment.ssoCallbackUri
+    }).subscribe({
+      error: error => {
+        console.error(
+          '[SSO] Microsoft logout failed:',
+          error
+        );
+      }
     });
   }
 

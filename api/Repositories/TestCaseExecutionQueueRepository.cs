@@ -150,11 +150,14 @@ namespace AutomationAPI.Repositories
             return await _sqlDataAccessHelper.ExecuteNonQueryAsync(SqlDbConstants.UpdateQueueStatus, parameters);
         }
 
-        public async Task<IEnumerable<ReleaseDropdownModel>> GetAssignedReleasesForUserAsync(Guid userId)
+        public async Task<IEnumerable<ReleaseDropdownModel>> GetAssignedReleasesForUserAsync(
+            Guid userId,
+            bool canViewAll)
         {
             var parameters = new[]
             {
-                new SqlParameter("@UserId", userId)
+                new SqlParameter("@UserId", userId),
+                new SqlParameter("@CanViewAll", canViewAll)
             };
 
             return await _sqlDataAccessHelper.ExecuteReaderAsync(
@@ -163,10 +166,21 @@ namespace AutomationAPI.Repositories
                 reader => new ReleaseDropdownModel
                 {
                     ReleaseId = reader.GetInt32("ReleaseId"),
-                    ReleaseName = reader.GetNullableString("ReleaseName") ?? string.Empty,
-                    Version = reader.GetNullableString("Version") ?? string.Empty,
-                    ReleaseLifecycle = reader.GetNullableString("ReleaseLifecycle") ?? string.Empty,
-                    EnvironmentId = reader.GetNullableInt("EnvironmentId")
+
+                    ReleaseName =
+                        reader.GetNullableString("ReleaseName")
+                        ?? string.Empty,
+
+                    Version =
+                        reader.GetNullableString("Version")
+                        ?? string.Empty,
+
+                    ReleaseLifecycle =
+                        reader.GetNullableString("ReleaseLifecycle")
+                        ?? string.Empty,
+
+                    EnvironmentId =
+                        reader.GetNullableInt("EnvironmentId")
                 });
         }
 
@@ -232,57 +246,91 @@ namespace AutomationAPI.Repositories
                 ?? new ReleaseExecutionSummaryModel();
         }
 
-        public async Task<IEnumerable<AssignedTestCaseModel>>
-            GetReleaseTestCasesAsync(
-                int releaseId,
-                Guid userId)
+        public async Task<PagedResult<AssignedTestCaseModel>> GetReleaseTestCasesAsync(
+            int releaseId,
+            Guid userId,
+            int pageNumber,
+            int pageSize,
+            string sortField,
+            string sortDirection)
         {
             var parameters = new[]
             {
                 new SqlParameter("@ReleaseId", releaseId),
-                new SqlParameter("@UserId", userId)
+                new SqlParameter("@UserId", userId),
+                new SqlParameter("@PageNumber", pageNumber),
+                new SqlParameter("@PageSize", pageSize),
+                new SqlParameter("@SortField", sortField),
+                new SqlParameter("@SortDirection", sortDirection)
             };
 
-            return await _sqlDataAccessHelper.ExecuteReaderAsync(
+            var result = new PagedResult<AssignedTestCaseModel>
+            {
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            };
+
+            await _sqlDataAccessHelper.ExecuteMultipleReaderAsync(
                 SqlDbConstants.GetReleaseTestCases,
                 parameters,
-                reader => new AssignedTestCaseModel
+                async reader =>
                 {
-                    TestCaseAssignmentId =
-                        reader.GetInt32("TestCaseAssignmentId"),
+                    // Result Set 1: Test Cases
+                    while (await reader.ReadAsync())
+                    {
+                        result.Data.Add(new AssignedTestCaseModel
+                        {
+                            TestCaseAssignmentId =
+                                reader.GetInt32("TestCaseAssignmentId"),
 
-                    TestCaseId =
-                        reader.GetInt32("TestCaseId"),
+                            TestCaseId =
+                                reader.GetInt32("TestCaseId"),
 
-                    MethodName =
-                        reader.GetNullableString("MethodName"),
+                            MethodName =
+                                reader.GetNullableString("MethodName"),
 
-                    TestCaseDescription =
-                        reader.GetNullableString("TestCaseDescription"),
+                            TestCaseDescription =
+                                reader.GetNullableString("TestCaseDescription"),
 
-                    Environment =
-                        reader.GetNullableString("Environment"),
+                            Environment =
+                                reader.GetNullableString("Environment"),
 
-                    Priority =
-                        reader.GetNullableString("Priority"),
+                            Priority =
+                                reader.GetNullableString("Priority"),
 
-                    TestCaseStatus =
-                        reader.GetNullableString("TestCaseStatus"),
+                            TestCaseStatus =
+                                reader.GetNullableString("TestCaseStatus"),
 
-                    HasLogs =
-                        reader.GetBoolean("HasLogs"),
+                            HasLogs =
+                                reader.GetBoolean("HasLogs"),
 
-                    HasScreenshots =
-                        reader.GetBoolean("HasScreenshots")
+                            HasScreenshots =
+                                reader.GetBoolean("HasScreenshots")
+                        });
+                    }
+
+                    // Result Set 2: Total Records
+                    if (await reader.NextResultAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            result.TotalRecords =
+                                reader.GetInt32("TotalRecords");
+                        }
+                    }
                 });
+
+            return result;
         }
 
-        public async Task<IEnumerable<ExecutionEnvironmentModel>>
-            GetMyEnvironmentsAsync(Guid userId)
+        public async Task<IEnumerable<ExecutionEnvironmentModel>> GetMyEnvironmentsAsync(
+            Guid userId,
+            bool canViewAll)
         {
             var parameters = new[]
             {
-                new SqlParameter("@UserId", userId)
+                new SqlParameter("@UserId", userId),
+                new SqlParameter("@CanViewAll", canViewAll)
             };
 
             return await _sqlDataAccessHelper.ExecuteReaderAsync(
@@ -295,19 +343,28 @@ namespace AutomationAPI.Repositories
 
                     EnvironmentName =
                         reader.GetNullableString("EnvironmentName")
-                            ?? string.Empty
+                        ?? string.Empty
                 });
         }
 
-        public async Task<IEnumerable<MyReleaseModel>>
-            GetReleasesByEnvironmentAsync(
-                int environmentId,
-                Guid userId)
+        public async Task<IEnumerable<MyReleaseModel>> GetReleasesByEnvironmentAsync(
+            int environmentId,
+            Guid userId,
+            bool canViewAll)
         {
             var parameters = new[]
             {
-                new SqlParameter("@EnvironmentId", environmentId),
-                new SqlParameter("@UserId", userId)
+                new SqlParameter(
+                    "@EnvironmentId",
+                    environmentId),
+
+                new SqlParameter(
+                    "@UserId",
+                    userId),
+
+                new SqlParameter(
+                    "@CanViewAll",
+                    canViewAll)
             };
 
             return await _sqlDataAccessHelper.ExecuteReaderAsync(
@@ -320,15 +377,15 @@ namespace AutomationAPI.Repositories
 
                     ReleaseName =
                         reader.GetNullableString("ReleaseName")
-                            ?? string.Empty,
+                        ?? string.Empty,
 
                     Version =
                         reader.GetNullableString("Version")
-                            ?? string.Empty,
+                        ?? string.Empty,
 
                     ReleaseLifecycle =
                         reader.GetNullableString("ReleaseLifecycle")
-                            ?? string.Empty,
+                        ?? string.Empty,
 
                     EnvironmentId =
                         reader.GetNullableInt("EnvironmentId")
@@ -797,35 +854,34 @@ namespace AutomationAPI.Repositories
             return details;
         }
 
-        public async Task<ExecutionHistoryScreenshotContentDto?>
-    GetExecutionHistoryScreenshotContentAsync(
-        int executionScreenshotId,
-        Guid userId,
-        bool canViewAll)
+        public async Task<ExecutionHistoryScreenshotContentDto?> GetExecutionHistoryScreenshotContentAsync(
+            int executionScreenshotId,
+            Guid userId,
+            bool canViewAll)
         {
             var parameters = new[]
             {
-        new SqlParameter(
-            "@ExecutionScreenshotId",
-            SqlDbType.Int)
-        {
-            Value = executionScreenshotId
-        },
+                new SqlParameter(
+                    "@ExecutionScreenshotId",
+                    SqlDbType.Int)
+                {
+                    Value = executionScreenshotId
+                },
 
-        new SqlParameter(
-            "@UserId",
-            SqlDbType.UniqueIdentifier)
-        {
-            Value = userId
-        },
+                new SqlParameter(
+                    "@UserId",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = userId
+                },
 
-        new SqlParameter(
-            "@CanViewAll",
-            SqlDbType.Bit)
-        {
-            Value = canViewAll
-        }
-    };
+                new SqlParameter(
+                    "@CanViewAll",
+                    SqlDbType.Bit)
+                {
+                    Value = canViewAll
+                }
+            };
 
             var result =
                 await _sqlDataAccessHelper.ExecuteReaderAsync(
@@ -855,12 +911,17 @@ namespace AutomationAPI.Repositories
                                     "OriginalFileName")
                                 ?? string.Empty,
 
-                            StoragePath =
+                            StorageProvider =
+                                reader.GetNullableString(
+                                    "StorageProvider")
+                                ?? string.Empty,
+
+                                                        StoragePath =
                                 reader.GetNullableString(
                                     "StoragePath")
                                 ?? string.Empty,
 
-                            BucketName =
+                                                        BucketName =
                                 reader.GetNullableString(
                                     "BucketName")
                                 ?? string.Empty,
@@ -875,6 +936,586 @@ namespace AutomationAPI.Repositories
                         });
 
             return result.FirstOrDefault();
+        }
+
+        public async Task<PagedResult<ReleaseExecutionGridModel>> GetReleaseExecutionGridAsync(
+            int environmentId,
+            Guid userId,
+            bool canViewAll,
+            int pageNumber,
+            int pageSize,
+            string sortField,
+            string sortDirection)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter("@EnvironmentId", environmentId),
+                new SqlParameter("@UserId", userId),
+                new SqlParameter("@CanViewAll", canViewAll),
+                new SqlParameter("@PageNumber", pageNumber),
+                new SqlParameter("@PageSize", pageSize),
+                new SqlParameter("@SortField", sortField),
+                new SqlParameter("@SortDirection", sortDirection)
+            };
+
+            var result = new PagedResult<ReleaseExecutionGridModel>
+            {
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            };
+
+            await _sqlDataAccessHelper.ExecuteMultipleReaderAsync(
+                SqlDbConstants.GetReleaseExecutionGrid,
+                parameters,
+                async reader =>
+                {
+                    // Result Set 1: Releases
+                    while (await reader.ReadAsync())
+                    {
+                        result.Data.Add(new ReleaseExecutionGridModel
+                        {
+                            ReleaseId =
+                                reader.GetInt32("ReleaseId"),
+
+                            ReleaseName =
+                                reader.GetNullableString("ReleaseName")
+                                ?? string.Empty,
+
+                            Version =
+                                reader.GetNullableString("Version")
+                                ?? string.Empty,
+
+                            ReleaseLifecycle =
+                                reader.GetNullableString("ReleaseLifecycle")
+                                ?? string.Empty,
+
+                            EnvironmentId =
+                                reader.GetInt32("EnvironmentId"),
+
+                            TestSuiteCount =
+                                reader.GetInt32("TestSuiteCount"),
+
+                            TestCaseCount =
+                                reader.GetInt32("TestCaseCount"),
+
+                            AssignedToMeCount =
+                                reader.GetInt32("AssignedToMeCount")
+                        });
+                    }
+
+                    // Result Set 2: Total Records
+                    if (await reader.NextResultAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            result.TotalRecords =
+                                reader.GetInt32("TotalRecords");
+                        }
+                    }
+                });
+
+            return result;
+        }
+
+        public async Task<ReleaseExecutionInfoModel?> GetReleaseForExecutionAsync(
+            int releaseId,
+            Guid userId,
+            bool canViewAll)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter("@ReleaseId", releaseId),
+
+                new SqlParameter("@UserId", userId),
+
+                new SqlParameter("@CanViewAll", canViewAll)
+            };
+
+            var result =
+                await _sqlDataAccessHelper.ExecuteReaderAsync(
+                    SqlDbConstants.GetReleaseForExecution,
+                    parameters,
+                    reader => new ReleaseExecutionInfoModel
+                    {
+                        ReleaseId =
+                            reader.GetInt32("ReleaseId"),
+
+                        EnvironmentId =
+                            reader.GetInt32("EnvironmentId"),
+
+                        ReleaseLifecycle =
+                            reader.GetNullableString(
+                                "ReleaseLifecycle")
+                            ?? string.Empty
+                    });
+
+            return result.FirstOrDefault();
+        }
+
+        public async Task<ExecutionHistoryByTypePageDto?> GetExecutionHistoryByTypeAsync(
+            int executionTypeId,
+            int entityId,
+            Guid userId,
+            bool canViewAll,
+            int pageNumber,
+            int pageSize,
+            string sortField,
+            string sortDirection,
+            string? status,
+            string? browser,
+            string dateRange,
+            string? searchText)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@ExecutionTypeId", executionTypeId),
+
+                new SqlParameter(
+                    "@EntityId", entityId),
+
+                new SqlParameter(
+                    "@UserId", userId),
+
+                new SqlParameter(
+                    "@CanViewAll", canViewAll),
+
+                new SqlParameter(
+                    "@PageNumber", pageNumber),
+
+                new SqlParameter(
+                    "@PageSize", pageSize),
+
+                new SqlParameter(
+                    "@SortField", sortField),
+
+                new SqlParameter(
+                    "@SortDirection", sortDirection),
+
+                new SqlParameter(
+                    "@Status",
+                    (object?)status ?? DBNull.Value),
+
+                new SqlParameter(
+                    "@Browser",
+                    (object?)browser ?? DBNull.Value),
+
+                new SqlParameter(
+                    "@DateRange", dateRange),
+
+                new SqlParameter(
+                    "@SearchText",
+                    (object?)searchText ?? DBNull.Value)
+            };
+
+            ExecutionHistoryEntityDto? entity = null;
+
+            var stats = new ExecutionHistoryStatsDto();
+
+            var executions =
+                new List<TestCaseExecutionHistoryItemDto>();
+
+            var totalRecords = 0;
+
+            await _sqlDataAccessHelper.ExecuteMultipleReaderAsync(
+                SqlDbConstants.GetExecutionHistoryByType,
+                parameters,
+                async reader =>
+                {
+                    /*
+                     * Result Set 1:
+                     * Entity Information
+                     */
+                    if (await reader.ReadAsync())
+                    {
+                        entity = new ExecutionHistoryEntityDto
+                        {
+                            ExecutionTypeId =
+                                reader.GetInt32(
+                                    "ExecutionTypeId"),
+
+                            EntityId =
+                                reader.GetInt32(
+                                    "EntityId"),
+
+                            EntityName =
+                                reader.GetNullableString(
+                                    "EntityName")
+                                ?? string.Empty,
+
+                            EntityVersion =
+                                reader.GetNullableString(
+                                    "EntityVersion")
+                                ?? string.Empty,
+
+                            EnvironmentId =
+                                reader.GetNullableInt(
+                                    "EnvironmentId"),
+
+                            TestCaseId =
+                                reader.GetNullableInt(
+                                    "TestCaseId"),
+
+                            TestCaseDescription =
+                                reader.GetNullableString(
+                                    "TestCaseDescription"),
+
+                            ReleaseId =
+                                reader.GetNullableInt(
+                                    "ReleaseId"),
+
+                            ReleaseName =
+                                reader.GetNullableString(
+                                    "ReleaseName"),
+
+                            EnvironmentName =
+                                reader.GetNullableString(
+                                    "EnvironmentName")
+                        };
+                    }
+
+                    /*
+                     * Result Set 2:
+                     * Execution Statistics
+                     */
+                    if (await reader.NextResultAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            stats = new ExecutionHistoryStatsDto
+                            {
+                                TotalRuns =
+                                    reader.GetInt32(
+                                        "TotalRuns"),
+
+                                Passed =
+                                    reader.GetInt32(
+                                        "Passed"),
+
+                                Failed =
+                                    reader.GetInt32(
+                                        "Failed"),
+
+                                Running =
+                                    reader.GetInt32(
+                                        "Running")
+                            };
+                        }
+                    }
+
+                    /*
+                     * Result Set 3:
+                     * Paginated Execution History
+                     */
+                    if (await reader.NextResultAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            executions.Add(
+                                new TestCaseExecutionHistoryItemDto
+                                {
+                                    ExecutionId =
+                                        reader.GetInt32(
+                                            "ExecutionId"),
+
+                                    ExecutionDisplayId =
+                                        reader.GetNullableString(
+                                            "ExecutionDisplayId")
+                                        ?? string.Empty,
+
+                                    TestCaseAssignmentId =
+                                        reader.GetInt32(
+                                            "TestCaseAssignmentId"),
+
+                                    StartedAt =
+                                        reader.GetNullableDateTime(
+                                            "StartedAt"),
+
+                                    CompletedAt =
+                                        reader.GetNullableDateTime(
+                                            "CompletedAt"),
+
+                                    Browser =
+                                        reader.GetNullableString(
+                                            "Browser"),
+
+                                    Trigger =
+                                        reader.GetNullableString(
+                                            "Trigger")
+                                        ?? string.Empty,
+
+                                    ExecutedBy =
+                                        reader.GetNullableString(
+                                            "ExecutedBy")
+                                        ?? string.Empty,
+
+                                    DurationSeconds =
+                                        reader.GetNullableDecimal(
+                                            "DurationSeconds"),
+
+                                    DurationDisplay =
+                                        reader.GetNullableString(
+                                            "DurationDisplay")
+                                        ?? string.Empty,
+
+                                    ExecutionStatus =
+                                        reader.GetNullableString(
+                                            "ExecutionStatus")
+                                        ?? string.Empty,
+
+                                    HasLogs =
+                                        reader.GetBoolean(
+                                            "HasLogs"),
+
+                                    HasScreenshots =
+                                        reader.GetBoolean(
+                                            "HasScreenshots"),
+
+                                    EnvironmentName =
+                                        reader.GetNullableString("EnvironmentName"),
+
+                                    ScreenshotCount =
+                                        reader.GetInt32(
+                                            "ScreenshotCount")
+                                });
+                        }
+                    }
+
+                    /*
+                     * Result Set 4:
+                     * Total Matching Records
+                     */
+                    if (await reader.NextResultAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            totalRecords =
+                                reader.GetInt32(
+                                    "TotalRecords");
+                        }
+                    }
+                });
+
+            /*
+             * No entity means the requested entity
+             * does not exist or is not accessible.
+             */
+            if (entity == null)
+            {
+                return null;
+            }
+
+            return new ExecutionHistoryByTypePageDto
+            {
+                Entity = entity,
+                Stats = stats,
+                Executions = executions,
+                TotalRecords = totalRecords,
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            };
+        }
+
+        public async Task<PagedResult<TestSuiteExecutionGridModel>> GetTestSuiteExecutionGridAsync(
+            int environmentId,
+            Guid userId,
+            bool canViewAll,
+            int pageNumber,
+            int pageSize,
+            string sortField,
+            string sortDirection)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter("@EnvironmentId", environmentId),
+                new SqlParameter("@UserId", userId),
+                new SqlParameter("@CanViewAll", canViewAll),
+                new SqlParameter("@PageNumber", pageNumber),
+                new SqlParameter("@PageSize", pageSize),
+                new SqlParameter("@SortField", sortField),
+                new SqlParameter("@SortDirection", sortDirection)
+            };
+
+            var result = new PagedResult<TestSuiteExecutionGridModel>
+            {
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            };
+
+            await _sqlDataAccessHelper.ExecuteMultipleReaderAsync(
+                SqlDbConstants.GetTestSuiteExecutionGrid,
+                parameters,
+                async reader =>
+                {
+                    // Result Set 1: Test Suites
+                    while (await reader.ReadAsync())
+                    {
+                        result.Data.Add(new TestSuiteExecutionGridModel
+                        {
+                            TestSuiteId =
+                                reader.GetInt32("TestSuiteId"),
+
+                            TestSuiteName =
+                                reader.GetNullableString("TestSuiteName")
+                                ?? string.Empty,
+
+                            Version =
+                                reader.GetNullableString("Version")
+                                ?? string.Empty,
+
+                            ReleaseId =
+                                reader.GetInt32("ReleaseId"),
+
+                            ReleaseName =
+                                reader.GetNullableString("ReleaseName")
+                                ?? string.Empty,
+
+                            ReleaseVersion =
+                                reader.GetNullableString("ReleaseVersion")
+                                ?? string.Empty,
+
+                            ReleaseLifecycle =
+                                reader.GetNullableString("ReleaseLifecycle")
+                                ?? string.Empty,
+
+                            EnvironmentId =
+                                reader.GetInt32("EnvironmentId"),
+
+                            TestCaseCount =
+                                reader.GetInt32("TestCaseCount"),
+
+                            AssignedToMeCount =
+                                reader.GetInt32("AssignedToMeCount")
+                        });
+                    }
+
+                    // Result Set 2: Total Records
+                    if (await reader.NextResultAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            result.TotalRecords =
+                                reader.GetInt32("TotalRecords");
+                        }
+                    }
+                });
+
+            return result;
+        }
+
+        public async Task<TestSuiteExecutionInfoModel?> GetTestSuiteForExecutionAsync(
+            int testSuiteId,
+            int releaseId,
+            Guid userId,
+            bool canViewAll)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@TestSuiteId",
+                    SqlDbType.Int)
+                {
+                    Value = testSuiteId
+                },
+
+                new SqlParameter(
+                    "@ReleaseId",
+                    SqlDbType.Int)
+                {
+                    Value = releaseId
+                },
+
+                new SqlParameter(
+                    "@UserId",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = userId
+                },
+
+                new SqlParameter(
+                    "@CanViewAll",
+                    SqlDbType.Bit)
+                {
+                    Value = canViewAll
+                }
+            };
+
+            var result =
+                await _sqlDataAccessHelper.ExecuteReaderAsync(
+                    SqlDbConstants.GetTestSuiteForExecution,
+                    parameters,
+                    reader => new TestSuiteExecutionInfoModel
+                    {
+                        TestSuiteId =
+                            reader.GetInt32("TestSuiteId"),
+
+                        ReleaseId =
+                            reader.GetInt32("ReleaseId"),
+
+                        EnvironmentId =
+                            reader.GetInt32("EnvironmentId"),
+
+                        ReleaseLifecycle =
+                            reader.GetNullableString(
+                                "ReleaseLifecycle")
+                            ?? string.Empty
+                    });
+
+            return result.FirstOrDefault();
+        }
+
+        public async Task<ExecutionDashboardStatsModel> GetExecutionDashboardStatsAsync(
+            int environmentId,
+            int executionTypeId,
+            Guid userId,
+            bool canViewAll)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@EnvironmentId",
+                    SqlDbType.Int)
+                {
+                    Value = environmentId
+                },
+
+                new SqlParameter(
+                    "@ExecutionTypeId",
+                    SqlDbType.Int)
+                {
+                    Value = executionTypeId
+                },
+
+                new SqlParameter(
+                    "@UserId",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = userId
+                },
+
+                new SqlParameter(
+                    "@CanViewAll",
+                    SqlDbType.Bit)
+                {
+                    Value = canViewAll
+                }
+            };
+
+            var result =
+                await _sqlDataAccessHelper.ExecuteReaderAsync(
+                    SqlDbConstants.GetExecutionDashboardStats,
+                    parameters,
+                    reader => new ExecutionDashboardStatsModel
+                    {
+                        Total = reader.GetInt32("Total"),
+
+                        Pending = reader.GetInt32("Pending"),
+
+                        Completed = reader.GetInt32("Completed")
+                    });
+
+            return result.FirstOrDefault()
+                ?? new ExecutionDashboardStatsModel();
         }
 
 

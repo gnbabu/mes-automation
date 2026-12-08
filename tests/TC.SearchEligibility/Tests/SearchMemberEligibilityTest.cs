@@ -10,7 +10,7 @@ using TestDataModels;
 
 namespace TC.MemberEligibilitySearch.Tests
 {
-    [TestFixture("TechAdmin")]
+    [TestFixture]
     [TestDataFlow(typeof(TestDataModels.MemberEligibilitySearch))]
     [TestDataNote("SearchCriteria", "One search per test case: the member to look up and the From/To DOS eligibility window. \"No records returned\" counts as a completed search.")]
     [TestDataNote("SearchCriteria", "Optional. Leave empty to search by Medicaid Billing Number and date of birth only.", Field = "Ssn")]
@@ -20,26 +20,21 @@ namespace TC.MemberEligibilitySearch.Tests
 
         private Screeshots? _screenshots;
         private EligibilitySearchSteps _steps = null!;
-        private readonly string _profile;
-
-        public SearchMemberEligibilityTest(string profile)
-        {
-            _profile = profile;
-        }
-
-        [OneTimeSetUp]
-        public async Task LoginForSuite()
-        {
-            await LoginByAlias(_profile);
-        }
 
         private void LogStep(string stepName, string message)
         {
-            _testCaseExecutionLog.StepName = stepName;
+            var executionLog = new TestCaseExecutionLog
+            {
+                ExecutionId = ExecutionId,
+                TestCaseAssignmentId = TestCaseAssignmentId,
+                StepName = stepName,
+                LogMessage = message,
+                LogLevel = TestCaseLogLevel.Info,
+                ExecutionStatus = ExecutionStatus.Running
+            };
 
-            _testCaseExecutionLog.LogMessage = message;
-
-            var testCaseExecutionLogId = APIGateway.SaveTestCaseLog(_testCaseExecutionLog);
+            var testCaseExecutionLogId =
+                APIGateway.SaveTestCaseLog(executionLog);
 
             try
             {
@@ -110,8 +105,11 @@ namespace TC.MemberEligibilitySearch.Tests
         [TestDataFlow(typeof(TestDataModels.MemberEligibilitySearch))]
         [TestDataNote("SearchCriteria", "One search per test case: the member to look up and the From/To DOS eligibility window. \"No records returned\" counts as a completed search.")]
         [TestDataNote("SearchCriteria", "Optional. Leave empty to search by Medicaid Billing Number and date of birth only.", Field = "Ssn")]
-        public void SearchMemberEligibility()
+        [RequiredLogin("TechAdmin")]
+        public async Task SearchMemberEligibility()
         {
+            await LoginByAlias("TechAdmin");
+
             _testCaseExecutionLog =
               new TestCaseExecutionLog
               {
@@ -159,81 +157,92 @@ namespace TC.MemberEligibilitySearch.Tests
         [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_02")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("Baseline", "Positive: known working member from the recorded search. DOS window 10/07/2026 - 10/08/2026, SSN empty.")]
-        public void Baseline_RecordedMember_ReturnsRecords() => Positive("TC_ELIG_02", d => d.Baseline);
+        [RequiredLogin("TechAdmin")]
+        public Task Baseline_RecordedMember_ReturnsRecords() => Positive("TC_ELIG_02", d => d.Baseline);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Member 910000710376 returns recipient and plan records")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_03")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("Member1", "Positive: recipient information must match the member and BENEFIT/ASSIGNMENT PLAN(S) must have at least one row. All other sections are logged.")]
-        public void Member1_ReturnsRecords() => Positive("TC_ELIG_03", d => d.Member1);
+        [RequiredLogin("TechAdmin")]
+        public Task Member1_ReturnsRecords() => Positive("TC_ELIG_03", d => d.Member1);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Member 910000710376 returns recipient and plan records")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_04")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("Member2", "Positive: recipient information must match the member and BENEFIT/ASSIGNMENT PLAN(S) must have at least one row.")]
-        public void Member2_ReturnsRecords() => Positive("TC_ELIG_04", d => d.Member2);
+        [RequiredLogin("TechAdmin")]
+        public Task Member2_ReturnsRecords() => Positive("TC_ELIG_04", d => d.Member2);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Member 109596526399 returns recipient and plan records")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_05")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("Member3", "Positive: recipient information must match the member and BENEFIT/ASSIGNMENT PLAN(S) must have at least one row.")]
-        public void Member3_ReturnsRecords() => Positive("TC_ELIG_05", d => d.Member3);
+        [RequiredLogin("TechAdmin")]
+        public Task Member3_ReturnsRecords() => Positive("TC_ELIG_05", d => d.Member3);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Member 109596526399 returns recipient and plan records")]
         [Property("Priority", "High"), Property("TestCaseId", "TC_ELIG_06")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("Member4", "Positive: recipient information must match the member and BENEFIT/ASSIGNMENT PLAN(S) must have at least one row.")]
-        public void Member4_ReturnsRecords() => Positive("TC_ELIG_06", d => d.Member4);
+        [RequiredLogin("TechAdmin")]
+        public Task Member4_ReturnsRecords() => Positive("TC_ELIG_06", d => d.Member4);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Unknown Medicaid ID shows an error and no recipient information")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_07")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("UnknownMedicaidId", "Negative: the page message must contain ExpectedMessage.")]
-        public void UnknownMedicaidId_ShowsError() => Negative("TC_ELIG_07", d => d.UnknownMedicaidId);
+        [RequiredLogin("TechAdmin")]
+        public Task UnknownMedicaidId_ShowsError() => Negative("TC_ELIG_07", d => d.UnknownMedicaidId);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Valid Medicaid ID with a wrong date of birth shows an error")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_08")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("WrongDateOfBirth", "Negative: the page message must contain ExpectedMessage.")]
-        public void WrongDateOfBirth_ShowsError() => Negative("TC_ELIG_08", d => d.WrongDateOfBirth);
+        [RequiredLogin("TechAdmin")]
+        public Task WrongDateOfBirth_ShowsError() => Negative("TC_ELIG_08", d => d.WrongDateOfBirth);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Missing Medicaid ID and SSN shows a validation message")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_09")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("MissingMedicaidId", "Negative: ExpectedMessage is the page's own validator text.")]
-        public void MissingMedicaidId_ShowsValidation() => Negative("TC_ELIG_09", d => d.MissingMedicaidId);
+        [RequiredLogin("TechAdmin")]
+        public Task MissingMedicaidId_ShowsValidation() => Negative("TC_ELIG_09", d => d.MissingMedicaidId);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Missing date of birth shows a validation message")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_10")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("MissingDateOfBirth", "Negative: ExpectedMessage is the page's own validator text.")]
-        public void MissingDateOfBirth_ShowsValidation() => Negative("TC_ELIG_10", d => d.MissingDateOfBirth);
+        [RequiredLogin("TechAdmin")]
+        public Task MissingDateOfBirth_ShowsValidation() => Negative("TC_ELIG_10", d => d.MissingDateOfBirth);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "From date of service after To date of service shows a validation message")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_11")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("FromAfterToDos", "Negative: ExpectedMessage is the page's own validator text.")]
-        public void FromDosAfterToDos_ShowsValidation() => Negative("TC_ELIG_11", d => d.FromAfterToDos);
+        [RequiredLogin("TechAdmin")]
+        public Task FromDosAfterToDos_ShowsValidation() => Negative("TC_ELIG_11", d => d.FromAfterToDos);
 
         [Test, Category("IntegrationTests"), CancelAfter(600000)]
         [Property("Description", "Invalid Medicaid ID format shows a validation message")]
         [Property("Priority", "Medium"), Property("TestCaseId", "TC_ELIG_12")]
         [TestDataFlow(typeof(MemberEligibilityScenarios))]
         [TestDataNote("InvalidMedicaidIdFormat", "Negative: ExpectedMessage is the page's own validator text.")]
-        public void InvalidMedicaidIdFormat_ShowsValidation() => Negative("TC_ELIG_12", d => d.InvalidMedicaidIdFormat);
+        [RequiredLogin("TechAdmin")]
+        public Task InvalidMedicaidIdFormat_ShowsValidation() => Negative("TC_ELIG_12", d => d.InvalidMedicaidIdFormat);
 
-        private void Positive(string testCaseId, Func<MemberEligibilityScenarios, EligibilityScenario> pick)
+        private async Task Positive(string testCaseId, Func<MemberEligibilityScenarios, EligibilityScenario> pick)
         {
-            var (scenario, result) = RunScenario(testCaseId, pick);
+            var (scenario, result) = await RunScenario(testCaseId, pick);
 
             if (result.Outcome != EligibilityOutcome.Found)
                 Fail($"Expected eligibility records for {scenario.MedicaidBillingNumber}, but got {result.Outcome}: {result.Message}");
@@ -270,9 +279,9 @@ namespace TC.MemberEligibilitySearch.Tests
                 $"{scenario.MedicaidBillingNumber}: {recipient!.Value("Last Name")}, {recipient.Value("First Name")} found with {plans!.Rows.Count} benefit/assignment plan record(s); {sections.Count} section(s) read.");
         }
 
-        private void Negative(string testCaseId, Func<MemberEligibilityScenarios, EligibilityScenario> pick)
+        private async Task Negative(string testCaseId, Func<MemberEligibilityScenarios, EligibilityScenario> pick)
         {
-            var (scenario, result) = RunScenario(testCaseId, pick);
+            var (scenario, result) = await RunScenario(testCaseId, pick);
 
             if (result.Outcome == EligibilityOutcome.Found)
                 Fail($"Expected an error or validation message, but recipient information was shown for '{scenario.MedicaidBillingNumber}'.");
@@ -287,22 +296,38 @@ namespace TC.MemberEligibilitySearch.Tests
             LogStep("Test case executed successfully...!", $"Search was rejected as expected: {result.Message}");
         }
 
-        private (EligibilityScenario Scenario, EligibilitySearchResult Result) RunScenario(string testCaseId, Func<MemberEligibilityScenarios, EligibilityScenario> pick)
+        private async Task<(
+            EligibilityScenario Scenario,
+            EligibilitySearchResult Result)> RunScenario(
+                string testCaseId,
+                Func<MemberEligibilityScenarios, EligibilityScenario> pick)
         {
-            _testCaseExecutionLog =
-              new TestCaseExecutionLog
-              {
-                  ExecutionId = ExecutionId,
-                  TestCaseAssignmentId = TestCaseAssignmentId,
-                  LogLevel = TestCaseLogLevel.Info,
-                  ExecutionStatus = ExecutionStatus.Running
-              };
+            await LoginByAlias("TechAdmin");
+
+            _testCaseExecutionLog = new TestCaseExecutionLog
+            {
+                ExecutionId = ExecutionId,
+                TestCaseAssignmentId = TestCaseAssignmentId,
+                LogLevel = TestCaseLogLevel.Info,
+                ExecutionStatus = ExecutionStatus.Running
+            };
+
             StartLog(testCaseId);
-            LogStep("Login to PNM", "Login to PNM succesfully...!");
+
+            LogStep(
+                "Login to PNM",
+                "Login to PNM successfully...!");
 
             var data = TestData.Load<MemberEligibilityScenarios>();
+
             var scenario = pick(data);
-            return (scenario, OpenAndSearch(data.Provider.ProviderMedicaidId, scenario));
+
+            return (
+                scenario,
+                OpenAndSearch(
+                    data.Provider.ProviderMedicaidId,
+                    scenario)
+            );
         }
 
         private EligibilitySearchResult OpenAndSearch(string providerMedicaidId, EligibilityScenario scenario)
@@ -325,14 +350,11 @@ namespace TC.MemberEligibilitySearch.Tests
 
         private void StartLog(string testCaseId)
         {
-            new TestCaseExecutionLog
+            _screenshots = new Screeshots
             {
-                ExecutionId = ExecutionId,
                 TestCaseAssignmentId = TestCaseAssignmentId,
-                LogLevel = TestCaseLogLevel.Info,
-                ExecutionStatus = ExecutionStatus.Running
+                screenShot = new List<byte[]>()
             };
-            _screenshots = new Screeshots { TestCaseAssignmentId = TestCaseAssignmentId, screenShot = new List<byte[]>() };
         }
 
         #endregion

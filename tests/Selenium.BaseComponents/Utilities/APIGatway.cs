@@ -1,5 +1,6 @@
 ﻿using Newtonsoft.Json;
 using NUnit.Framework;
+using System.Data;
 using System.Net.Http.Headers;
 using System.Text;
 
@@ -749,6 +750,19 @@ namespace Selenium.BaseComponents.Utilities
 
         public async Task<LoginUserCredentials> GetLoginUserCredentialsByAlias(string alias)
         {
+            if (LocalRun.IsActive)
+            {
+                if (
+                    !string.IsNullOrWhiteSpace(alias)
+                )
+                {
+                    return LocalRun
+                        .LoginUserByRole(alias);
+                }
+
+                return LocalRun.LoginUser();
+            }
+
             if (string.IsNullOrWhiteSpace(alias))
             {
                 throw new ArgumentException(

@@ -1,142 +1,516 @@
-.feature-row {
-  margin-top: auto;
-  display: flex;
-  justify-content: center;
-  gap: 24px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
+/* ============================================
+   CAROUSEL CONTAINER
+============================================ */
 
-.feature-card {
-  width: 220px;
-  background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(255,255,255,0.15);
-  backdrop-filter: blur(12px);
-  border-radius: 20px;
-  padding: 20px;
-  text-align: center;
-}
-
-.feature-card i {
-  font-size: 2rem;
-  color: #ffffff;
-  margin-bottom: 12px;
-}
-
-.feature-card h5 {
-  color: white;
-  font-weight: 600;
-  margin-bottom: 10px;
-}
-
-.feature-card p {
-  color: rgba(255,255,255,.85);
-  margin: 0;
-  font-size: 0.95rem;
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
 }
 
 .carousel-wrapper,
 .login-carousel,
 .carousel-inner,
-.carousel-item,
-.bg-slide {
-    width: 100%;
-    height: 100%;
-}
-
-.bg-slide {
-  position: relative;
-
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-.bg-slide::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.30),
-    rgba(0, 0, 0, 0.15),
-    rgba(0, 0, 0, 0.45)
-  );
-
-  z-index: 1;
-}
-
-.slide-overlay {
-  position: relative;
-  z-index: 2;
+.carousel-item {
+  width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 30px 50px 80px;
 }
 
-.slide-header {
-  text-align: center;
-  max-width: 900px;
-  margin: 0 auto;
+
+/* ============================================
+   MODERN SLIDE BACKGROUND
+============================================ */
+
+.modern-slide {
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+
+  background: linear-gradient(135deg,
+      #f8f6ff 0%,
+      #f3efff 55%,
+      #f7f5ff 100%);
+
   display: flex;
-  flex-direction: column;
+  justify-content: center;
   align-items: center;
+
+  padding: 70px 55px 95px;
+
+  color: #101b35;
 }
 
-.slide-header h1 {
-  font-size: 3.25rem;
+
+/* ============================================
+   SLIDE CONTENT
+============================================ */
+
+.slide-content {
+  width: 100%;
+  max-width: 720px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  gap: clamp(50px, 8vh, 100px);
+}
+
+
+/* ============================================
+   HEADING
+============================================ */
+
+.slide-heading {
+  width: 100%;
+}
+
+.slide-eyebrow {
+  font-size: 22px;
   font-weight: 700;
-  color: #fff;
-  margin-bottom: 20px;
-  text-align: center;
-  text-shadow: 0 4px 20px rgba(0,0,0,.45);
+  letter-spacing: 3px;
+  color: #682184;
+  margin-bottom: 32px;
+  line-height: 1.4;
 }
 
-.slide-header p {
-  max-width: 700px;
-  margin: 0 auto;
-  text-align: center;
-  font-size: 1.2rem;
+.slide-heading h1 {
+  font-size: clamp(34px, 3.2vw, 58px);
+
+  font-weight: 800;
+
+  line-height: 1.15;
+
+  letter-spacing: -1.5px;
+
+  color: #101b35;
+
+  margin-bottom: 25px;
+}
+
+.slide-heading p {
+  font-size: clamp(16px, 1.2vw, 21px);
+
   line-height: 1.7;
-  color: rgba(255,255,255,.95);
-  text-shadow: 0 2px 10px rgba(0,0,0,.4);
-}
 
-.feature-card h5,
-.feature-card p {
-    color: white;
-}
+  color: #626978;
 
-.feature-card i {
-    color: #ffffff;
-}
+  max-width: 650px;
 
-.feature-card {
-  min-height: unset;
-  padding: 12px 16px;
-}
-
-.carousel-wrapper {
-  width: 100%;
-  height: 100%;
+  margin: 0;
 }
 
 
-.bg-slide {
-  position: relative;
+/* ============================================
+   WORKFLOW DIAGRAM
+============================================ */
+
+.workflow-diagram {
+  display: flex;
+
+  justify-content: center;
+  align-items: center;
 
   width: 100%;
-  height: 100%;
 
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  padding: 10px 0;
 }
 
-.carousel-control-prev,
-.carousel-control-next {
-  z-index: 9999;
+
+/* Diagram nodes */
+
+.workflow-node {
+  width: clamp(85px, 8vw, 140px);
+  height: clamp(85px, 8vw, 140px);
+
+  border: 2px solid #70248d;
+
+  border-radius: 22px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #70248d;
+
+  background: rgba(255, 255, 255, 0.25);
+
+  flex-shrink: 0;
+
+  transition: all 0.3s ease;
+}
+
+.workflow-node i {
+  font-size: clamp(35px, 3.5vw, 60px);
+  font-weight: 900;
+  font-family: "Font Awesome 5 Free";
+}
+
+
+/* Center node slightly larger */
+
+.workflow-node-main {
+  width: clamp(100px, 9vw, 155px);
+  height: clamp(100px, 9vw, 155px);
+
+  border-radius: 24px;
+}
+
+
+/* Connecting lines */
+
+.workflow-line {
+  flex: 1;
+
+  height: 2px;
+
+  background: #70248d;
+
+  min-width: 15px;
+  max-width: 90px;
+}
+
+
+/* ============================================
+   FEATURE ROW
+============================================ */
+
+.modern-features {
+  width: 100%;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 15px;
+}
+
+.modern-feature {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  gap: 18px;
+}
+
+.modern-feature i {
+  font-size: 35px;
+
+  color: #70248d;
+}
+
+.modern-feature span {
+  font-size: 16px;
+
+  font-weight: 600;
+
+  color: #101b35;
+
+  white-space: nowrap;
+}
+
+
+/* Vertical separators */
+
+.feature-separator {
+  width: 1px;
+  height: 65px;
+
+  background: #d8d1e2;
+
+  flex-shrink: 0;
+}
+
+
+/* ============================================
+   CAROUSEL INDICATORS
+============================================ */
+
+.modern-indicators {
+  position: absolute;
+
+  bottom: 30px;
+
+  margin: 0;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 12px;
+
+  z-index: 5;
+}
+
+.modern-indicators button {
+  width: 11px !important;
+  height: 11px !important;
+
+  border: none !important;
+  border-radius: 50% !important;
+
+  background: #bdb8ca !important;
+
+  opacity: 1 !important;
+
+  padding: 0 !important;
+  margin: 0 !important;
+
+  transition: background-color 0.3s ease;
+}
+
+.modern-indicators button.active {
+  background: #70248d !important;
+}
+
+
+/* ============================================
+   MODERN CAROUSEL NAVIGATION
+============================================ */
+
+.modern-carousel-arrow {
+  position: absolute;
+
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 44px;
+  height: 44px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  opacity: 1;
+
+  z-index: 10;
+
+  transition: all 0.2s ease;
+}
+
+
+/* Previous */
+
+.carousel-control-prev.modern-carousel-arrow {
+  left: 12px;
+}
+
+
+/* Next */
+
+.carousel-control-next.modern-carousel-arrow {
+  right: 12px;
+}
+
+
+/* Circular button */
+
+.carousel-arrow-icon {
+  width: 40px;
+  height: 40px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(255, 255, 255, 0.75);
+
+  border: 1px solid #ddd1e8;
+  border-radius: 50%;
+
+  color: #70248d;
+
+  font-size: 14px;
+
+  transition: all 0.2s ease;
+}
+
+
+/* Hover */
+
+.modern-carousel-arrow:hover .carousel-arrow-icon {
+  background: #70248d;
+
+  border-color: #70248d;
+
+  color: #ffffff;
+
+  box-shadow: 0 4px 12px rgba(112, 36, 141, 0.15);
+}
+
+
+/* Keyboard focus */
+
+.modern-carousel-arrow:focus-visible .carousel-arrow-icon {
+  outline: 3px solid #70248d;
+  outline-offset: 3px;
+}
+
+
+/* Responsive */
+
+@media (max-width: 1100px) {
+
+  .modern-carousel-arrow {
+    width: 34px;
+    height: 34px;
+  }
+
+  .carousel-arrow-icon {
+    width: 32px;
+    height: 32px;
+
+    font-size: 12px;
+  }
+
+  .carousel-control-prev.modern-carousel-arrow {
+    left: 4px;
+  }
+
+  .carousel-control-next.modern-carousel-arrow {
+    right: 4px;
+  }
+
+}
+
+
+/* ============================================
+   RESPONSIVE
+============================================ */
+
+@media (max-width: 1400px) {
+
+  .modern-slide {
+    padding: 45px 40px 80px;
+  }
+
+  .slide-content {
+    gap: clamp(35px, 6vh, 70px);
+  }
+
+  .slide-eyebrow {
+    margin-bottom: 22px;
+  }
+
+  .slide-heading h1 {
+    margin-bottom: 18px;
+  }
+
+  .modern-feature span {
+    font-size: 14px;
+  }
+
+  .modern-feature i {
+    font-size: 28px;
+  }
+
+}
+
+
+@media (max-height: 750px) {
+
+  .modern-slide {
+    padding-top: 30px;
+    padding-bottom: 65px;
+  }
+
+  .slide-content {
+    gap: 30px;
+  }
+
+  .slide-eyebrow {
+    margin-bottom: 15px;
+  }
+
+  .slide-heading h1 {
+    margin-bottom: 15px;
+  }
+
+  .modern-feature {
+    gap: 12px;
+  }
+
+}
+
+
+@media (max-width: 1100px) {
+
+  .modern-slide {
+    padding: 30px 25px 75px;
+  }
+
+  .slide-heading h1 {
+    font-size: 34px;
+  }
+
+  .slide-heading p {
+    font-size: 16px;
+  }
+
+  .slide-eyebrow {
+    font-size: 18px;
+    letter-spacing: 2px;
+  }
+
+  .workflow-node {
+    width: 75px;
+    height: 75px;
+
+    border-radius: 16px;
+  }
+
+  .workflow-node-main {
+    width: 90px;
+    height: 90px;
+  }
+
+  .workflow-node i {
+    font-size: 30px;
+  }
+
+  .modern-feature span {
+    white-space: normal;
+    font-size: 12px;
+  }
+
+  .modern-feature i {
+    font-size: 25px;
+  }
+
+}
+
+/* Hide carousel arrows by default */
+.modern-carousel-arrow {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+/* Show arrows when hovering over the carousel */
+.carousel-wrapper:hover .modern-carousel-arrow {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Keep arrows visible for keyboard navigation */
+.modern-carousel-arrow:focus-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Show arrows on touch devices without hover */
+@media (hover: none) {
+  .modern-carousel-arrow {
+    opacity: 1;
+    visibility: visible;
+  }
 }

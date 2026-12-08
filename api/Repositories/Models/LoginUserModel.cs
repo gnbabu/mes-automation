@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace AutomationAPI.Repositories.Models
 {
@@ -25,7 +26,7 @@ namespace AutomationAPI.Repositories.Models
         public string UserName { get; set; } =
             string.Empty;
 
-        public string EncryptedPassword { get; set; } =
+        public string SecretId { get; set; } =
             string.Empty;
 
         public int AssignedTestCaseCount { get; set; }
@@ -66,6 +67,8 @@ namespace AutomationAPI.Repositories.Models
         public Guid? CreatedBy { get; set; }
 
         public Guid? ModifiedBy { get; set; }
+
+        public string? TotpSecret { get; set; }
     }
 
     public class LoginUserCredentials
@@ -73,6 +76,8 @@ namespace AutomationAPI.Repositories.Models
         public int LoginUserId { get; set; }
         public string UserName { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
+
+        public string? TotpSecret { get; set; }
     }
 
 }

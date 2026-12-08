@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Options;
 using Shared.Data.Interfaces;
+using Shared.Data.Models;
 using Shared.Options;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
@@ -21,7 +22,7 @@ namespace AutomationAPI.Controllers
         private readonly IActivityLogService _auditLog;
         private readonly ILogger<UsersController> _logger;
         private readonly IS3Storage _s3Storage;
-        private readonly Repositories.Interfaces.IDocumentRepository _documentRepository;
+        private readonly IDocumentRepository _documentRepository;
         private readonly S3Options _s3Options;
         private readonly IConfiguration _configuration;
 
@@ -30,7 +31,7 @@ namespace AutomationAPI.Controllers
             IActivityLogService auditLog,
             ILogger<UsersController> logger,
             IS3Storage s3Storage,
-            Repositories.Interfaces.IDocumentRepository documentRepository,
+            IDocumentRepository documentRepository,
             IOptions<S3Options> s3Options,
             IConfiguration configuration)
         {
@@ -311,6 +312,21 @@ namespace AutomationAPI.Controllers
                     });
                 }
 
+                var userIdClaim = User.FindFirst("UserGuid")?.Value;
+
+                if (!Guid.TryParse(userIdClaim, out var currentUserId))
+                {
+                    return Unauthorized();
+                }
+
+                if (currentUserId == user.UserId && !user.IsApproved)
+                {
+                    return BadRequest(new
+                    {
+                        message = "You cannot deactivate your own account."
+                    });
+                }
+
                 await _userRepository.UpdateUserAsync(user);
 
                 return NoContent();
@@ -344,19 +360,51 @@ namespace AutomationAPI.Controllers
             }
         }
 
-        [HttpDelete("{id:Guid}")]
+        [HttpDelete("{id:guid}")]
         public async Task<IActionResult> DeleteUser(Guid id)
         {
             try
             {
-                var existing = await _userRepository.GetUserByIdAsync(id);
+                var userIdClaim = User.FindFirst("UserGuid")?.Value;
+
+                if (!Guid.TryParse(userIdClaim, out var currentUserId))
+                {
+                    return Unauthorized();
+                }
+
+                if (currentUserId == id)
+                {
+                    return BadRequest(new
+                    {
+                        message = "You cannot delete your own account."
+                    });
+                }
+
+                var existing = await _userRepository.GetUserByIdNewAsync(id);
+
+                if (existing == null)
+                {
+                    return NotFound(new
+                    {
+                        message = "User was not found."
+                    });
+                }
+
                 await _userRepository.DeleteUserAsync(id);
+
                 return NoContent();
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"Error deleting user with ID {id}");
-                return StatusCode(500, "An error occurred while deleting the user.");
+                _logger.LogError(
+                    ex,
+                    "Error deleting user {UserId}",
+                    id);
+
+                return StatusCode(500, new
+                {
+                    message = "An error occurred while deleting the user."
+                });
             }
         }
 
@@ -603,15 +651,41 @@ namespace AutomationAPI.Controllers
         {
             try
             {
-                await _userRepository.SetUserActiveStatusAsync(request.UserId, request.isApproved);
+                var userIdClaim = User.FindFirst("UserGuid")?.Value;
+
+                if (!Guid.TryParse(userIdClaim, out var currentUserId))
+                {
+                    return Unauthorized();
+                }
+
+                if (currentUserId == request.UserId && !request.isApproved)
+                {
+                    return BadRequest(new
+                    {
+                        message = "You cannot deactivate your own account."
+                    });
+                }
+
+                await _userRepository.SetUserActiveStatusAsync(
+                    request.UserId,
+                    request.isApproved);
+
                 return NoContent();
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"Error updating active status for user {request.UserId}");
-                return StatusCode(500, "An error occurred while updating user status.");
+                _logger.LogError(
+                    ex,
+                    "Error updating active status for user {UserId}",
+                    request.UserId);
+
+                return StatusCode(500, new
+                {
+                    message = "An error occurred while updating user status."
+                });
             }
         }
+
 
         [HttpGet("roles")]
         public async Task<IActionResult> GetUserRolesAsync()

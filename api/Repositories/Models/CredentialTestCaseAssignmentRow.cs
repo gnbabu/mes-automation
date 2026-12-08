@@ -30,5 +30,15 @@
         public bool IsPrimary { get; set; }
 
         public bool IsSelectedCredential { get; set; }
+
+        public int TestSuiteId { get; set; }
+
+        public string ActiveLocationPath { get; set; } = string.Empty;
+
+        public string EntryAssembly { get; set; } = string.Empty;
+
+        public string EntryClass { get; set; } = string.Empty;
+
+        public string EntryMethod { get; set; } = string.Empty;
     }
 }

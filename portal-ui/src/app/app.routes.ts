@@ -638,6 +638,53 @@ export const routes: Routes = [
           authGuard
         ],
       },
+      // =====================================================
+      // RELEASE EXECUTION HISTORY
+      // =====================================================
+
+      {
+        path: 'test-case-execution-panel/release-history/:releaseId',
+
+        loadComponent: () =>
+          import(
+            './pages/test-case-execution-panel/test-case-execution-history/test-case-execution-history.component'
+          ).then(
+            m => m.TestCaseExecutionHistoryComponent
+          ),
+
+        canActivate: [
+          authGuard,
+          navigationGuard
+        ],
+
+        data: {
+          navigationCode: 'TEST_CASE_EXECUTION_PANEL'
+        },
+      },
+
+      // =====================================================
+      // TEST SUITE EXECUTION HISTORY
+      // =====================================================
+
+      {
+        path: 'test-case-execution-panel/test-suite-history/:testSuiteId',
+
+        loadComponent: () =>
+          import(
+            './pages/test-case-execution-panel/test-case-execution-history/test-case-execution-history.component'
+          ).then(
+            m => m.TestCaseExecutionHistoryComponent
+          ),
+
+        canActivate: [
+          authGuard,
+          navigationGuard
+        ],
+
+        data: {
+          navigationCode: 'TEST_CASE_EXECUTION_PANEL'
+        },
+      },
       {
         path: 'help/contact',
         loadComponent: () =>

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Shared.Data.Interfaces;
+using Shared.Data.Models;
 using Shared.Options;
 using System.Security.Cryptography;
 
@@ -28,11 +29,12 @@ namespace AutomationAPI.Controllers
         private readonly IExecutionScreenshotRepository
             _executionScreenshotRepository;
 
-        private readonly Repositories.Interfaces.IDocumentRepository
-            _documentRepository;
+        private readonly IDocumentRepository _documentRepository;
 
         private readonly IS3Storage
             _s3Storage;
+
+        private readonly ILocalStorage _localStorage;
 
         private readonly S3Options
             _s3Options;
@@ -47,10 +49,10 @@ namespace AutomationAPI.Controllers
             _documentOptions;
 
         public ExecutionScreenshotController(
-            IExecutionScreenshotRepository
-                executionScreenshotRepository,
-            AutomationAPI.Repositories.Interfaces.IDocumentRepository documentRepository,
+            IExecutionScreenshotRepository executionScreenshotRepository,
+            IDocumentRepository documentRepository,
             IS3Storage s3Storage,
+            ILocalStorage localStorage,
             IOptions<S3Options> s3Options,
             IConfiguration configuration,
             IOptions<ExecutionScreenshotDocumentOptions> documentOptions,
@@ -64,6 +66,8 @@ namespace AutomationAPI.Controllers
 
             _s3Storage =
                 s3Storage;
+
+            _localStorage = localStorage;
 
             _s3Options =
                 s3Options.Value;
@@ -97,8 +101,7 @@ namespace AutomationAPI.Controllers
         [HttpPost]
         [RequestSizeLimit(MaximumFileSizeBytes)]
         public async Task<IActionResult> Upload(
-            [FromForm]
-            ExecutionScreenshotUploadRequest request)
+            [FromForm] ExecutionScreenshotUploadRequest request)
         {
             if (request == null)
             {
@@ -118,43 +121,30 @@ namespace AutomationAPI.Controllers
                     "TestCaseAssignmentId must be valid.");
             }
 
-            if (
-                request.File == null ||
-                request.File.Length <= 0
-            )
+            if (request.File == null || request.File.Length <= 0)
             {
                 return BadRequest(
                     "Screenshot file is required.");
             }
 
-            if (
-                request.File.Length >
-                MaximumFileSizeBytes
-            )
+            if (request.File.Length > MaximumFileSizeBytes)
             {
                 return BadRequest(
                     "Screenshot file cannot exceed 10 MB.");
             }
 
-            if (
-                !AllowedContentTypes.Contains(
-                    request.File.ContentType)
-            )
+            if (!AllowedContentTypes.Contains(request.File.ContentType))
             {
                 return BadRequest(
                     "Only PNG screenshots are supported.");
             }
 
-            var extension =
-                Path.GetExtension(
-                    request.File.FileName);
+            var extension = Path.GetExtension(request.File.FileName);
 
-            if (
-                !string.Equals(
-                    extension,
-                    ".png",
-                    StringComparison.OrdinalIgnoreCase)
-            )
+            if (!string.Equals(
+                extension,
+                ".png",
+                StringComparison.OrdinalIgnoreCase))
             {
                 return BadRequest(
                     "Screenshot file must use the .png extension.");
@@ -165,35 +155,24 @@ namespace AutomationAPI.Controllers
                 /*
                  * Calculate SHA-256 before uploading.
                  *
-                 * The hash is stored with the Document metadata.
+                 * The hash is stored with Document metadata.
                  */
                 string sha256Hash;
 
-                using (
-                    var sha256 =
-                        SHA256.Create()
-                )
-                await using (
-                    var hashStream =
-                        request.File.OpenReadStream()
-                )
+                using (var sha256 = SHA256.Create())
+                await using (var hashStream = request.File.OpenReadStream())
                 {
-                    var hashBytes =
-                        await sha256.ComputeHashAsync(
-                            hashStream,
-                            HttpContext.RequestAborted);
+                    var hashBytes = await sha256.ComputeHashAsync(
+                        hashStream,
+                        HttpContext.RequestAborted);
 
-                    sha256Hash =
-                        Convert.ToHexString(
-                            hashBytes);
+                    sha256Hash = Convert.ToHexString(hashBytes);
                 }
 
                 /*
                  * Build a safe physical filename.
                  */
-                var safeCaption =
-                    SanitizeFileNamePart(
-                        request.Caption);
+                var safeCaption = SanitizeFileNamePart(request.Caption);
 
                 var fileName =
                     $"{DateTime.UtcNow:yyyyMMdd_HHmmssfff}_" +
@@ -201,21 +180,15 @@ namespace AutomationAPI.Controllers
                     $"{safeCaption}.png";
 
                 /*
-                 * S3 prefix.
+                 * Build screenshot storage key.
                  *
-                 * Example:
-                 *
-                 * execution-screenshots/
-                 *   1276/
-                 *     20/
-                 *       timestamp_guid_Medicaid-Search.png
+                 * Both S3 and local storage use the same
+                 * logical directory structure.
                  */
                 var screenshotPrefix =
-                    _s3Options
-                        .SubBucketNameExecutionScreenshot;
+                    _s3Options.SubBucketNameExecutionScreenshot;
 
-                if (string.IsNullOrWhiteSpace(
-                    screenshotPrefix))
+                if (string.IsNullOrWhiteSpace(screenshotPrefix))
                 {
                     throw new InvalidOperationException(
                         "S3:SubBucketNameExecutionScreenshot " +
@@ -229,123 +202,133 @@ namespace AutomationAPI.Controllers
                     fileName;
 
                 /*
-                 * Upload the actual PNG to S3.
+                 * Select storage provider based on S3:Enabled.
                  */
                 string storagePath;
+                string storageProvider;
+                string bucketName;
 
-                await using (
-                    var uploadStream =
-                        request.File.OpenReadStream()
-                )
+                await using (var uploadStream = request.File.OpenReadStream())
                 {
-                    storagePath =
-                        await _s3Storage
-                            .UploadStreamAsync(
-                                uploadStream,
-                                objectKey,
-                                "image/png",
-                                null,
-                                HttpContext.RequestAborted);
-                }
+                    if (_s3Options.Enabled)
+                    {
+                        /*
+                         * AWS S3 storage.
+                         */
+                        if (string.IsNullOrWhiteSpace(_s3Options.BucketName))
+                        {
+                            throw new InvalidOperationException(
+                                "S3:BucketName is not configured.");
+                        }
 
-                var bucketName =
-                    _s3Options.BucketName;
+                        storagePath = await _s3Storage.UploadStreamAsync(
+                            uploadStream,
+                            objectKey,
+                            "image/png",
+                            null,
+                            HttpContext.RequestAborted);
 
-                if (
-                    string.IsNullOrWhiteSpace(
-                        bucketName)
-                )
-                {
-                    throw new InvalidOperationException(
-                        "S3:BucketName is not configured.");
+                        storageProvider = "S3";
+                        bucketName = _s3Options.BucketName;
+                    }
+                    else
+                    {
+                        /*
+                         * Local filesystem storage.
+                         */
+                        storagePath = await _localStorage.UploadStreamAsync(
+                            uploadStream,
+                            objectKey,
+                            HttpContext.RequestAborted);
+
+                        storageProvider = "Local";
+                        bucketName = "Local";
+                    }
                 }
 
                 /*
-                 * Insert the S3 object metadata into aut.Document.
+                 * Insert storage metadata into aut.Document.
+                 *
+                 * Supports both S3 and local storage.
                  */
-                var documentId =
-                    await _documentRepository
-                        .InsertAsync(
-                            new CreateDocumentRequest
-                            {
-                                DocumentTypeId =
-                                    _documentOptions.DocumentTypeId,
+                var documentId = await _documentRepository.InsertAsync(
+                    new CreateDocumentRequest
+                    {
+                        DocumentTypeId =
+                            _documentOptions.DocumentTypeId,
 
-                                OriginalFileName =
-                                    fileName,
+                        OriginalFileName =
+                            fileName,
 
-                                ContentTypeId =
-                                    _documentOptions.ContentTypeId,
+                        ContentTypeId =
+                            _documentOptions.ContentTypeId,
 
-                                FileExtension =
-                                    ".png",
+                        FileExtension =
+                            ".png",
 
-                                FileSizeBytes =
-                                    request.File.Length,
+                        FileSizeBytes =
+                            request.File.Length,
 
-                                StorageProvider =
-                                    "S3",
+                        StorageProvider =
+                            storageProvider,
 
-                                BucketName =
-                                    bucketName,
+                        BucketName =
+                            bucketName,
 
-                                StoragePath =
-                                    storagePath,
+                        StoragePath =
+                            storagePath,
 
-                                VersionId =
-                                    null,
+                        VersionId =
+                            null,
 
-                                Sha256Hash =
-                                    sha256Hash,
+                        Sha256Hash =
+                            sha256Hash,
 
-                                UploadStatusId =
-                                    1,
+                        UploadStatusId =
+                            1,
 
-                                /*
-                                 * TestRunner service-token execution
-                                 * does not represent a normal interactive
-                                 * Portal user.
-                                 *
-                                 * ExecutionScreenshot.CreatedBy itself
-                                 * is derived from aut.Execution.
-                                 */
-                                CreatedBy =
-                                    Guid.Empty
-                            });
+                        /*
+                         * TestRunner service-token execution
+                         * does not represent a normal interactive
+                         * Portal user.
+                         *
+                         * ExecutionScreenshot.CreatedBy itself
+                         * is derived from aut.Execution.
+                         */
+                        CreatedBy =
+                            Guid.Empty
+                    });
 
                 /*
                  * Link:
                  *
                  * Execution
                  * TestCaseAssignment
-                 * optional execution log
-                 * Document/S3 object
+                 * Optional execution log
+                 * Document/storage object
                  */
                 var executionScreenshotId =
-                    await _executionScreenshotRepository
-                        .InsertAsync(
-                            new ExecutionScreenshot
-                            {
-                                ExecutionId =
-                                    request.ExecutionId,
+                    await _executionScreenshotRepository.InsertAsync(
+                        new ExecutionScreenshot
+                        {
+                            ExecutionId =
+                                request.ExecutionId,
 
-                                TestCaseAssignmentId =
-                                    request
-                                        .TestCaseAssignmentId,
+                            TestCaseAssignmentId =
+                                request.TestCaseAssignmentId,
 
-                                TestCaseExecutionLogId =
-                                    request
-                                        .TestCaseExecutionLogId,
+                            TestCaseExecutionLogId =
+                                request.TestCaseExecutionLogId,
 
-                                DocumentId =
-                                    documentId,
+                            DocumentId =
+                                documentId,
 
-                                Caption =
-                                    request.Caption,
+                            Caption =
+                                request.Caption,
 
-                                IsActive =
-                                    true
-                            });
+                            IsActive =
+                                true
+                        });
 
                 return Ok(
                     new

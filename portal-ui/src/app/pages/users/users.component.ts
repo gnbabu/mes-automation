@@ -3,7 +3,7 @@ import { UserListComponent } from './user-list.component';
 import { IUsers, IUserFilter, IUserStatus, IUserRole, IPriorityStatus, INavigation } from '@interfaces';
 import { CommonModule } from '@angular/common';
 import { Mappers } from '@mappers';
-import { UsersService, NavigationService } from '@services';
+import { UsersService, NavigationService, AuthService } from '@services';
 import { FormsModule } from '@angular/forms';
 import { AppDropdownComponent } from 'app/core/components/app-dropdown/app-dropdown.component';
 import { BreadcrumbComponent } from 'app/core/components/breadcrumb/breadcrumb.component';
@@ -31,14 +31,18 @@ export class UsersComponent implements OnInit {
   permission?: INavigation;
   roles: IUserRole[] = [];
   priorities: IPriorityStatus[] = [];
+  currentUserId: string = '';
   filters: IUserFilter = {
-      search: '',
-      status: 0,
-      role: '',
-      priority: 0,
+    search: '',
+    status: 0,
+    role: '',
+    priority: 0,
   };
 
   ngOnInit(): void {
+
+    this.currentUserId =
+      this.authService.getLoggedInUserGuid();
 
     this.permission =
       this.navigationService.getPermission(
@@ -55,10 +59,11 @@ export class UsersComponent implements OnInit {
   showForm = false;
 
   constructor(
-    private usersService: UsersService, 
+    private usersService: UsersService,
     private router: Router,
-    private navigationService: NavigationService 
-  ) {}
+    private navigationService: NavigationService,
+    private authService: AuthService
+  ) { }
 
   onAddUser() {
 
@@ -81,6 +86,51 @@ export class UsersComponent implements OnInit {
   onFormSaved() {
     this.showForm = false;
     this.selectedUser = null;
+  }
+
+  onDeleteUser(user: IUsers): void {
+
+    if (!this.permission?.canDelete) {
+      return;
+    }
+
+    if (!this.currentUserId) {
+      return;
+    }
+
+    if (user.userId === this.currentUserId) {
+      return;
+    }
+
+    const confirmed = confirm(
+      `Are you sure you want to delete ${user.userName}?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.usersService.delete(user.userId).subscribe({
+
+      next: () => {
+
+        this.filteredUsers = this.filteredUsers.filter(
+          x => x.userId !== user.userId
+        );
+
+      },
+
+      error: (err) => {
+
+        console.error(
+          'Error deleting user:',
+          err
+        );
+
+      }
+
+    });
+
   }
 
   getStatusFilterLabel(): string {

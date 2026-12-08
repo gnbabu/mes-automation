@@ -33,7 +33,7 @@ export const UserMapper = {
 
       isApproved: data.isApproved,
       isLockedOut: data.isLockedOut,
-
+      isSso: data.isSso ?? false,
       priorityId: data.priorityId,
       priorityName: data.priorityName,
 
@@ -111,7 +111,7 @@ export const UserMapper = {
 
       isApproved: user.isApproved,
       isLockedOut: user.isLockedOut,
-
+      isSso: user.isSso,
       priorityId: user.priorityId,
       priorityName: user.priorityName,
 
@@ -183,7 +183,7 @@ export const UserMapper = {
 
       isApproved: true,
       isLockedOut: false,
-
+      isSso: false,
       priorityId: undefined,
       priorityName: '',
 

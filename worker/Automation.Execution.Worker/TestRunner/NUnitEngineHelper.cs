@@ -141,5 +141,21 @@ namespace Automation.Execution.Worker.TestRunner
             var label = assemblyNode?.Attributes?["label"]?.Value;
             return runstate == "NotRunnable" || label == "Invalid";
         }
+
+        public static List<string> GetRequiredLogins(XmlNode testCaseNode)
+        {
+            if (testCaseNode == null)
+                return new List<string>();
+
+            return testCaseNode
+                .SelectNodes("./properties/property[@name='RequiredLogin']")?
+                .Cast<XmlNode>()
+                .Select(node => node.Attributes?["value"]?.Value)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(value => value!.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList()
+                ?? new List<string>();
+        }
     }
 }

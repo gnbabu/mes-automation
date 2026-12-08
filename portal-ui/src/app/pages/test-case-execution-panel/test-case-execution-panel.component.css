@@ -588,3 +588,146 @@
 .icon-history i {
   font-size: 18px;
 }
+
+/* ======================================================
+   EXECUTION TYPE TABS
+====================================================== */
+
+.execution-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 6px;
+  margin-bottom: 24px;
+
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+/* ======================================================
+   TAB BUTTON
+====================================================== */
+
+.execution-tab {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  min-height: 46px;
+  padding: 12px 22px;
+
+  background: transparent;
+  color: #64748b;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  white-space: nowrap;
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Tab Icon */
+
+.execution-tab i {
+  font-size: 1.05rem;
+}
+
+/* ======================================================
+   HOVER
+====================================================== */
+
+.execution-tab:hover:not(.active) {
+  background: #f5f3ff;
+  color: #6f42c1;
+  border-color: #ede9fe;
+}
+
+/* ======================================================
+   ACTIVE TAB
+====================================================== */
+
+.execution-tab.active {
+  background: linear-gradient(
+    135deg,
+    #7226b8,
+    #5c169e
+  );
+
+  color: #ffffff;
+
+  border-color: #6f42c1;
+
+  box-shadow:
+    0 3px 10px rgba(111, 66, 193, 0.2);
+}
+
+.execution-tab.active i {
+  color: #ffffff;
+}
+
+/* ======================================================
+   KEYBOARD ACCESSIBILITY
+====================================================== */
+
+.execution-tab:focus-visible {
+  outline: 3px solid rgba(111, 66, 193, 0.25);
+  outline-offset: 2px;
+}
+
+/* ======================================================
+   TABLET
+====================================================== */
+
+@media (max-width: 991.98px) {
+
+  .execution-tabs {
+    flex-wrap: wrap;
+  }
+
+  .execution-tab {
+    flex: 1 1 auto;
+  }
+
+}
+
+/* ======================================================
+   MOBILE
+====================================================== */
+
+@media (max-width: 575.98px) {
+
+  .execution-tabs {
+    flex-direction: column;
+    align-items: stretch;
+
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .execution-tab {
+    width: 100%;
+    justify-content: flex-start;
+
+    padding: 12px 16px;
+    min-height: 44px;
+  }
+
+}

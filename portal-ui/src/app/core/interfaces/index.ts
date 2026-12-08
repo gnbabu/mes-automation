@@ -76,6 +76,7 @@ export interface IUsers {
 
   isDeleted?: boolean;
   roleIds: string[];
+  isSso: boolean;
 }
 
 export interface IUserFilter {
@@ -489,6 +490,7 @@ export interface ILoginUserRequestDto {
   userRole: string;
   userName: string;
   password?: string;
+  totpSecret?: string;
   isActive: boolean;
 }
 
@@ -1203,6 +1205,7 @@ export interface ITestCaseExecutionHistoryItem {
   hasLogs: boolean;
   hasScreenshots: boolean;
   screenshotCount: number;
+  environmentName?: string | null;
 }
 
 export interface ITestCaseExecutionDetails {
@@ -1308,4 +1311,202 @@ export interface ILoginUserRole {
   description?: string | null;
   displayOrder: number;
   isActive: boolean;
+}
+
+export interface IReleaseExecutionGrid {
+  releaseId: number;
+  releaseName: string;
+  version: string;
+  releaseLifecycle: string;
+  environmentId: number;
+
+  testSuiteCount: number;
+  testCaseCount: number;
+  assignedToMeCount: number;
+}
+
+export interface IReleaseRunNowRequest {
+  releaseId: number;
+  browser: string;
+}
+
+export interface IExecutionHistoryEntity {
+  executionTypeId: number;
+  entityId: number;
+  entityName: string;
+  entityVersion: string;
+  environmentId: number | null;
+
+  // Test Case-specific information
+  testCaseId?: number | null;
+  testCaseDescription?: string | null;
+  releaseId?: number | null;
+  releaseName?: string | null;
+  environmentName?: string | null;
+}
+
+
+export interface IExecutionHistoryByTypeStats {
+  totalRuns: number;
+  passed: number;
+  failed: number;
+  running: number;
+}
+
+export interface IExecutionHistoryByTypeItem {
+  executionId: number;
+  executionDisplayId: string;
+
+  startedAt: string | null;
+  completedAt: string | null;
+
+  browser: string | null;
+  trigger: string;
+  executedBy: string;
+
+  durationSeconds: number | null;
+  durationDisplay: string;
+
+  executionStatus: string;
+
+  hasLogs: boolean;
+  hasScreenshots: boolean;
+  screenshotCount: number;
+}
+
+export interface IExecutionHistoryByTypePage {
+  entity: IExecutionHistoryEntity;
+
+  stats: IExecutionHistoryStats;
+
+  executions: IExecutionHistoryByTypeItem[];
+
+  totalRecords: number;
+
+  pageNumber: number;
+
+  pageSize: number;
+}
+
+export interface ITestSuiteExecutionGrid {
+  testSuiteId: number;
+  testSuiteName: string;
+  version: string;
+
+  releaseId: number;
+  releaseName: string;
+  releaseVersion: string;
+  releaseLifecycle: string;
+
+  environmentId: number;
+
+  testCaseCount: number;
+  assignedToMeCount: number;
+}
+
+export interface ITestSuiteRunNowRequest {
+  testSuiteId: number;
+  releaseId: number;
+  browser: string;
+}
+
+export interface IExecutionDashboardStats {
+  total: number;
+  pending: number;
+  completed: number;
+}
+
+export interface IPagedResult<T> {
+  data: T[];
+  totalRecords: number;
+  pageNumber: number;
+  pageSize: number;
+}
+
+export interface IPaginationParams {
+  pageNumber: number;
+  pageSize: number;
+  sortField?: string;
+  sortDirection?: 'ASC' | 'DESC';
+}
+
+export interface IExecutionHistoryQuery {
+  pageNumber: number;
+  pageSize: number;
+
+  sortField?: string;
+  sortDirection?: 'ASC' | 'DESC';
+
+  status?: string;
+  browser?: string;
+  dateRange?: '7' | '30' | '90' | 'all';
+  searchText?: string;
+}
+
+export interface IRequiredLoginAssignment {
+    alias: string;
+    loginUserId: number | null;
+    userName: string | null;
+    userRole: string | null;
+    isAssigned: boolean;
+}
+
+export interface IRequiredLoginResponse {
+    testCaseAssignmentId: number;
+    testCaseId: number;
+    testCaseName: string;
+
+    requiredLoginCount: number;
+    assignedLoginCount: number;
+    remainingLoginCount: number;
+
+    isComplete: boolean;
+
+    requiredLogins: IRequiredLoginAssignment[];
+}
+
+export interface ILoginAliasBinding {
+    alias: string;
+    loginUserId: number;
+}
+
+export interface ISaveLoginAliasAssignmentsRequest {
+    bindings: ILoginAliasBinding[];
+}
+
+export interface ILoginAliasTestCaseAssignment {
+    assignmentTestCaseId: number;
+    testCaseId: number;
+    testCaseName: string;
+    testCaseNumber: string;
+    requiredLoginCount: number;
+    assignedLoginCount: number;
+    remainingLoginCount: number;
+    isComplete: boolean;
+    assignmentStatus:
+        | 'Complete'
+        | 'Partial'
+        | 'NotAssigned'
+        | 'NoLoginRequired';
+}
+
+export interface ILoginAliasTestCaseAssignmentPagedResult {
+    items: ILoginAliasTestCaseAssignment[];
+    totalCount: number;
+    pageNumber: number;
+    pageSize: number;
+    totalPages: number;
+}
+
+export interface IExecutionVideo {
+  executionVideoId: number;
+  executionId: number;
+  testCaseAssignmentId: number;
+  loginUserId: number;
+  testCaseExecutionLogId: number | null;
+  caption: string | null;
+  documentId: number;
+  fileName: string;
+  fileSizeBytes: number;
+  createdOn: string;
 }

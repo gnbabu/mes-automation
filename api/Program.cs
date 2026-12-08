@@ -3,6 +3,7 @@ using AutomationAPI.Repositories;
 using AutomationAPI.Repositories.Helpers;
 using AutomationAPI.Repositories.Interfaces;
 using AutomationAPI.Repositories.Models;
+using AutomationAPI.Repositories.Services;
 using AutomationAPI.Repositories.TestRunner;
 using AutomationAPI.Repositories.Workers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -84,6 +85,8 @@ builder.Services.AddSingleton<IConfiguration>(
 builder.Services.AddSingleton<
     IS3Storage,
     S3StorageRepository>();
+
+builder.Services.AddSingleton<ILocalStorage, LocalStorageRepository>();
 
 builder.Services.AddSingleton<
     IRabbitMqClient,
@@ -196,12 +199,16 @@ builder.Services.AddScoped<
     NavigationRepository>();
 
 builder.Services.AddScoped<
-    AutomationAPI.Repositories.Interfaces.IDocumentRepository,
-    AutomationAPI.Repositories.DocumentRepository>();
+    IDocumentRepository,
+    SqlDocumentRepository>();
 
 builder.Services.AddScoped<
     IExecutionScreenshotRepository,
     ExecutionScreenshotRepository>();
+
+builder.Services.AddScoped<
+    IExecutionVideoRepository,
+    ExecutionVideoRepository>();
 
 
 // ------------------------------
@@ -238,8 +245,41 @@ builder.Services.AddScoped<
     ITestRunner,
     NUnitEngineTestRunner>();
 
+builder.Services.AddScoped<LoginAliasAssignmentStatusService>();
+
 builder.Services.AddScoped<
     ServiceTokenGenerator>();
+
+builder.Services.AddDataProtection();
+
+var credentialProvider =
+    builder.Configuration[
+        "CredentialStorage:Provider"];
+
+if (string.Equals(
+    credentialProvider,
+    "Local",
+    StringComparison.OrdinalIgnoreCase))
+{
+
+    builder.Services.AddScoped<
+        ILoginCredentialStore,
+        LocalLoginCredentialStore>();
+}
+else if (string.Equals(
+    credentialProvider,
+    "AWS",
+    StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddScoped<
+        ILoginCredentialStore,
+        AwsLoginCredentialStore>();
+}
+else
+{
+    throw new InvalidOperationException(
+        "CredentialStorage:Provider must be AWS or Local.");
+}
 
 builder.Services.AddHttpClient<
     IGraphProfileService,
@@ -270,6 +310,9 @@ builder.Services.Configure<
         configuration.GetSection(
             "NotificationSettings"));
 
+builder.Services.Configure<CredentialStorageOptions>(
+    builder.Configuration.GetSection(
+        CredentialStorageOptions.SectionName));
 
 // ------------------------------
 // Hosted Services

@@ -1,7 +1,9 @@
-using System.Globalization;
+using NUnit.Framework;
 using OpenQA.Selenium;
+using OpenQA.Selenium.Support.UI;
 using Selenium.BaseComponents.Utilities;
 using SeleniumExtensions.Extensions;
+using System.Globalization;
 using TestDataModels;
 
 namespace TC.MemberEligibilitySearch.Pages
@@ -57,14 +59,71 @@ namespace TC.MemberEligibilitySearch.Pages
 
         public void OpenSearchEligibility(string providerMedicaidId)
         {
-            _driver.CreateSmartElement(By.XPath("//button[contains(@class,'hamburger is-closed')]")).Element.Click();
-            _driver.CreateSmartElement(By.XPath("//a[normalize-space()='Self Service']")).Element.Click();
+            var wait = new WebDriverWait(
+                _driver,
+                TimeSpan.FromSeconds(30));
 
-            var providerPage = new FinancialProviderInformationPage(_driver);
+            /*
+             * Step 1:
+             * Open hamburger navigation.
+             */
+            var hamburger = wait.Until(driver =>
+            {
+                var element = driver.FindElement(By.Id("menu"));
+
+                return element.Displayed && element.Enabled
+                    ? element
+                    : null;
+            });
+
+            TestContext.WriteLine(
+                "Opening hamburger navigation.");
+
+            hamburger.Click();
+
+            /*
+             * Step 2:
+             * Click Self Service using normal Selenium navigation.
+             */
+            var selfService = wait.Until(driver =>
+            {
+                var element = driver.FindElement(
+                    By.XPath("//a[normalize-space()='Self Service']"));
+
+                return element.Displayed && element.Enabled
+                    ? element
+                    : null;
+            });
+
+            TestContext.WriteLine(
+                "Clicking Self Service.");
+
+            selfService.Click();
+
+            /*
+             * Step 3:
+             * Open Financial Provider Information.
+             */
+            var providerPage =
+                new FinancialProviderInformationPage(_driver);
+
             providerPage.WaitUntilElementIsVisible();
+
             providerPage.TxtMedicaid.Set(providerMedicaidId);
+
+            /*
+             * Step 4:
+             * Open Prior Authorization.
+             */
+            TestContext.WriteLine(
+                "Clicking Prior Authorization link.");
+
             providerPage.lnkBtnPriorAuth.Click();
 
+            /*
+             * Step 5:
+             * Open Member Eligibility Search.
+             */
             Page.Open();
         }
 

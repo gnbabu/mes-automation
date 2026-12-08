@@ -15,7 +15,13 @@ import {
   ITestScreenshot,
   IMyRelease,
   IExecutionEnvironment,
-  INavigation
+  INavigation,
+  IReleaseExecutionGrid,
+  IReleaseRunNowRequest,
+  ITestSuiteRunNowRequest,
+  ITestSuiteExecutionGrid,
+  IExecutionDashboardStats,
+  IPaginationParams
 } from '@interfaces';
 import {
   AuthService,
@@ -98,15 +104,112 @@ export class TestCaseExecutionPanelComponent implements OnInit, OnDestroy {
   @ViewChild('logsDialog')
   executionLogsDialog!: ExecutionLogsDialogComponent;
 
+  @ViewChild('releaseLifecycleTemplate', { static: true })
+  releaseLifecycleTemplate!: TemplateRef<any>;
+
+  @ViewChild('releaseActionsTemplate', { static: true })
+  releaseActionsTemplate!: TemplateRef<any>;
+
+  @ViewChild('releaseAssignmentTemplate', { static: true })
+  releaseAssignmentTemplate!: TemplateRef<any>;
+
+  @ViewChild('testSuiteLifecycleTemplate', { static: true })
+  testSuiteLifecycleTemplate!: TemplateRef<any>;
+
+  @ViewChild('testSuiteAssignmentTemplate', { static: true })
+  testSuiteAssignmentTemplate!: TemplateRef<any>;
+
+  @ViewChild('testSuiteActionsTemplate', { static: true })
+  testSuiteActionsTemplate!: TemplateRef<any>;
+
+  @ViewChild('releaseGrid')
+  releaseGrid?: DataGridComponent;
+
+  @ViewChild('testSuiteGrid')
+  testSuiteGrid?: DataGridComponent;
+
+  @ViewChild('testCaseGrid')
+  testCaseGrid?: DataGridComponent;
+
   environmentOptions: IExecutionEnvironment[] = [];
   selectedEnvironment: IExecutionEnvironment | null = null;
   permission?: INavigation;
 
+  releasePagination: IPaginationParams = {
+    pageNumber: 1,
+    pageSize: 10,
+    sortField: 'releaseName',
+    sortDirection: 'ASC'
+  };
+
+  testSuitePagination: IPaginationParams = {
+    pageNumber: 1,
+    pageSize: 10,
+    sortField: 'releaseName',
+    sortDirection: 'ASC'
+  };
+
+  testCasePagination: IPaginationParams = {
+    pageNumber: 1,
+    pageSize: 10,
+    sortField: 'methodName',
+    sortDirection: 'ASC'
+  };
+
+  releaseTotalRecords = 0;
+  testSuiteTotalRecords = 0;
+  testCaseTotalRecords = 0;
+
+  // Preserve selections across pages.
+  private selectedReleaseMap =
+    new Map<number, IReleaseExecutionGrid>();
+
+  private selectedTestSuiteMap =
+    new Map<string, ITestSuiteExecutionGrid>();
+
+  private selectedTestCaseMap =
+    new Map<number, IAssignedTestCase>();
+
+  private releaseRequestId = 0;
+  private testSuiteRequestId = 0;
+  private testCaseRequestId = 0;
+
+
+  activeExecutionTab:
+    | 'release'
+    | 'testSuite'
+    | 'testCase' = 'testCase';
+
+  releaseStats = {
+    total: 0,
+    pending: 0,
+    completed: 0
+  };
+
+  testSuiteStats = {
+    total: 0,
+    pending: 0,
+    completed: 0
+  };
+
+  private readonly executionTabStorageKey =
+    'automationPortal.executionPanel.activeTab';
+
   releases: IMyRelease[] = [];
   releaseFilterOptions: IMyRelease[] = [];
   selectedReleaseFilter: IMyRelease | null = null;
+  releaseExecutionData: IReleaseExecutionGrid[] = [];
+
+  testSuiteExecutionData: ITestSuiteExecutionGrid[] = [];
+
+  selectedReleases: IReleaseExecutionGrid[] = [];
+
+  selectedTestSuites: ITestSuiteExecutionGrid[] = [];
 
   columns: GridColumn[] = [];
+  releaseColumns: GridColumn[] = [];
+  testSuiteColumns: GridColumn[] = [];
+
   testCases: IAssignedTestCase[] = [];
   selectedTestCases: IAssignedTestCase[] = [];
   screenshots: ITestScreenshot[] = [];
@@ -142,25 +245,469 @@ export class TestCaseExecutionPanelComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const savedTab = sessionStorage.getItem(
+      this.executionTabStorageKey
+    );
+
+    if (
+      savedTab === 'release' ||
+      savedTab === 'testSuite' ||
+      savedTab === 'testCase'
+    ) {
+      this.activeExecutionTab = savedTab;
+    }
+
     this.loadEnvironments();
     this.setupColumns();
+    this.setupReleaseColumns();
+    this.setupTestSuiteColumns();
     this.startAutoRefresh();
   }
 
-  startAutoRefresh() {
+  isReleaseSelectable = (
+    row: IReleaseExecutionGrid
+  ): boolean => {
+
+    return (
+      this.permission?.canExecute === true &&
+      row.releaseLifecycle === 'Active'
+    );
+
+  };
+
+  loadReleaseDashboardStats(): void {
+
+    const environmentId =
+      this.selectedEnvironment?.environmentId;
+
+    if (!environmentId) {
+      this.releaseStats = {
+        total: 0,
+        pending: 0,
+        completed: 0
+      };
+
+      return;
+    }
+
+    this.testCaseExecutionService
+      .getExecutionDashboardStats(environmentId, 1)
+      .subscribe({
+
+        next: (stats: IExecutionDashboardStats) => {
+
+          if (
+            this.selectedEnvironment?.environmentId !==
+            environmentId
+          ) {
+            return;
+          }
+
+          this.releaseStats = {
+            total: stats.total,
+            pending: stats.pending,
+            completed: stats.completed
+          };
+
+        },
+
+        error: (err) => {
+
+          console.error(
+            'Failed to load release dashboard statistics:',
+            err
+          );
+
+          if (
+            this.selectedEnvironment?.environmentId ===
+            environmentId
+          ) {
+            this.releaseStats = {
+              total: 0,
+              pending: 0,
+              completed: 0
+            };
+          }
+
+        }
+
+      });
+
+  }
+
+  isTestSuiteSelectable = (
+    row: ITestSuiteExecutionGrid
+  ): boolean => {
+
+    return (
+      this.permission?.canExecute === true &&
+      row.releaseLifecycle === 'Active'
+    );
+
+  };
+
+  get releaseGridData(): IReleaseExecutionGrid[] {
+
+    return this.releaseExecutionData;
+
+  }
+
+  setupTestSuiteColumns(): void {
+
+    this.testSuiteColumns = [
+      {
+        field: 'testSuiteName',
+        header: 'Test Suite',
+        sortable: true
+      },
+      {
+        field: 'version',
+        header: 'Version',
+        sortable: true
+      },
+      {
+        field: 'releaseName',
+        header: 'Release',
+        sortable: true
+      },
+      {
+        field: 'releaseVersion',
+        header: 'Release Version',
+        sortable: true
+      },
+      {
+        field: 'releaseLifecycle',
+        header: 'Lifecycle',
+        sortable: true,
+        cellTemplate: this.testSuiteLifecycleTemplate
+      },
+      {
+        field: 'testCaseCount',
+        header: 'Test Cases',
+        sortable: true
+      },
+      {
+        field: 'assignedToMeCount',
+        header: 'Assigned to Me',
+        sortable: true,
+        cellTemplate: this.testSuiteAssignmentTemplate
+      },
+      {
+        field: '',
+        header: 'Actions',
+        sortable: false,
+        cellTemplate: this.testSuiteActionsTemplate,
+        width: '300px'
+      }
+    ];
+
+  }
+
+  get testSuiteGridData(): ITestSuiteExecutionGrid[] {
+    return this.testSuiteExecutionData;
+  }
+
+  async onReleaseRunNow(
+    release: IReleaseExecutionGrid
+  ): Promise<void> {
+
+    if (!this.permission?.canExecute) {
+      this.toaster.error(
+        'You do not have permission to execute releases.'
+      );
+      return;
+    }
+
+    if (release.releaseLifecycle !== 'Active') {
+      this.toaster.error(
+        `This release is ${release.releaseLifecycle}. New executions are disabled.`
+      );
+      return;
+    }
+
+    const confirmed = await this.confirmService.confirm(
+      'Run Release',
+      `Are you sure you want to execute the entire release "${release.releaseName}"?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.openRunNowDialog(
+      {
+        executionType: 'Release',
+
+        environmentName:
+          this.selectedEnvironment?.environmentName,
+
+        releaseName: release.releaseName,
+
+        releaseVersion: release.version
+      },
+      (browser) => {
+
+        const payload: IReleaseRunNowRequest = {
+          releaseId: release.releaseId,
+          browser
+        };
+
+        this.testCaseExecutionService
+          .releaseRunNow(payload)
+          .subscribe({
+            next: () => {
+              this.toaster.success(
+                'Release added to execution queue.'
+              );
+
+              this.loadReleaseExecutionGrid();
+            },
+
+            error: (err) => {
+              console.error(
+                'Failed to queue release:',
+                err
+              );
+
+              this.toaster.error(
+                'Failed to queue release execution.'
+              );
+            }
+          });
+
+      }
+    );
+
+  }
+
+  loadReleaseExecutionGrid(): void {
+
+    const environmentId =
+      this.selectedEnvironment?.environmentId;
+
+    const requestId = ++this.releaseRequestId;
+
+    if (!environmentId) {
+      this.releaseExecutionData = [];
+      this.releaseTotalRecords = 0;
+      return;
+    }
+
+    const pagination = {
+      ...this.releasePagination
+    };
+
+    this.testCaseExecutionService
+      .getReleaseExecutionGrid(
+        environmentId,
+        pagination
+      )
+      .subscribe({
+
+        next: (result) => {
+
+          if (
+            requestId !== this.releaseRequestId ||
+            this.selectedEnvironment?.environmentId !== environmentId
+          ) {
+            return;
+          }
+
+          this.releaseTotalRecords =
+            result.totalRecords;
+
+          const totalPages = Math.max(
+            1,
+            Math.ceil(
+              this.releaseTotalRecords /
+              this.releasePagination.pageSize
+            )
+          );
+
+          if (this.releasePagination.pageNumber > totalPages) {
+
+            this.releasePagination.pageNumber = totalPages;
+
+            if (this.releaseGrid) {
+              this.releaseGrid.currentPage = totalPages;
+            }
+
+            this.loadReleaseExecutionGrid();
+
+            return;
+          }
+
+          this.releaseExecutionData =
+            (result.data || []).map(row => {
+
+              const selected =
+                this.selectedReleaseMap.get(row.releaseId);
+
+              if (
+                selected &&
+                this.isReleaseSelectable(row)
+              ) {
+                this.selectedReleaseMap.set(
+                  row.releaseId,
+                  row
+                );
+              } else {
+                this.selectedReleaseMap.delete(
+                  row.releaseId
+                );
+              }
+
+              return {
+                ...row,
+                selected:
+                  this.selectedReleaseMap.has(row.releaseId)
+              };
+            });
+
+          this.selectedReleases =
+            Array.from(this.selectedReleaseMap.values());
+        },
+
+        error: (err) => {
+
+          if (requestId !== this.releaseRequestId) {
+            return;
+          }
+
+          console.error(
+            'Failed to load release execution grid:',
+            err
+          );
+
+          this.releaseExecutionData = [];
+        }
+
+      });
+  }
+
+  setExecutionTab(
+    tab: 'release' | 'testSuite' | 'testCase'
+  ): void {
+
+    this.activeExecutionTab = tab;
+
+    sessionStorage.setItem(
+      this.executionTabStorageKey,
+      tab
+    );
+
+    switch (tab) {
+
+      case 'release':
+
+        this.loadReleaseExecutionGrid();
+        this.loadReleaseDashboardStats();
+
+        break;
+
+      case 'testSuite':
+
+        this.loadTestSuiteExecutionGrid();
+        this.loadTestSuiteDashboardStats();
+
+        break;
+
+      case 'testCase':
+
+        this.loadAssignedTestCases();
+        this.loadReleases();
+
+        break;
+
+    }
+
+    this.lastUpdated = new Date();
+
+  }
+
+  setupReleaseColumns(): void {
+
+    this.releaseColumns = [
+      {
+        field: 'releaseName',
+        header: 'Release',
+        sortable: true
+      },
+      {
+        field: 'version',
+        header: 'Version',
+        sortable: true
+      },
+      {
+        field: 'releaseLifecycle',
+        header: 'Lifecycle',
+        sortable: true,
+        cellTemplate: this.releaseLifecycleTemplate
+      },
+      {
+        field: 'testSuiteCount',
+        header: 'Test Suites',
+        sortable: true
+      },
+      {
+        field: 'testCaseCount',
+        header: 'Test Cases',
+        sortable: true
+      },
+      {
+        field: 'assignedToMeCount',
+        header: 'Assigned to Me',
+        sortable: true,
+        cellTemplate: this.releaseAssignmentTemplate
+      },
+      {
+        field: '',
+        header: 'Actions',
+        sortable: false,
+        cellTemplate: this.releaseActionsTemplate,
+        width: '300px'
+      }
+    ];
+
+  }
+
+  startAutoRefresh(): void {
+
     this.refreshInterval = setInterval(() => {
+
       if (this.isUserPerformingAction) {
-        console.log('⏸ Auto-refresh paused due to user action');
         return;
       }
 
-      console.log('♻ Auto-refreshing test cases...');
-      this.loadAssignedTestCases();
-      // Refresh Release lifecycles too, so the Active-only execution guard stays
-      // accurate without requiring a manual page reload.
-      this.loadReleases();
-      this.lastUpdated = new Date(); // update timestamp
+      switch (this.activeExecutionTab) {
+
+        case 'release':
+
+          this.loadReleaseExecutionGrid();
+          this.loadReleaseDashboardStats();
+
+          break;
+
+        case 'testSuite':
+
+          this.loadTestSuiteExecutionGrid();
+          this.loadTestSuiteDashboardStats();
+
+          break;
+
+        case 'testCase':
+
+          this.loadAssignedTestCases();
+          this.loadReleases();
+
+          break;
+
+      }
+
+      this.lastUpdated = new Date();
+
     }, this.refreshSeconds * 1000);
+
   }
 
   loadEnvironments() {
@@ -207,6 +754,37 @@ export class TestCaseExecutionPanelComponent implements OnInit, OnDestroy {
     environment: IExecutionEnvironment | null
   ) {
     this.selectedEnvironment = environment;
+    this.releasePagination.pageNumber = 1;
+    this.testSuitePagination.pageNumber = 1;
+    this.testCasePagination.pageNumber = 1;
+
+    this.releaseTotalRecords = 0;
+    this.testSuiteTotalRecords = 0;
+    this.testCaseTotalRecords = 0;
+
+    this.selectedReleaseMap.clear();
+    this.selectedTestSuiteMap.clear();
+    this.selectedTestCaseMap.clear();
+
+    this.selectedReleases = [];
+    this.selectedTestSuites = [];
+    this.selectedTestCases = [];
+    this.releaseStats = {
+      total: 0,
+      pending: 0,
+      completed: 0
+    };
+
+    this.testSuiteStats = {
+      total: 0,
+      pending: 0,
+      completed: 0
+    };
+    this.releaseExecutionData = [];
+    this.testSuiteExecutionData = [];
+    this.selectedTestCases = [];
+    this.selectedTestSuites = [];
+    this.selectedTestCases = [];
 
     if (!environment) {
 
@@ -220,6 +798,10 @@ export class TestCaseExecutionPanelComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.loadReleaseExecutionGrid();
+    this.loadTestSuiteExecutionGrid();
+    this.loadReleaseDashboardStats();
+    this.loadTestSuiteDashboardStats();
     this.testCaseExecutionService
       .getReleasesByEnvironment(
         environment.environmentId
@@ -238,6 +820,109 @@ export class TestCaseExecutionPanelComponent implements OnInit, OnDestroy {
             );
           }
         }
+      });
+  }
+
+  loadTestSuiteExecutionGrid(): void {
+
+    const environmentId =
+      this.selectedEnvironment?.environmentId;
+
+    const requestId = ++this.testSuiteRequestId;
+
+    if (!environmentId) {
+      this.testSuiteExecutionData = [];
+      this.testSuiteTotalRecords = 0;
+      return;
+    }
+
+    const pagination = {
+      ...this.testSuitePagination
+    };
+
+    this.testCaseExecutionService
+      .getTestSuiteExecutionGrid(
+        environmentId,
+        pagination
+      )
+      .subscribe({
+
+        next: (result) => {
+
+          if (
+            requestId !== this.testSuiteRequestId ||
+            this.selectedEnvironment?.environmentId !== environmentId
+          ) {
+            return;
+          }
+
+          this.testSuiteTotalRecords =
+            result.totalRecords;
+
+          const totalPages = Math.max(
+            1,
+            Math.ceil(
+              this.testSuiteTotalRecords /
+              this.testSuitePagination.pageSize
+            )
+          );
+
+          if (this.testSuitePagination.pageNumber > totalPages) {
+
+            this.testSuitePagination.pageNumber = totalPages;
+
+            if (this.testSuiteGrid) {
+              this.testSuiteGrid.currentPage = totalPages;
+            }
+
+            this.loadTestSuiteExecutionGrid();
+
+            return;
+          }
+
+          this.testSuiteExecutionData =
+            (result.data || []).map(row => {
+
+              const key =
+                `${row.releaseId}:${row.testSuiteId}`;
+
+              const selected =
+                this.selectedTestSuiteMap.get(key);
+
+              if (
+                selected &&
+                this.isTestSuiteSelectable(row)
+              ) {
+                this.selectedTestSuiteMap.set(key, row);
+              } else {
+                this.selectedTestSuiteMap.delete(key);
+              }
+
+              return {
+                ...row,
+                selected:
+                  this.selectedTestSuiteMap.has(key)
+              };
+            });
+
+          this.selectedTestSuites =
+            Array.from(this.selectedTestSuiteMap.values());
+        },
+
+        error: (err) => {
+
+          if (requestId !== this.testSuiteRequestId) {
+            return;
+          }
+
+          console.error(
+            'Failed to load test suite execution grid:',
+            err
+          );
+
+          this.testSuiteExecutionData = [];
+        }
+
       });
   }
 
@@ -285,6 +970,12 @@ export class TestCaseExecutionPanelComponent implements OnInit, OnDestroy {
     release: IMyRelease | null
   ) {
     this.selectedReleaseFilter = release;
+    this.testCasePagination.pageNumber = 1;
+    this.testCaseTotalRecords = 0;
+
+    this.selectedTestCaseMap.clear();
+    this.selectedTestCases = [];
+    this.selectedTestCases = [];
 
     if (!release) {
       this.testCases = [];
@@ -343,24 +1034,106 @@ export class TestCaseExecutionPanelComponent implements OnInit, OnDestroy {
     }
   }
 
-  loadAssignedTestCases() {
+  loadAssignedTestCases(): void {
 
-    const releaseId = this.selectedReleaseFilter?.releaseId;
+    const releaseId =
+      this.selectedReleaseFilter?.releaseId;
+
+    const requestId = ++this.testCaseRequestId;
 
     if (!releaseId) {
       this.testCases = [];
+      this.testCaseTotalRecords = 0;
       return;
     }
 
+    const pagination = {
+      ...this.testCasePagination
+    };
+
     this.testCaseExecutionService
-      .getReleaseTestCases(releaseId)
+      .getReleaseTestCases(
+        releaseId,
+        pagination
+      )
       .subscribe({
-        next: (data) => {
-          this.testCases = data || [];
+
+        next: (result) => {
+
+          if (
+            requestId !== this.testCaseRequestId ||
+            this.selectedReleaseFilter?.releaseId !== releaseId
+          ) {
+            return;
+          }
+
+          this.testCaseTotalRecords =
+            result.totalRecords;
+
+          const totalPages = Math.max(
+            1,
+            Math.ceil(
+              this.testCaseTotalRecords /
+              this.testCasePagination.pageSize
+            )
+          );
+
+          if (this.testCasePagination.pageNumber > totalPages) {
+
+            this.testCasePagination.pageNumber = totalPages;
+
+            if (this.testCaseGrid) {
+              this.testCaseGrid.currentPage = totalPages;
+            }
+
+            this.loadAssignedTestCases();
+
+            return;
+          }
+
+          this.testCases =
+            (result.data || []).map(row => {
+
+              const id =
+                row.testCaseAssignmentId;
+
+              const selected =
+                this.selectedTestCaseMap.get(id);
+
+              if (
+                selected &&
+                this.isTestCaseSelectable(row)
+              ) {
+                this.selectedTestCaseMap.set(id, row);
+              } else {
+                this.selectedTestCaseMap.delete(id);
+              }
+
+              return {
+                ...row,
+                selected:
+                  this.selectedTestCaseMap.has(id)
+              };
+            });
+
+          this.selectedTestCases =
+            Array.from(this.selectedTestCaseMap.values());
         },
+
         error: (err) => {
-          console.error('Error loading test cases:', err);
-        },
+
+          if (requestId !== this.testCaseRequestId) {
+            return;
+          }
+
+          console.error(
+            'Failed to load test cases:',
+            err
+          );
+
+          this.testCases = [];
+        }
+
       });
   }
 
@@ -820,4 +1593,430 @@ export class TestCaseExecutionPanelComponent implements OnInit, OnDestroy {
     // future wiki page, modal, PDF, etc.
     alert('Test Case Execution Panel');
   }
+
+  onViewReleaseExecutionHistory(
+    release: IReleaseExecutionGrid
+  ): void {
+
+    this.router.navigate(
+      [
+        '/test-case-execution-panel',
+        'release-history',
+        release.releaseId
+      ],
+      {
+        state: {
+          release,
+          environment: this.selectedEnvironment
+        }
+      }
+    );
+
+  }
+
+  async onTestSuiteRunNow(
+    testSuite: ITestSuiteExecutionGrid
+  ): Promise<void> {
+
+    if (!this.permission?.canExecute) {
+
+      this.toaster.error(
+        'You do not have permission to execute test suites.'
+      );
+
+      return;
+    }
+
+    if (testSuite.releaseLifecycle !== 'Active') {
+
+      this.toaster.error(
+        `This release is ${testSuite.releaseLifecycle}. ` +
+        'New executions are disabled.'
+      );
+
+      return;
+    }
+
+    this.isUserPerformingAction = true;
+
+    const confirmed =
+      await this.confirmService.confirm(
+        'Run Test Suite',
+        `Are you sure you want to execute the test suite ` +
+        `"${testSuite.testSuiteName}"?`
+      );
+
+    if (!confirmed) {
+
+      this.isUserPerformingAction = false;
+
+      return;
+    }
+
+    this.openRunNowDialog(
+      {
+        executionType: 'TestSuite',
+
+        testSuiteName:
+          testSuite.testSuiteName,
+
+        testSuiteId:
+          testSuite.testSuiteId,
+
+        environmentName:
+          this.selectedEnvironment?.environmentName,
+
+        releaseName:
+          testSuite.releaseName,
+
+        releaseVersion:
+          testSuite.releaseVersion
+      },
+
+      (browser) => {
+
+        const payload: ITestSuiteRunNowRequest = {
+
+          testSuiteId:
+            testSuite.testSuiteId,
+
+          releaseId:
+            testSuite.releaseId,
+
+          browser
+
+        };
+
+        this.testCaseExecutionService
+          .testSuiteRunNow(payload)
+          .subscribe({
+
+            next: () => {
+
+              this.toaster.success(
+                'Test suite added to execution queue.'
+              );
+
+              this.loadTestSuiteExecutionGrid();
+
+              this.isUserPerformingAction = false;
+
+            },
+
+            error: (err) => {
+
+              console.error(
+                'Failed to queue test suite:',
+                err
+              );
+
+              this.toaster.error(
+                'Failed to queue test suite execution.'
+              );
+
+              this.isUserPerformingAction = false;
+
+            }
+
+          });
+
+      }
+    );
+
+  }
+
+  onScheduleRelease(release: IReleaseExecutionGrid): void {
+
+    if (!this.permission?.canExecute) {
+      return;
+    }
+
+    if (release.releaseLifecycle !== 'Active') {
+      return;
+    }
+
+    this.router.navigate(
+      ['/recurring-schedules/new'],
+      {
+        state: {
+          executionTypeId: 1,
+          preselectedTargetIds: [release.releaseId],
+          preselectedEnvironmentId: release.environmentId,
+          returnToTestExecution: true
+        }
+      }
+    );
+
+  }
+
+  onScheduleTestSuite(
+    testSuite: ITestSuiteExecutionGrid
+  ): void {
+
+    if (!this.permission?.canExecute) {
+
+      this.toaster.error(
+        'You do not have permission to schedule test suites.'
+      );
+
+      return;
+    }
+
+    if (testSuite.releaseLifecycle !== 'Active') {
+
+      this.toaster.error(
+        `This release is ${testSuite.releaseLifecycle}. ` +
+        'New schedules are disabled.'
+      );
+
+      return;
+    }
+
+    this.router.navigate(
+      ['/recurring-schedules/new'],
+      {
+        state: {
+
+          executionTypeId: 2,
+
+          preselectedTargetIds: [
+            testSuite.testSuiteId
+          ],
+
+          preselectedEnvironmentId:
+            testSuite.environmentId,
+
+          /*
+           * Preserve the Release context because the
+           * same Test Suite may belong to more than
+           * one Release.
+           */
+          preselectedReleaseId:
+            testSuite.releaseId,
+
+          returnToTestExecution: true
+
+        }
+      }
+    );
+
+  }
+
+  loadTestSuiteDashboardStats(): void {
+
+    const environmentId =
+      this.selectedEnvironment?.environmentId;
+
+    if (!environmentId) {
+      this.testSuiteStats = {
+        total: 0,
+        pending: 0,
+        completed: 0
+      };
+
+      return;
+    }
+
+    this.testCaseExecutionService
+      .getExecutionDashboardStats(environmentId, 2)
+      .subscribe({
+
+        next: (stats: IExecutionDashboardStats) => {
+
+          if (
+            this.selectedEnvironment?.environmentId !==
+            environmentId
+          ) {
+            return;
+          }
+
+          this.testSuiteStats = {
+            total: stats.total,
+            pending: stats.pending,
+            completed: stats.completed
+          };
+
+        },
+
+        error: (err) => {
+
+          console.error(
+            'Failed to load test suite dashboard statistics:',
+            err
+          );
+
+          if (
+            this.selectedEnvironment?.environmentId ===
+            environmentId
+          ) {
+            this.testSuiteStats = {
+              total: 0,
+              pending: 0,
+              completed: 0
+            };
+          }
+
+        }
+
+      });
+
+  }
+
+  onViewTestSuiteExecutionHistory(
+    testSuite: ITestSuiteExecutionGrid
+  ): void {
+
+    this.router.navigate(
+      [
+        '/test-case-execution-panel',
+        'test-suite-history',
+        testSuite.testSuiteId
+      ],
+      {
+        state: {
+
+          testSuite,
+
+          environment:
+            this.selectedEnvironment
+
+        }
+      }
+    );
+
+
+
+  }
+
+  fetchReleasePage = (
+    page: number,
+    size: number,
+    sort?: string,
+    dir?: 'asc' | 'desc'
+  ): void => {
+
+    this.releasePagination = {
+      pageNumber: page,
+      pageSize: size,
+      sortField: sort || 'releaseName',
+      sortDirection:
+        dir === 'desc' ? 'DESC' : 'ASC'
+    };
+
+    this.loadReleaseExecutionGrid();
+  };
+
+
+  fetchTestSuitePage = (
+    page: number,
+    size: number,
+    sort?: string,
+    dir?: 'asc' | 'desc'
+  ): void => {
+
+    this.testSuitePagination = {
+      pageNumber: page,
+      pageSize: size,
+      sortField: sort || 'releaseName',
+      sortDirection:
+        dir === 'desc' ? 'DESC' : 'ASC'
+    };
+
+    this.loadTestSuiteExecutionGrid();
+  };
+
+
+  fetchTestCasePage = (
+    page: number,
+    size: number,
+    sort?: string,
+    dir?: 'asc' | 'desc'
+  ): void => {
+
+    this.testCasePagination = {
+      pageNumber: page,
+      pageSize: size,
+      sortField: sort || 'methodName',
+      sortDirection:
+        dir === 'desc' ? 'DESC' : 'ASC'
+    };
+
+    this.loadAssignedTestCases();
+  };
+
+  onReleaseSelectionChanged(
+    rows: IReleaseExecutionGrid[]
+  ): void {
+
+    const currentIds = new Set(
+      this.releaseExecutionData.map(x => x.releaseId)
+    );
+
+    for (const id of currentIds) {
+      this.selectedReleaseMap.delete(id);
+    }
+
+    for (const row of rows) {
+      if (this.isReleaseSelectable(row)) {
+        this.selectedReleaseMap.set(row.releaseId, row);
+      }
+    }
+
+    this.selectedReleases =
+      Array.from(this.selectedReleaseMap.values());
+  }
+
+
+  onTestSuiteSelectionChanged(
+    rows: ITestSuiteExecutionGrid[]
+  ): void {
+
+    const getKey = (row: ITestSuiteExecutionGrid) =>
+      `${row.releaseId}:${row.testSuiteId}`;
+
+    const currentKeys = new Set(
+      this.testSuiteExecutionData.map(getKey)
+    );
+
+    for (const key of currentKeys) {
+      this.selectedTestSuiteMap.delete(key);
+    }
+
+    for (const row of rows) {
+      if (this.isTestSuiteSelectable(row)) {
+        this.selectedTestSuiteMap.set(getKey(row), row);
+      }
+    }
+
+    this.selectedTestSuites =
+      Array.from(this.selectedTestSuiteMap.values());
+  }
+
+
+  onTestCaseSelectionChanged(
+    rows: IAssignedTestCase[]
+  ): void {
+
+    const currentIds = new Set(
+      this.testCases.map(x => x.testCaseAssignmentId)
+    );
+
+    for (const id of currentIds) {
+      this.selectedTestCaseMap.delete(id);
+    }
+
+    for (const row of rows) {
+      if (this.isTestCaseSelectable(row)) {
+        this.selectedTestCaseMap.set(
+          row.testCaseAssignmentId,
+          row
+        );
+      }
+    }
+
+    this.selectedTestCases =
+      Array.from(this.selectedTestCaseMap.values());
+  }
+
+
 }

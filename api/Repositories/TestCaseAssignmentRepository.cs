@@ -681,27 +681,30 @@ namespace AutomationAPI.Repositories
                     });
         }
 
-        public async Task<IEnumerable<UserAssignmentModel>>
-            GetUsersAsync()
+        public async Task<IEnumerable<UserAssignmentModel>> GetUsersAsync()
         {
             return await _sqlDataAccessHelper
                 .ExecuteReaderAsync(
-                    SqlDbConstants
-                        .GetTestCaseAssignmentUsers,
+                    SqlDbConstants.GetTestCaseAssignmentUsers,
                     Array.Empty<SqlParameter>(),
-                    reader =>
-                        new UserAssignmentModel
-                        {
-                            UserId =
-                                reader.GetGuid(
-                                    reader.GetOrdinal(
-                                        "UserId")),
+                    reader => new UserAssignmentModel
+                    {
+                        UserId =
+                            reader.GetGuid(
+                                reader.GetOrdinal("UserId")),
 
-                            UserName =
-                                reader.GetNullableString(
-                                    "UserName") ??
-                                string.Empty
-                        });
+                        UserName =
+                            reader.GetNullableString("UserName")
+                            ?? string.Empty,
+
+                        FirstName =
+                            reader.GetNullableString("FirstName")
+                            ?? string.Empty,
+
+                        LastName =
+                            reader.GetNullableString("LastName")
+                            ?? string.Empty
+                    });
         }
 
         public async Task<int> UnassignTestCaseAsync(int testCaseAssignmentId, Guid modifiedBy)

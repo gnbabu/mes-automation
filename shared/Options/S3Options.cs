@@ -6,6 +6,7 @@ namespace Shared.Options
 {
     public sealed class S3Options
     {
+        public bool Enabled { get; init; } = true;
         public string Region { get; init; } = "us-east-2"; // Ohio by default
         public string BucketName { get; init; } = "";
         public string SubBucketName { get; init; } = "";

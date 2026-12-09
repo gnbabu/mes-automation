@@ -1,0 +1,9 @@
+{
+  "Provider": {
+    "ProviderMedicaidId": "0020384"
+  },
+  "EnrollmentNotifications": {
+    "CorrespondenceType": "Enrollment Notifications",
+    "ExpectedSubject": "Ohio Medicaid Provider Application Received"
+  }
+}

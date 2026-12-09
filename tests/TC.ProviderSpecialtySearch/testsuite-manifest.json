@@ -1,0 +1,21 @@
+{
+  "testSuiteName": "TC.ProviderSpecialtySearch",
+  "version": "1.0.0",
+  "description": "",
+  "entryAssembly": "TC.ProviderSpecialtySearch.dll",
+  "entryType": "TC.ProviderSpecialtySearch.Tests",
+  "author": "TC.ProviderSpecialtySearch",
+  "testCases": [
+    {
+      "testCaseId": "TC_PSS_01",
+      "testCaseName": "ByMedicaidId_ReturnsThatProvider",
+      "testCaseDescription": "Provider Specialty Search by Medicaid ID returns that provider",
+      "flowName": "ProviderSpecialtySearchScenarios",
+      "entryClass": "TC.ProviderSpecialtySearch.Tests.ProviderSpecialtySearchTests",
+      "entryMethod": "ByMedicaidId_ReturnsThatProvider",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    }
+  ]
+}

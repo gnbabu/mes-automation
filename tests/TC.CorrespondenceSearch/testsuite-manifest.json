@@ -1,0 +1,21 @@
+{
+  "testSuiteName": "TC.CorrespondenceSearch",
+  "version": "1.0.0",
+  "description": "",
+  "entryAssembly": "TC.CorrespondenceSearch.dll",
+  "entryType": "TC.CorrespondenceSearch.Tests",
+  "author": "TC.CorrespondenceSearch",
+  "testCases": [
+    {
+      "testCaseId": "TC_CORR_01",
+      "testCaseName": "EnrollmentNotifications_ReturnsExpectedSubject",
+      "testCaseDescription": "Correspondence Search by Correspondence Type returns the expected Subject",
+      "flowName": "CorrespondenceSearchScenarios",
+      "entryClass": "TC.CorrespondenceSearch.Tests.CorrespondenceSearchTests",
+      "entryMethod": "EnrollmentNotifications_ReturnsExpectedSubject",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    }
+  ]
+}

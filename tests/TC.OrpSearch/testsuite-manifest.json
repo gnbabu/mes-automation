@@ -1,0 +1,21 @@
+{
+  "testSuiteName": "TC.OrpSearch",
+  "version": "1.0.0",
+  "description": "",
+  "entryAssembly": "TC.OrpSearch.dll",
+  "entryType": "TC.OrpSearch.Tests",
+  "author": "TC.OrpSearch",
+  "testCases": [
+    {
+      "testCaseId": "TC_ORP_01",
+      "testCaseName": "ByNpiAndDateOfService_ReturnsThatProvider",
+      "testCaseDescription": "Ordering, Referring, & Prescribing Search by NPI and Date of Service returns that provider",
+      "flowName": "OrpSearchScenarios",
+      "entryClass": "TC.OrpSearch.Tests.OrpSearchTests",
+      "entryMethod": "ByNpiAndDateOfService_ReturnsThatProvider",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    }
+  ]
+}

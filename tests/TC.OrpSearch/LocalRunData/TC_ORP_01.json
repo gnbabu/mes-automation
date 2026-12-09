@@ -1,0 +1,9 @@
+{
+  "Provider": {
+    "ProviderMedicaidId": "0020384"
+  },
+  "ByNpiAndDateOfService": {
+    "Npi": "1962306258",
+    "DateOfService": "2026-12-08"
+  }
+}

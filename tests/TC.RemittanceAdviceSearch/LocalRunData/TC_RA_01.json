@@ -1,0 +1,13 @@
+{
+  "Provider": {
+    "ProviderMedicaidId": "0020384"
+  },
+  "ByPayerAndRaNumber": {
+    "DestinationPayerName": "Humana Health Plan of Ohio, Inc",
+    "RANumber": "000302047",
+    "ICN": "",
+    "DateAvailableFrom": null,
+    "DateAvailableTo": null,
+    "ExpectedMessage": ""
+  }
+}

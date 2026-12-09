@@ -1,0 +1,32 @@
+{
+  "testSuiteName": "TC.RemittanceAdviceSearch",
+  "version": "1.0.0",
+  "description": "",
+  "entryAssembly": "TC.RemittanceAdviceSearch.dll",
+  "entryType": "TC.RemittanceAdviceSearch.Tests",
+  "author": "TC.RemittanceAdviceSearch",
+  "testCases": [
+    {
+      "testCaseId": "TC_RA_01",
+      "testCaseName": "ByPayerAndRaNumber_ReturnsThatRA",
+      "testCaseDescription": "Search Remittance Advice by Payer and RA Number returns that RA",
+      "flowName": "RemittanceAdviceScenarios",
+      "entryClass": "TC.RemittanceAdviceSearch.Tests.SearchRATests",
+      "entryMethod": "ByPayerAndRaNumber_ReturnsThatRA",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_RA_02",
+      "testCaseName": "UnknownRaNumber_ReturnsNoResults",
+      "testCaseDescription": "Unknown RA Number returns no results",
+      "flowName": "RemittanceAdviceScenarios",
+      "entryClass": "TC.RemittanceAdviceSearch.Tests.SearchRATests",
+      "entryMethod": "UnknownRaNumber_ReturnsNoResults",
+      "displayOrder": 2,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    }
+  ]
+}

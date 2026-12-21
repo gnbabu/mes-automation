@@ -45,6 +45,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TC.OrpSearch", "tests\TC.Or
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TC.CorrespondenceSearch", "tests\TC.CorrespondenceSearch\TC.CorrespondenceSearch.csproj", "{71A51F4C-0D55-410A-93B7-7A25430C8E6D}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TC.ClaimsSearch", "tests\TC.ClaimsSearch\TC.ClaimsSearch.csproj", "{F923175F-DBD9-46BE-A403-183ED27A6B98}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -135,6 +137,10 @@ Global
 		{71A51F4C-0D55-410A-93B7-7A25430C8E6D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{71A51F4C-0D55-410A-93B7-7A25430C8E6D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{71A51F4C-0D55-410A-93B7-7A25430C8E6D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F923175F-DBD9-46BE-A403-183ED27A6B98}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F923175F-DBD9-46BE-A403-183ED27A6B98}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F923175F-DBD9-46BE-A403-183ED27A6B98}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F923175F-DBD9-46BE-A403-183ED27A6B98}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,0 +1,21 @@
+{
+  "testSuiteName": "TC.ClaimsSearch",
+  "version": "1.0.0",
+  "description": "",
+  "entryAssembly": "TC.ClaimsSearch.dll",
+  "entryType": "TC.ClaimsSearch.Tests",
+  "author": "TC.ClaimsSearch",
+  "testCases": [
+    {
+      "testCaseId": "TC_CLAIMS_01",
+      "testCaseName": "ByPayerName_ReturnsExpectedClaim",
+      "testCaseDescription": "Search Claims by Payer Name returns the expected claim",
+      "flowName": "ClaimsSearchScenarios",
+      "entryClass": "TC.ClaimsSearch.Tests.ClaimsSearchTests",
+      "entryMethod": "ByPayerName_ReturnsExpectedClaim",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    }
+  ]
+}

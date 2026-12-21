@@ -43,7 +43,16 @@ namespace TC.ClaimsSearch.Tests
             foreach (var row in result.Rows)
                 LogStep("Row", string.Join(" | ", row.Select(c => $"{c.Key}: {c.Value}")), screenshot: false);
 
-            LogStep("Test case executed successfully...!", $"Claim '{scenario.ExpectedClaimNumber}' found for Payer '{scenario.PayerName}'.", screenshot: false);
+            var opened = steps.OpenClaim(scenario.ExpectedClaimNumber, scenario.PayerName);
+            LogStep("Open Claim", $"Claim '{scenario.ExpectedClaimNumber}' record open: {opened.Opened}, Payer matches: {opened.PayerMatches}");
+
+            if (!opened.Opened)
+                Fail($"Claim '{scenario.ExpectedClaimNumber}' was found in the results, but its record did not open.");
+
+            if (!opened.PayerMatches)
+                Fail($"Claim '{scenario.ExpectedClaimNumber}' record opened, but its Destination Payer did not match the expected Payer '{scenario.PayerName}'.");
+
+            LogStep("Test case executed successfully...!", $"Claim '{scenario.ExpectedClaimNumber}' found for Payer '{scenario.PayerName}', its record opened, and the opened record's Destination Payer matched.", screenshot: false);
         }
 
         private void StartLog(string testCaseId)

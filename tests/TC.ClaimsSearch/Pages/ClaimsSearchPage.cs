@@ -101,5 +101,38 @@ return JSON.stringify(bodyRows.map(r => {
 
         public bool HasNoResults() =>
             webDriver.FindElements(By.XPath("//*[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'no record') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'no search result') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'no claim')]")).Any(e => e.Displayed);
+
+        // Clicking the claim number button (confirmed from the recorded session, Step 26)
+        // expands that row's own claim record panel inline - it's the same button used to
+        // read the result rows above, just clicked instead of only read.
+        public IWebElement? ClaimNumberButton(string claimNumber) =>
+            webDriver.FindElements(By.XPath($"//button[normalize-space()='{claimNumber}']")).FirstOrDefault(e => e.Displayed);
+
+        public void OpenClaimRecord(string claimNumber)
+        {
+            var button = ClaimNumberButton(claimNumber)
+                ?? throw new NoSuchElementException($"Claim number button '{claimNumber}' was not found on the results grid.");
+            button.Click();
+        }
+
+        // Confirmed live (diagnostic body-text diff before/after clicking the claim number
+        // button) that opening a claim record replaces the results grid with a full claim
+        // detail form - "RECIPIENT INFORMATION", "DIAGNOSIS CODES" and "SERVICE DETAILS" are
+        // section headers that only appear once a record is actually open, unlike the
+        // generic "Claim Type"/"CLAIM SEARCH RESULT" text which can appear on the page
+        // regardless (that was a false-positive "already open" signal - this checks for
+        // content that only exists once the claim's own data has loaded).
+        public bool IsClaimRecordOpen() =>
+            GetDetailText().Contains("DIAGNOSIS CODES", StringComparison.OrdinalIgnoreCase)
+            && GetDetailText().Contains("SERVICE DETAILS", StringComparison.OrdinalIgnoreCase);
+
+        public string GetDetailText() => ((IJavaScriptExecutor)webDriver).ExecuteScript("return document.body.innerText;") as string ?? "";
+
+        // The opened claim's own Destination Payer Name field - confirmed live to render as
+        // "<Payer ID> - <Payer Name>" (e.g. "MMISODJFS - Ohio Department of Medicaid") - used
+        // to confirm the opened record's own payer matches what was searched for, not just
+        // that *some* record opened.
+        public bool DetailShowsPayer(string payerName) =>
+            !string.IsNullOrEmpty(payerName) && GetDetailText().Contains(payerName, StringComparison.OrdinalIgnoreCase);
     }
 }

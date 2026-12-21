@@ -14,6 +14,12 @@ namespace TC.ClaimsSearch.Pages
         public IReadOnlyList<Dictionary<string, string>> Rows { get; init; } = new List<Dictionary<string, string>>();
     }
 
+    public class ClaimOpenResult
+    {
+        public bool Opened { get; init; }
+        public bool PayerMatches { get; init; }
+    }
+
     public class ClaimsSearchSteps
     {
         private static readonly TimeSpan SearchTimeout = TimeSpan.FromSeconds(60);
@@ -69,6 +75,25 @@ namespace TC.ClaimsSearch.Pages
                 Thread.Sleep(500);
             }
             return new ClaimsSearchResult { Outcome = ClaimsSearchOutcome.Timeout };
+        }
+
+        // Opens the claim record (Step 26 of the recording - clicking the claim number
+        // button), waits for its detail form to actually load (not just assumes the click
+        // worked), then compares the opened record's own Destination Payer against what was
+        // searched for before the caller is allowed to treat it as a pass.
+        public ClaimOpenResult OpenClaim(string claimNumber, string payerName)
+        {
+            var page = Page;
+            page.OpenClaimRecord(claimNumber);
+
+            var end = DateTime.Now + SearchTimeout;
+            while (DateTime.Now < end)
+            {
+                if (page.IsClaimRecordOpen())
+                    return new ClaimOpenResult { Opened = true, PayerMatches = page.DetailShowsPayer(payerName) };
+                Thread.Sleep(500);
+            }
+            return new ClaimOpenResult { Opened = false, PayerMatches = false };
         }
     }
 }

@@ -1,0 +1,128 @@
+<!-- Loading recordings -->
+<div
+  class="details-empty-state"
+  *ngIf="isLoadingVideos">
+
+  <div class="spinner-border spinner-border-sm"></div>
+
+  <span>
+    Loading execution recordings...
+  </span>
+
+</div>
+
+<!-- Loading error -->
+<div
+  class="alert alert-danger"
+  *ngIf="videoLoadFailed && !isLoadingVideos">
+
+  Unable to load execution recordings.
+
+  <button
+    type="button"
+    class="btn btn-sm btn-outline-danger ms-2"
+    (click)="loadExecutionVideos()">
+
+    Retry
+
+  </button>
+
+</div>
+
+<!-- Available recordings -->
+<ng-container *ngIf="!isLoadingVideos && !videoLoadFailed">
+
+  <div
+    class="execution-video-list"
+    *ngIf="executionVideos.length > 0; else noVideos">
+
+    <button
+      type="button"
+      class="execution-video-item"
+      *ngFor="let video of executionVideos"
+      [class.active]="selectedVideo?.executionVideoId === video.executionVideoId"
+      (click)="viewExecutionVideo(video)">
+
+      <i class="bi bi-camera-video"></i>
+
+      <div class="execution-video-info">
+
+        <strong>
+          {{ video.caption || 'Execution Recording' }}
+        </strong>
+
+        <span>
+          Login User ID: {{ video.loginUserId }}
+        </span>
+
+        <small>
+          {{ video.createdOn | date:'MMM d, y h:mm:ss a' }}
+        </small>
+
+      </div>
+
+      <i class="bi bi-play-circle"></i>
+
+    </button>
+
+  </div>
+
+  <!-- No recordings -->
+  <ng-template #noVideos>
+
+    <div class="details-empty-state">
+
+      <i class="bi bi-camera-video-off"></i>
+
+      <div>
+        No video recordings are available for this execution.
+      </div>
+
+    </div>
+
+  </ng-template>
+
+</ng-container>
+
+<!-- Loading selected video -->
+<div
+  class="details-empty-state"
+  *ngIf="isLoadingVideo">
+
+  <div class="spinner-border spinner-border-sm"></div>
+
+  <span>
+    Loading video...
+  </span>
+
+</div>
+
+<!-- Video player -->
+<div
+  class="execution-video-player"
+  *ngIf="selectedVideoUrl && !isLoadingVideo">
+
+  <div class="execution-video-player-header">
+
+    <h6>
+      {{ selectedVideo?.caption || 'Execution Recording' }}
+    </h6>
+
+    <span>
+      {{ selectedVideo?.fileName }}
+    </span>
+
+  </div>
+
+  <video
+    [src]="selectedVideoUrl"
+    controls
+    playsinline
+    preload="metadata"
+    class="execution-video-element">
+
+    Your browser does not support MP4 playback.
+
+  </video>
+
+</div>

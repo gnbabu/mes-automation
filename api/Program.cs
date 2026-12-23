@@ -9,6 +9,7 @@ using AutomationAPI.Repositories.Workers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Serilog;
 using Shared.Common;
 using Shared.Data;
 using Shared.Data.Interfaces;
@@ -45,10 +46,35 @@ builder.Services.AddCors(options =>
 
 
 // ------------------------------
-// Logging
+// Serilog Logging
 // ------------------------------
+
+var logPath =
+    builder.Configuration["Serilog:LogPath"]
+    ?? "Logs/automation-api-.log";
+
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .MinimumLevel.Override(
+        "Microsoft",
+        Serilog.Events.LogEventLevel.Warning)
+    .MinimumLevel.Override(
+        "System",
+        Serilog.Events.LogEventLevel.Warning)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File(
+        logPath,
+        rollingInterval: Serilog.RollingInterval.Day,
+        retainedFileCountLimit: 30,
+        shared: true)
+    .CreateLogger();
+
 builder.Logging.ClearProviders();
-builder.Logging.AddConsole();
+
+builder.Services.AddSerilog(
+    Log.Logger,
+    dispose: true);
 
 
 // ------------------------------
@@ -249,6 +275,10 @@ builder.Services.AddScoped<LoginAliasAssignmentStatusService>();
 
 builder.Services.AddScoped<
     ServiceTokenGenerator>();
+
+builder.Services.AddScoped<
+    ITestDataPoolRepository,
+    TestDataPoolRepository>();
 
 builder.Services.AddDataProtection();
 
@@ -575,7 +605,7 @@ builder.Services.AddSwaggerGen(c =>
 // Build
 // ------------------------------
 var app = builder.Build();
-
+app.UseSerilogRequestLogging();
 
 // ------------------------------
 // HTTP Pipeline

@@ -3,12 +3,9 @@ using Automation.Notification.Worker.Models;
 using Automation.Notification.Worker.Repositories;
 using Automation.Notification.Worker.Services;
 using Automation.Notification.Worker.Workers;
-
-using Microsoft.Extensions.Configuration;
-
 using Serilog;
-
 using Shared.Data;
+using Shared.Common;
 using Shared.Data.Interfaces;
 using Shared.Data.Models;
 using Shared.Data.Repositories;
@@ -16,10 +13,15 @@ using Shared.Helpers;
 using Shared.Options;
 
 var environmentName =
-    Environment.GetEnvironmentVariable("EnvironmentName")
-    ?? "DEV";
+    Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+    ?? "Production";
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Services.AddWindowsService(options =>
+{
+    options.ServiceName = "Automation Notification Worker Service";
+});
 
 builder.Configuration
     .SetBasePath(AppContext.BaseDirectory)
@@ -33,13 +35,7 @@ builder.Configuration
         reloadOnChange: true)
     .AddEnvironmentVariables();
 
-//
-// Logging
-//
-
-var logPath =
-    builder.Configuration["Logging:Serilog"]
-    ?? @"C:\Automation\Logs\NotificationWorker-.txt";
+var logPath = builder.Configuration["Serilog:LogPath"];
 
 var logDirectory =
     Path.GetDirectoryName(logPath);
@@ -63,6 +59,8 @@ builder.Services.AddLogging(logging =>
     logging.AddSerilog();
 });
 
+builder.Services.AddMemoryCache();
+builder.Services.AddSecretsManagerHelper(builder.Configuration);
 //
 // Configuration
 //
@@ -76,9 +74,26 @@ builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection(
         "EmailSettings"));
 
+builder.Services.Configure<S3Options>(
+    builder.Configuration.GetSection("S3"));
+
 builder.Services.Configure<DatabaseOptions>(
     builder.Configuration.GetSection(
         "Database"));
+
+builder.Services.Configure<RabbitMqOptions>(
+    builder.Configuration.GetSection("RabbitMq"));
+
+builder.Services.AddSingleton<
+    IRabbitMqClient,
+    RabbitMqClientRepository>();
+
+
+builder.Services.AddSingleton<IS3Storage, S3StorageRepository>();
+builder.Services.AddSingleton<ILocalStorage, LocalStorageRepository>();
+
+builder.Services.AddScoped<IDocumentRepository,
+    SqlDocumentRepository>();
 
 //
 // Database
@@ -124,15 +139,33 @@ builder.Services.AddScoped<
     IEmailService,
     EmailService>();
 
+builder.Services.AddScoped<
+    IWorkflowReportRepository,
+    SqlWorkflowReportRepository>();
+
+builder.Services.AddScoped<
+    IWorkflowReportRenderer,
+    WorkflowReportRenderer>();
+
+builder.Services.AddScoped<
+    IWorkflowReportService,
+    WorkflowReportService>();
+
 //
 // Workers
 //
+
+builder.Services.AddHostedService<
+    WorkflowReportDispatchPublisher>();
 
 builder.Services.AddHostedService<
     NotificationWorker>();
 
 builder.Services.AddHostedService<
     HeartbeatWorker>();
+
+builder.Services.AddHostedService<
+    WorkflowReportWorker>();
 
 var host = builder.Build();
 

@@ -175,4 +175,5 @@ export class HttpService {
     // You can log or format the error here as needed
     return throwError(() => error);
   }
+  
 }

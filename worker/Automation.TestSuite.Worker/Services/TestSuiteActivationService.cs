@@ -37,22 +37,63 @@ namespace Automation.TestSuite.Worker.Services
                     "Beginning activation for TestSuiteId {TestSuiteId}",
                     testSuite.TestSuiteId);
 
+                cancellationToken.ThrowIfCancellationRequested();
+
+                //
+                // VALIDATE EXTRACTION FOLDER
+                //
                 if (!Directory.Exists(extractionFolder))
                 {
                     throw new ActivationFailedException(
                         $"Extraction folder not found: {extractionFolder}");
                 }
 
-                var activeFolder =
-                    Path.Combine(
-                        _settings.ActivePath,
-                        testSuite.TestSuiteName,
-                        testSuite.Version);
+                //
+                // VALIDATE AND READ MANIFEST
+                //
+                var manifestPath = Path.Combine(
+                    extractionFolder,
+                    "testsuite-manifest.json");
+
+                if (!File.Exists(manifestPath))
+                {
+                    throw new ActivationFailedException(
+                        "testsuite-manifest.json not found.");
+                }
+
+                var manifestJson = await File.ReadAllTextAsync(
+                    manifestPath,
+                    cancellationToken);
+
+                var manifest = JsonSerializer.Deserialize<TestSuiteManifest>(
+                    manifestJson,
+                    new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    });
+
+                if (manifest == null)
+                {
+                    throw new ActivationFailedException(
+                        "Unable to deserialize manifest.");
+                }
+
+                //
+                // BUILD ACTIVATION PATH WITH TESTSUITE ID
+                //
+                var activeFolder = Path.Combine(
+                    _settings.ActivePath,
+                    testSuite.TestSuiteName,
+                    testSuite.Version,
+                    testSuite.TestSuiteId.ToString());
 
                 _logger.LogInformation(
                     "Target Activation Folder: {Folder}",
                     activeFolder);
 
+                //
+                // REMOVE EXISTING ACTIVATION FOLDER
+                //
                 if (Directory.Exists(activeFolder))
                 {
                     _logger.LogInformation(
@@ -64,13 +105,18 @@ namespace Automation.TestSuite.Worker.Services
                         true);
                 }
 
+                //
+                // CREATE ACTIVATION FOLDER
+                //
                 _logger.LogInformation(
                     "Creating activation folder: {Folder}",
                     activeFolder);
 
-                Directory.CreateDirectory(
-                    activeFolder);
+                Directory.CreateDirectory(activeFolder);
 
+                //
+                // COPY EXTRACTED FILES
+                //
                 _logger.LogInformation(
                     "Copying files from extraction folder to active folder.");
 
@@ -78,72 +124,49 @@ namespace Automation.TestSuite.Worker.Services
                     extractionFolder,
                     activeFolder);
 
-                var activatedFiles =
-                    Directory.GetFiles(
-                        activeFolder,
-                        "*",
-                        SearchOption.AllDirectories);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var activatedFiles = Directory.GetFiles(
+                    activeFolder,
+                    "*",
+                    SearchOption.AllDirectories);
 
                 _logger.LogInformation(
                     "Activation completed. Copied {FileCount} file(s).",
                     activatedFiles.Length);
 
-                if (!Directory.Exists(extractionFolder))
-                {
-                    throw new ActivationFailedException(
-                        $"Extraction folder not found: {extractionFolder}");
-                }
-
-                if (!Directory.Exists(extractionFolder))
-                {
-                    throw new ActivationFailedException(
-                        $"Extraction folder not found: {extractionFolder}");
-                }
-
-                var manifestPath =
-                    Path.Combine(
-                        extractionFolder,
-                        "testsuite-manifest.json");
-
-                if (!File.Exists(manifestPath))
-                {
-                    throw new ActivationFailedException(
-                        "testsuite-manifest.json not found.");
-                }
-
-                var manifestJson =
-                    await File.ReadAllTextAsync(
-                        manifestPath,
-                        cancellationToken);
-
-                var manifest =
-                    JsonSerializer.Deserialize<TestSuiteManifest>(
-                        manifestJson,
-                        new JsonSerializerOptions
-                        {
-                            PropertyNameCaseInsensitive = true
-                        });
-
-                if (manifest == null)
-                {
-                    throw new ActivationFailedException(
-                        "Unable to deserialize manifest.");
-                }
-
+                //
+                // UPDATE ENTRY ASSEMBLY
+                //
                 await _testSuiteRepository.UpdateEntryAssembly(
                     testSuite.TestSuiteId,
                     manifest.EntryAssembly);
 
+                //
+                // REGISTER TEST CASES
+                //
                 foreach (var testCase in manifest.TestCases)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     await _testSuiteRepository.InsertTestCaseAsync(
                         testSuite.TestSuiteId,
                         testCase);
                 }
 
+                _logger.LogInformation(
+                    "TestSuiteId {TestSuiteId} activated successfully at {ActiveFolder}",
+                    testSuite.TestSuiteId,
+                    activeFolder);
+
                 return activeFolder;
             }
             catch (ActivationFailedException)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
@@ -164,15 +187,13 @@ namespace Automation.TestSuite.Worker.Services
             string sourceFolder,
             string destinationFolder)
         {
-            Directory.CreateDirectory(
-                destinationFolder);
+            Directory.CreateDirectory(destinationFolder);
 
             foreach (var file in Directory.GetFiles(sourceFolder))
             {
-                var destinationFile =
-                    Path.Combine(
-                        destinationFolder,
-                        Path.GetFileName(file));
+                var destinationFile = Path.Combine(
+                    destinationFolder,
+                    Path.GetFileName(file));
 
                 File.Copy(
                     file,
@@ -182,10 +203,9 @@ namespace Automation.TestSuite.Worker.Services
 
             foreach (var directory in Directory.GetDirectories(sourceFolder))
             {
-                var destinationDirectory =
-                    Path.Combine(
-                        destinationFolder,
-                        Path.GetFileName(directory));
+                var destinationDirectory = Path.Combine(
+                    destinationFolder,
+                    Path.GetFileName(directory));
 
                 CopyDirectory(
                     directory,

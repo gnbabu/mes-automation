@@ -39,17 +39,84 @@ namespace Automation.Execution.Worker.TestRunner
         // spawning a process just to explore.
         public static XmlNode Explore(string dllPath)
         {
-            var lastWriteUtc = File.GetLastWriteTimeUtc(dllPath);
+            var lastWriteUtc =
+                File.GetLastWriteTimeUtc(dllPath);
 
-            if (_exploreCache.TryGetValue(dllPath, out var cached) && cached.LastWriteUtc == lastWriteUtc)
+            if (_exploreCache.TryGetValue(
+                dllPath,
+                out var cached)
+                &&
+                cached.LastWriteUtc == lastWriteUtc)
+            {
                 return cached.Xml;
+            }
 
             var package = new TestPackage(dllPath);
-            package.AddSetting(EnginePackageSettings.ProcessModel, "InProcess");
+
+            package.AddSetting(
+                EnginePackageSettings.ProcessModel,
+                "Separate");
+
+            var workDirectory = Path.GetDirectoryName(dllPath);
+
+            if (!string.IsNullOrWhiteSpace(workDirectory))
+            {
+                package.AddSetting(
+                    EnginePackageSettings.WorkDirectory,
+                    workDirectory);
+            }
+
             using var runner = Engine.GetRunner(package);
+
             var xml = runner.Explore(TestFilter.Empty);
 
-            _exploreCache[dllPath] = (lastWriteUtc, xml);
+            var assemblyNode = xml.SelectSingleNode(
+                "//test-suite[@type='Assembly']");
+
+            var runState =
+                assemblyNode?.Attributes?["runstate"]?.Value;
+
+            var testCaseCount =
+                assemblyNode?.Attributes?["testcasecount"]?.Value;
+
+            var skipReason =
+                assemblyNode?
+                    .SelectSingleNode(
+                        "properties/property[@name='_SKIPREASON']")
+                    ?.Attributes?["value"]?.Value;
+
+            /*
+             * Do not cache failed discovery results.
+             */
+            if (string.Equals(
+                runState,
+                "NotRunnable",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                Console.WriteLine(
+                    $"NUnit discovery not runnable: {dllPath}");
+
+                Console.WriteLine(
+                    $"Reason: {skipReason}");
+
+                return xml;
+            }
+
+            /*
+             * Cache successful discovery results.
+             *
+             * Assemblies containing no tests can still
+             * return zero test cases without a load failure.
+             */
+            _exploreCache[dllPath] = (
+                lastWriteUtc,
+                xml);
+
+            Console.WriteLine(
+                $"NUnit discovery completed: " +
+                $"{Path.GetFileName(dllPath)}, " +
+                $"TestCases={testCaseCount}");
+
             return xml;
         }
 

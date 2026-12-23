@@ -199,6 +199,8 @@ export interface ITestDataFieldSchema {
   options?: string[] | null;
   min?: number | null;
   max?: number | null;
+  poolCode?: string | null;
+  poolFieldName?: string | null;
 }
 
 export interface ITestDataEffectiveDocument {
@@ -524,6 +526,8 @@ export interface IReleaseModel {
   totalDiscoveredTests: number;
   headerColorStart?: string;
   headerColorEnd?: string;
+  workflowEnabled?: boolean;
+  workflow?: IReleaseWorkflowDto;
 }
 
 export interface IReleaseSignOffRequest {
@@ -797,6 +801,7 @@ export interface IReleaseRequestDto {
   headerColorEnd?: string;
   createdBy?: string;
   modifiedBy?: string;
+  workflow?: IReleaseWorkflowDto;
 }
 
 export interface ITestCaseModel {
@@ -988,16 +993,25 @@ export interface IReleaseExecutionSummary {
 export interface IAssignedTestCase {
   testCaseAssignmentId: number;
   testCaseId: number;
-  methodName: string;
+
+  testCaseName?: string;
   testCaseDescription: string;
+
+  assignedUserId: string;
+  assignedUserName?: string;
+  assignmentStatusName: string;
+
+  isActive: boolean;
+
+  createdDateTime?: string;
+  modifiedDateTime?: string | null;
+
+  methodName: string;
   environment: string;
   priority: string;
   testCaseStatus: string;
   hasScreenshots: boolean;
   hasLogs: boolean;
-  assignedUserName?: string;
-  testCaseName?: string;
-  isActive: boolean;
 }
 
 export interface IReleaseDetailsSummary {
@@ -1509,4 +1523,181 @@ export interface IExecutionVideo {
   fileName: string;
   fileSizeBytes: number;
   createdOn: string;
+}
+
+export interface ITestDataPoolStatus {
+  testDataPoolId: number;
+  environmentId: number;
+  poolCode: string;
+  poolName: string;
+  poolType: 'Reusable' | 'Consumable';
+  recordKeyField: string;
+
+  totalRecords: number;
+  availableRecords: number;
+  reservedRecords: number;
+  consumedRecords: number;
+  reviewRequiredRecords: number;
+}
+
+export interface ITestDataPoolUploadResult {
+  status: 'Completed' | 'CompletedWithWarnings';
+  success: boolean;
+
+  testDataPoolId: number;
+  totalRecords: number;
+  importedRecords: number;
+  skippedRecords: number;
+  rejectedRecords: number;
+
+  message: string;
+}
+
+export interface ITestDataPoolUploadError {
+  status: 'Failed';
+  success: false;
+  message: string;
+  errors: string[];
+}
+
+export interface IRequiredTestDataPool {
+  poolCode: string;
+  fields: string[];
+  sectionNames: string[];
+
+  status?: ITestDataPoolStatus;
+
+  isUploading: boolean;
+  uploadResult?: ITestDataPoolUploadResult;
+  uploadError?: string;
+}
+
+export interface ITestDataPoolConfiguration {
+  testCaseDataPoolConfigurationId: number;
+  testCaseAssignmentId: number;
+  environmentId: number;
+  poolCode: string;
+  scenarioPath: string;
+  useDataPool: boolean;
+}
+
+export interface ITestDataPoolConfigurationSaveRequest {
+  testCaseAssignmentId: number;
+  environmentId: number;
+  poolCode: string;
+  scenarioPath: string;
+  useDataPool: boolean;
+}
+
+export interface ITestDataPoolRecord {
+  testDataPoolRecordId: number;
+  testDataPoolId: number;
+  recordKey: string;
+  dataJson: string;
+  status: string;
+  isActive: boolean;
+  createdOn?: string;
+  lastModifiedOn?: string | null;
+}
+
+export interface ITestDataPoolRecordPagedResult {
+  totalRecords: number;
+  pageNumber: number;
+  pageSize: number;
+  records: ITestDataPoolRecord[];
+}
+
+export interface ITestDataPoolRecordSaveRequest {
+  testCaseAssignmentId: number;
+  dataJson: string;
+}
+
+export interface ITestDataPoolRecordDeleteResult {
+  testDataPoolRecordId: number;
+  isDeleted: boolean;
+}
+
+export interface ITestDataPoolRecordResetResult {
+  testDataPoolId: number;
+  testDataPoolRecordId: number | null;
+  totalRecords: number;
+  resetRecords: number;
+  skippedRecords: number;
+}
+
+export interface IReleaseWorkflowDto {
+  isEnabled: boolean;
+  steps: IReleaseWorkflowStepDto[];
+  notification: IReleaseWorkflowNotificationDto;
+}
+
+export interface IReleaseWorkflowStepDto {
+  stepId?: number;
+  stepOrder: number;
+  stepName: string;
+  stepType: 'TestCase' | 'TestCaseGroup';
+  testCaseIds: number[];
+  executionMode: 'Sequential' | 'Parallel';
+  failureBehavior: 'Continue' | 'Stop';
+}
+
+export interface IReleaseWorkflowNotificationDto {
+  isEnabled: boolean;
+  recipientEmails: string[];
+  includeTestResults: boolean;
+  includeExecutionLogs: boolean;
+  sendOnCompletion: boolean;
+}
+
+export interface IExecutionHistoryDetails {
+  execution: IExecutionHistoryRun;
+  testSuites: IExecutionHistoryTestSuite[];
+  testCases: IExecutionHistoryTestCase[];
+}
+
+export interface IExecutionHistoryRun {
+  executionId: number;
+  executionDisplayId: string;
+  executionTypeId: number;
+  executionTypeName: string;
+  entityId: number;
+  executionStatus: string;
+  browser: string | null;
+  trigger: string;
+  executedBy: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  durationSeconds: number | null;
+  durationDisplay: string;
+}
+
+export interface IExecutionHistoryTestSuite {
+  executionTestSuiteId: number;
+  executionId: number;
+  testSuiteId: number;
+  testSuiteName: string;
+  version: string;
+  testCaseCount: number;
+  passedCount: number;
+  failedCount: number;
+}
+
+export interface IExecutionHistoryTestCase {
+  executionTestCaseId: number;
+  executionId: number;
+  executionTestSuiteId: number | null;
+  testCaseAssignmentId: number;
+  testCaseId: number;
+  testCaseName: string;
+  testCaseDescription: string | null;
+  releaseWorkflowStepId: number | null;
+  workflowStepName: string | null;
+  workflowStepOrder: number | null;
+  executionStatusId: number | null;
+  executionStatus: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  durationSeconds: number | null;
+  errorMessage: string | null;
+  executionResultId: number | null;
 }

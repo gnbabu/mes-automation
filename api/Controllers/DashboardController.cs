@@ -23,8 +23,7 @@ namespace AutomationAPI.Controllers
 
 
         [HttpGet("releases")]
-        public async Task<IActionResult>
-            GetReleasesAsync()
+        public async Task<IActionResult> GetReleasesAsync()
         {
             try
             {
@@ -236,8 +235,7 @@ namespace AutomationAPI.Controllers
 
 
         [HttpGet("environments")]
-        public async Task<IActionResult>
-            GetEnvironmentsAsync()
+        public async Task<IActionResult> GetEnvironmentsAsync()
         {
             try
             {
@@ -261,16 +259,13 @@ namespace AutomationAPI.Controllers
 
 
         [HttpGet("releases/environment/{environmentId}")]
-        public async Task<IActionResult>
-            GetReleasesByEnvironmentAsync(
-                int environmentId)
+        public async Task<IActionResult> GetReleasesByEnvironmentAsync(int environmentId)
         {
             try
             {
                 var result =
                     await _repository
-                        .GetReleasesByEnvironmentAsync(
-                            environmentId);
+                        .GetReleasesByEnvironmentAsync(environmentId);
 
                 return Ok(result);
             }

@@ -1,0 +1,140 @@
+/* ======================================================
+   EXECUTION STATISTICS
+====================================================== */
+
+.execution-stat-card {
+  position: relative;
+
+  min-height: 92px;
+  padding: 16px;
+
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  overflow: hidden;
+
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 5px 16px rgba(15, 23, 42, 0.06);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.execution-stat-card::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+
+  height: 3px;
+
+  content: '';
+}
+
+.execution-stat-card:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.05),
+    0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.execution-stat-icon {
+  width: 48px;
+  height: 48px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  border-radius: 10px;
+}
+
+.execution-stat-icon i {
+  color: #ffffff;
+  font-size: 1.45rem;
+}
+
+.execution-stat-content {
+  min-width: 0;
+}
+
+.execution-stat-label {
+  margin-bottom: 3px;
+
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.execution-stat-value {
+  color: #111827;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Total Runs */
+
+.total-icon {
+  background: linear-gradient(
+    135deg,
+    #3b82f6,
+    #0d8df5
+  );
+}
+
+.stat-total::after {
+  background: #38a8f8;
+}
+
+/* Passed */
+
+.passed-icon {
+  background: linear-gradient(
+    135deg,
+    #34d399,
+    #16a34a
+  );
+}
+
+.stat-passed::after {
+  background: #22c55e;
+}
+
+/* Failed */
+
+.failed-icon {
+  background: linear-gradient(
+    135deg,
+    #fb4b4b,
+    #dc2626
+  );
+}
+
+.stat-failed::after {
+  background: #ef4444;
+}
+
+/* Running */
+
+.running-icon {
+  background: linear-gradient(
+    135deg,
+    #38bdf8,
+    #1687e8
+  );
+}
+
+.stat-running::after {
+  background: #2698ef;
+}

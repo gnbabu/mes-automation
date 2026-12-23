@@ -27,16 +27,30 @@ namespace AutomationAPI.Repositories
                     "@ExecutionId",
                     SqlDbType.Int)
                 {
-                    Value =
-                        screenshot.ExecutionId
+                    Value = screenshot.ExecutionId
+                },
+
+                new SqlParameter(
+                    "@ExecutionTestCaseId",
+                    SqlDbType.Int)
+                {
+                    Value = (object?)screenshot.ExecutionTestCaseId
+                        ?? DBNull.Value
                 },
 
                 new SqlParameter(
                     "@TestCaseAssignmentId",
                     SqlDbType.Int)
                 {
-                    Value =
-                        screenshot.TestCaseAssignmentId
+                    Value = screenshot.TestCaseAssignmentId
+                },
+
+                new SqlParameter(
+                    "@WorkflowLeaseToken",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = (object?)screenshot.WorkflowLeaseToken
+                        ?? DBNull.Value
                 },
 
                 new SqlParameter(
@@ -75,9 +89,78 @@ namespace AutomationAPI.Repositories
                 parameters);
         }
 
-        public async Task<IEnumerable<ExecutionScreenshot>>
-            GetByExecutionAsync(
-                int executionId)
+        public async Task<bool> ValidateExecutionContextAsync(
+            int executionId,
+            int testCaseAssignmentId,
+            int? executionTestCaseId,
+            Guid? workflowLeaseToken,
+            long? testCaseExecutionLogId)
+        {
+            if (executionId <= 0 || testCaseAssignmentId <= 0)
+            {
+                return false;
+            }
+
+            if (executionTestCaseId.HasValue &&
+                executionTestCaseId.Value <= 0)
+            {
+                return false;
+            }
+
+            if (workflowLeaseToken.HasValue &&
+                workflowLeaseToken.Value == Guid.Empty)
+            {
+                return false;
+            }
+
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@ExecutionId",
+                    SqlDbType.Int)
+                {
+                    Value = executionId
+                },
+
+                new SqlParameter(
+                    "@TestCaseAssignmentId",
+                    SqlDbType.Int)
+                {
+                    Value = testCaseAssignmentId
+                },
+
+                new SqlParameter(
+                    "@ExecutionTestCaseId",
+                    SqlDbType.Int)
+                {
+                    Value = (object?)executionTestCaseId
+                        ?? DBNull.Value
+                },
+
+                new SqlParameter(
+                    "@WorkflowLeaseToken",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = (object?)workflowLeaseToken
+                        ?? DBNull.Value
+                },
+
+                new SqlParameter(
+                    "@TestCaseExecutionLogId",
+                    SqlDbType.BigInt)
+                {
+                    Value = (object?)testCaseExecutionLogId
+                        ?? DBNull.Value
+                }
+            };
+
+            return await _db.ExecuteScalarAsync<bool>(
+                "aut.usp_ExecutionScreenshot_ValidateContext",
+                parameters);
+        }
+
+        public async Task<IEnumerable<ExecutionScreenshot>> GetByExecutionAsync(
+            int executionId)
         {
             var parameters = new[]
             {
@@ -138,7 +221,16 @@ namespace AutomationAPI.Repositories
                         reader.GetOrdinal(
                             "ExecutionId")),
 
-                TestCaseAssignmentId =
+                                ExecutionTestCaseId =
+                    reader.IsDBNull(
+                        reader.GetOrdinal(
+                            "ExecutionTestCaseId"))
+                        ? null
+                        : reader.GetInt32(
+                            reader.GetOrdinal(
+                                "ExecutionTestCaseId")),
+
+                                TestCaseAssignmentId =
                     reader.GetInt32(
                         reader.GetOrdinal(
                             "TestCaseAssignmentId")),

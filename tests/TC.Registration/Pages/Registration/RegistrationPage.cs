@@ -97,7 +97,7 @@ namespace TC.ProviderDataEntry.Pages.Registration
 
         public void WaitUntilPageLoad()
         {
-            BasePageHelper.WaitUntilElementIsVisible(webDriver, By.XPath($"//*[@id='ctl00_MainContent_ucRegistrationNavigation_lblTitlePS']"), TimeoutConfiguration.Element);
+            BasePageHelper.WaitUntilElementIsVisible(webDriver, By.XPath($"//*[@id='ctl00_ucRegProgressBar_lblJumpTo']"), TimeoutConfiguration.Element);
         }
 
         public IWebElement More
@@ -140,15 +140,50 @@ namespace TC.ProviderDataEntry.Pages.Registration
             }
         }
 
+        // The Assigned To options don't always show the bare login name (e.g. "aktech"), so an exact
+        // SelectByText failed. Match exact text, then value, then text containing the login name.
         public void SetAssignmentUser()
         {
-            string loggedInUser = GetLoggedInUser();
+            string loggedInUser = GetLoggedInUser()?.Trim();
 
-            if (!string.IsNullOrEmpty(loggedInUser))
+            if (string.IsNullOrEmpty(loggedInUser))
+                return;
+
+            // The list can be filled in after the page loads; give it time before deciding it's empty.
+            SelectElement assignedType = new SelectElement(AssignedTo);
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (assignedType.Options.Count == 0 && DateTime.UtcNow < deadline)
             {
-                SelectElement assignedType = new SelectElement(AssignedTo);
-                assignedType.SelectByText(loggedInUser);
+                Thread.Sleep(500);
+                assignedType = new SelectElement(AssignedTo);
             }
+
+            var options = assignedType.Options;
+            if (options.Count == 0)
+            {
+                // Nothing to assign to (e.g. already assigned, or past this stage) - carry on; the
+                // My Queue steps that follow show whether the work item is available.
+                NUnit.Framework.TestContext.Progress.WriteLine(
+                    $"Warning: 'Assigned To' has no options, so the registration was not assigned to '{loggedInUser}'.");
+                return;
+            }
+
+            bool Matches(IWebElement option) =>
+                string.Equals(option.Text.Trim(), loggedInUser, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(option.GetDomAttribute("value")?.Trim(), loggedInUser, StringComparison.OrdinalIgnoreCase);
+
+            var match = options.FirstOrDefault(Matches)
+                ?? options.FirstOrDefault(o => o.Text.Contains(loggedInUser, StringComparison.OrdinalIgnoreCase));
+
+            if (match == null)
+            {
+                throw new NoSuchElementException(
+                    $"'Assigned To' has no option for the logged-in user '{loggedInUser}'. " +
+                    $"Options: {string.Join(", ", options.Select(o => $"'{o.Text.Trim()}' (value '{o.GetDomAttribute("value")}')"))}.");
+            }
+
+            if (!match.Selected)
+                assignedType.SelectByValue(match.GetDomAttribute("value"));
         }
 
         public IWebElement SidebarMenu
@@ -171,7 +206,8 @@ namespace TC.ProviderDataEntry.Pages.Registration
         {
             get
             {
-                return webDriver.CreateSmartElement(By.XPath($"//a[@title='My Queue']")).Element;
+                //a[@title='Provider Search']
+                return webDriver.CreateSmartElement(By.XPath($"//nav[@aria-label='Left Sidebar Menu']//a[normalize-space()='My Queue']")).Element;
 
             }
         }

@@ -49,12 +49,11 @@ import { BreadcrumbComponent } from 'app/core/components/breadcrumb/breadcrumb.c
 })
 export class TestCaseAssignmentUserComponent implements OnInit {
 
-  @ViewChild(
-    'assignmentActionsTemplate',
-    { static: true }
-  )
-
+  @ViewChild('assignmentActionsTemplate', { static: true })
   assignmentActionsTemplate!: TemplateRef<any>;
+
+  @ViewChild('assignmentIdTemplate', { static: true })
+  assignmentIdTemplate!: TemplateRef<any>;
 
   releases: IReleaseModel[] = [];
   selectedRelease: IReleaseModel | null = null;
@@ -79,6 +78,12 @@ export class TestCaseAssignmentUserComponent implements OnInit {
   assignedCount = 0;
   unassignedCount = 0;
 
+  assignmentSearchText = '';
+
+  selectedAssignmentUserId: string | null = null;
+
+  selectedAssignmentStatus: string | null = null;
+
   releaseTestCases: ITestCaseModel[] = [];
 
   availableTestCases: ITestCaseModel[] = [];
@@ -98,9 +103,28 @@ export class TestCaseAssignmentUserComponent implements OnInit {
     { statusName: 'Assigned' },
     { statusName: 'Unassigned' }
   ];
+
   isSavingAssignments = false;
 
   selectedStatusFilter: string | null = null;
+
+  selectedAssignmentUser: {
+    userId: string;
+    userName: string;
+  } | null = null;
+
+  selectedAssignmentStatusOption: {
+    statusName: string;
+  } | null = null;
+
+  assignmentUserOptions: {
+    userId: string;
+    userName: string;
+  }[] = [];
+
+  assignmentStatusOptions: {
+    statusName: string;
+  }[] = [];
 
   // Snapshot of the current tester's assignment set as of the last successful load
   // (tryLoadTestCases()'s Step 3 "myAssigned"), kept around purely so onSaveAssignments()
@@ -129,11 +153,56 @@ export class TestCaseAssignmentUserComponent implements OnInit {
     this.loadUsers();
   }
 
+  clearAssignmentFilters(): void {
+
+    this.assignmentSearchText = '';
+
+    this.selectedAssignmentUser = null;
+    this.selectedAssignmentUserId = null;
+
+    this.selectedAssignmentStatusOption = null;
+    this.selectedAssignmentStatus = null;
+  }
+
   canUnassign(
     assignment: IAssignedTestCase
   ): boolean {
 
     return assignment.isActive === true;
+  }
+
+  get filteredCurrentAssignments(): IAssignedTestCase[] {
+
+    const search =
+      this.assignmentSearchText.trim().toLowerCase();
+
+    return this.currentAssignments.filter(assignment => {
+
+      const matchesSearch =
+        !search ||
+        String(assignment.testCaseAssignmentId ?? '')
+          .includes(search) ||
+        (assignment.testCaseName ?? '')
+          .toLowerCase()
+          .includes(search) ||
+        (assignment.assignedUserName ?? '')
+          .toLowerCase()
+          .includes(search);
+
+      const matchesUser =
+        !this.selectedAssignmentUserId ||
+        assignment.assignedUserId ===
+        this.selectedAssignmentUserId;
+
+      const matchesStatus =
+        !this.selectedAssignmentStatus ||
+        assignment.assignmentStatusName ===
+        this.selectedAssignmentStatus;
+
+      return matchesSearch &&
+        matchesUser &&
+        matchesStatus;
+    });
   }
 
   canReassign(
@@ -245,6 +314,8 @@ export class TestCaseAssignmentUserComponent implements OnInit {
     this.selectedMethods = [];
 
     this.currentAssignments = [];
+
+    this.clearAssignmentFilters();
 
     this.resetCounts();
 
@@ -428,13 +499,14 @@ export class TestCaseAssignmentUserComponent implements OnInit {
 
     this.assignmentColumns = [
       {
-        field: 'testCaseId',
-        header: 'Test Case ID',
-        sortable: true
+        field: 'testCaseAssignmentId',
+        header: 'Assignment ID',
+        sortable: true,
+        cellTemplate: this.assignmentIdTemplate
       },
       {
         field: 'testCaseName',
-        header: 'Test Case',
+        header: 'Test Case Name',
         sortable: true
       },
       {
@@ -452,8 +524,7 @@ export class TestCaseAssignmentUserComponent implements OnInit {
         header: 'Actions',
         width: '230px',
         sortable: false,
-        cellTemplate:
-          this.assignmentActionsTemplate
+        cellTemplate: this.assignmentActionsTemplate
       }
     ];
   }
@@ -886,6 +957,8 @@ export class TestCaseAssignmentUserComponent implements OnInit {
 
     this.currentAssignments = [];
 
+    this.clearAssignmentFilters();
+
     this.resetCounts();
 
     if (
@@ -1048,37 +1121,46 @@ export class TestCaseAssignmentUserComponent implements OnInit {
 
   private applyReleaseAssignmentState(): void {
 
-    const assignmentMap =
-      new Map<number, IAssignedTestCase>(
-        this.currentAssignments.map(
-          assignment => [
-            assignment.testCaseId,
-            assignment
-          ]
+    const activeAssignments =
+      this.currentAssignments.filter(
+        assignment => assignment.isActive
+      );
+
+    const assignedTestCaseIds =
+      new Set(
+        activeAssignments.map(
+          assignment => assignment.testCaseId
         )
       );
 
     this.releaseTestCases =
-      this.releaseTestCases.map(
-        testCase => {
+      this.releaseTestCases.map(testCase => {
 
-          const assignment =
-            assignmentMap.get(
-              testCase.testCaseId
-            );
+        const assignment =
+          activeAssignments.find(
+            item =>
+              item.testCaseId === testCase.testCaseId
+          );
 
-          return {
-            ...testCase,
+        return {
+          ...testCase,
 
-            assignedUserName:
-              assignment
-                ?.assignedUserName ??
-              ''
-          };
-        }
-      );
+          assignedUserName:
+            assignment?.assignedUserName ?? ''
+        };
+      });
 
-    this.updateCounts();
+    this.totalCases =
+      this.releaseTestCases.length;
+
+    this.assignedCount =
+      this.releaseTestCases.filter(
+        testCase =>
+          assignedTestCaseIds.has(testCase.testCaseId)
+      ).length;
+
+    this.unassignedCount =
+      this.totalCases - this.assignedCount;
   }
 
 
@@ -1095,11 +1177,20 @@ export class TestCaseAssignmentUserComponent implements OnInit {
       return;
     }
 
+    const releaseId = this.selectedRelease?.releaseId;
+
+    if (!releaseId) {
+      this.releaseTestCases = [];
+      this.updateCounts();
+      return;
+    }
+
     const requests =
       this.availableTestSuites.map(
         suite =>
           this.testCaseAssignmentService
-            .getTestCasesByTestSuite(
+            .getReleaseTestCasesByTestSuite(
+              releaseId,
               suite.testSuiteId
             )
       );
@@ -1186,20 +1277,25 @@ export class TestCaseAssignmentUserComponent implements OnInit {
     this.testCaseAssignmentService
       .getUsers()
       .subscribe({
+
         next: response => {
 
-          this.users =
-            response || [];
+          this.users = response || [];
+
+          this.buildAssignmentFilterOptions();
         },
 
         error: () => {
 
           this.users = [];
 
+          this.buildAssignmentFilterOptions();
+
           this.toaster.error(
             'Unable to load users.'
           );
         }
+
       });
   }
 
@@ -1428,6 +1524,7 @@ export class TestCaseAssignmentUserComponent implements OnInit {
         true
       )
       .subscribe({
+
         next: response => {
 
           this.currentAssignments =
@@ -1435,11 +1532,12 @@ export class TestCaseAssignmentUserComponent implements OnInit {
 
           this.originallyAssignedIds =
             new Set(
-              this.currentAssignments.map(
-                assignment =>
-                  assignment.testCaseId
-              )
+              this.currentAssignments
+                .filter(assignment => assignment.isActive)
+                .map(assignment => assignment.testCaseId)
             );
+
+          this.buildAssignmentFilterOptions();
 
           this.applyReleaseAssignmentState();
 
@@ -1452,6 +1550,8 @@ export class TestCaseAssignmentUserComponent implements OnInit {
 
           this.originallyAssignedIds.clear();
 
+          this.buildAssignmentFilterOptions();
+
           this.applyReleaseAssignmentState();
 
           this.applyAssignmentState();
@@ -1460,6 +1560,7 @@ export class TestCaseAssignmentUserComponent implements OnInit {
             'Unable to load current assignments.'
           );
         }
+
       });
   }
 
@@ -1665,11 +1766,20 @@ export class TestCaseAssignmentUserComponent implements OnInit {
       return;
     }
 
+    const releaseId = this.selectedRelease?.releaseId;
+
+    if (!releaseId) {
+      this.availableTestCases = [];
+      this.selectedMethods = [];
+      return;
+    }
+
     const requests =
       this.selectedTestSuites.map(
         suite =>
           this.testCaseAssignmentService
-            .getTestCasesByTestSuite(
+            .getReleaseTestCasesByTestSuite(
+              releaseId,
               suite.testSuiteId
             )
       );
@@ -1810,6 +1920,16 @@ export class TestCaseAssignmentUserComponent implements OnInit {
     alert('Test Case Execution Panel');
   }
 
+  onAssignmentStatusChange(
+    status: { statusName: string } | null
+  ): void {
+
+    this.selectedAssignmentStatusOption = status;
+
+    this.selectedAssignmentStatus =
+      status?.statusName ?? null;
+  }
+
   getStatusClass(
     status?: string
   ): string {
@@ -1831,6 +1951,67 @@ export class TestCaseAssignmentUserComponent implements OnInit {
       default:
         return 'bg-info';
     }
+  }
+
+  onAssignmentUserChange(
+    user: { userId: string; userName: string } | null
+  ): void {
+
+    this.selectedAssignmentUser = user;
+
+    this.selectedAssignmentUserId =
+      user?.userId ?? null;
+  }
+
+  private buildAssignmentFilterOptions(): void {
+
+    const userMap = new Map<string, {
+      userId: string;
+      userName: string;
+    }>();
+
+    this.currentAssignments.forEach(assignment => {
+
+      if (!assignment.assignedUserId) {
+        return;
+      }
+
+      const user = this.users.find(
+        u => u.userId === assignment.assignedUserId
+      );
+
+      userMap.set(
+        assignment.assignedUserId,
+        {
+          userId: assignment.assignedUserId,
+          userName: user
+            ? this.userDisplayName(user)
+            : assignment.assignedUserName ?? ''
+        }
+      );
+
+    });
+
+    this.assignmentUserOptions =
+      Array.from(userMap.values())
+        .sort((a, b) =>
+          a.userName.localeCompare(b.userName)
+        );
+
+    const statuses = [
+      ...new Set(
+        this.currentAssignments
+          .map(x => x.assignmentStatusName)
+          .filter(Boolean)
+      )
+    ];
+
+    this.assignmentStatusOptions =
+      statuses
+        .sort()
+        .map(statusName => ({
+          statusName
+        }));
   }
 
   get areAllTestCasesSelected():

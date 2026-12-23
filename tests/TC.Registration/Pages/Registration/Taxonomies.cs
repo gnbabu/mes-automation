@@ -1,10 +1,11 @@
-﻿using TC.ProviderDataEntry.Models;
+﻿using TestDataModels;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Support.UI;
 using Selenium.BaseComponents.Pages;
 using Selenium.BaseComponents.Utilities;
 using SeleniumExtensions.Configurations;
 using SeleniumExtensions.Extensions;
+using BasePageHelper = Selenium.BaseComponents.Utilities.PageHelper;
 
 namespace TC.ProviderDataEntry.Pages.Registration
 {
@@ -32,6 +33,22 @@ namespace TC.ProviderDataEntry.Pages.Registration
         }
         #region Address 1099
 
+        public bool isRequiredMessageAppear
+        {
+            get
+            {
+                return BasePageHelper.IsElementExist(webDriver, By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired"));
+            }
+        }
+
+
+        public IWebElement RequiredMessage
+        {
+            get
+            {
+                return webDriver.CreateSmartElement(By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired")).Element;
+            }
+        }
         public IWebElement? RegistrationTitle
         {
             get

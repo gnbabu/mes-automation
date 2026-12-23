@@ -4,7 +4,7 @@ using Selenium.BaseComponents.Pages;
 using SeleniumExtensions.Extensions;
 using Selenium.BaseComponents.Utilities;
 using OpenQA.Selenium;
-using TC.ProviderDataEntry.Models;
+using TestDataModels;
 using SeleniumExtensions.Configurations;
 using Selenium.BaseComponents.Data;
 
@@ -36,6 +36,22 @@ namespace TC.ProviderDataEntry.Pages.Registration
         }
 
         #region Agreements
+        public bool isRequiredMessageAppear
+        {
+            get
+            {
+                return Selenium.BaseComponents.Utilities.PageHelper.IsElementExist(webDriver, By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired"));
+            }
+        }
+
+
+        public IWebElement RequiredMessage
+        {
+            get
+            {
+                return webDriver.CreateSmartElement(By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired")).Element;
+            }
+        }
         public IWebElement? RegistrationTitle
         {
             get
@@ -507,32 +523,63 @@ namespace TC.ProviderDataEntry.Pages.Registration
         public void SetAgreemntsInformationForAnestesia(AgreementsDTO info)
         {
             if (Convert.ToBoolean(info.MedicaidPrioviderIntialTermsAndConditions))
-                IntialTermsAndConditions.Click();
+                ClickWhenSettled(() => IntialTermsAndConditions);
 
             if (Convert.ToBoolean(info.MedicaidPrioviderFullTermsAndConditions))
-                FullTermsAndConditions.Click();
+                ClickWhenSettled(() => FullTermsAndConditions);
 
             if (Convert.ToBoolean(info.MedicaidPrioviderProvisionCheck))
-                MedicaidPrioviderProvisionCheck.Click();
+                ClickWhenSettled(() => MedicaidPrioviderProvisionCheck);
 
             if (!string.IsNullOrEmpty(info.IndividualProviderQuestion_1))
-                IndividualProviderQuestions_1(info.IndividualProviderQuestion_1).Click();
+                ClickWhenSettled(() => IndividualProviderQuestions_1(info.IndividualProviderQuestion_1));
 
             if (!string.IsNullOrEmpty(info.IndividualProviderQuestion_2))
-                IndividualProviderQuestions_2(info.IndividualProviderQuestion_2).Click();
+                ClickWhenSettled(() => IndividualProviderQuestions_2(info.IndividualProviderQuestion_2));
 
             if (!string.IsNullOrEmpty(info.IndividualProviderQuestion_3))
-                IndividualProviderQuestions_3(info.IndividualProviderQuestion_3).Click();
+                ClickWhenSettled(() => IndividualProviderQuestions_3(info.IndividualProviderQuestion_3));
 
             if (!string.IsNullOrEmpty(info.IndividualProviderQuestion_4))
-                IndividualProviderQuestions_4(info.IndividualProviderQuestion_4).Click();
+                ClickWhenSettled(() => IndividualProviderQuestions_4(info.IndividualProviderQuestion_4));
 
             if (Convert.ToBoolean(info.ProviderAgreementAttestation))
-                ProviderAgreementAttestation.Click();
+                ClickWhenSettled(() => ProviderAgreementAttestation);
 
             if (!string.IsNullOrEmpty(info.NameOfThePersonAttesting))
-                NameOfPerson.Set(info.NameOfThePersonAttesting, true);
+                WhenSettled(() =>
+                {
+                    var name = NameOfPerson;
+                    name.Clear();
+                    name.SendKeys(info.NameOfThePersonAttesting);
+                });
 
+        }
+
+        private void ClickWhenSettled(Func<IWebElement> find) => WhenSettled(() => find().Click());
+
+        // These checkboxes/radios post back and redraw the Agreements panel, so the next element
+        // found too early is replaced a moment later. Find it again right before each action, retry
+        // if it goes stale anyway, and let the postback the action starts finish before moving on.
+        private void WhenSettled(Action action)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                Selenium.BaseComponents.Utilities.PageHelper.WaitForPostback(webDriver, TimeoutConfiguration.Element);
+                try
+                {
+                    action();
+                    break;
+                }
+                catch (StaleElementReferenceException) when (attempt < 3)
+                {
+                    Thread.Sleep(500);
+                }
+            }
+
+            // ASP.NET starts AutoPostBack from setTimeout(..., 0); give it a moment to begin.
+            Thread.Sleep(250);
+            Selenium.BaseComponents.Utilities.PageHelper.WaitForPostback(webDriver, TimeoutConfiguration.Element);
         }
 
         #endregion

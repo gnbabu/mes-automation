@@ -623,7 +623,9 @@ namespace Selenium.BaseComponents.Utilities
         }
 
         public async Task<string?> GetTestCaseData(
-            int testCaseAssignmentId)
+            int testCaseAssignmentId,
+            int executionId = 0,
+            string? scenarioPath = null)
         {
             if (LocalRun.IsActive)
             {
@@ -634,7 +636,7 @@ namespace Selenium.BaseComponents.Utilities
 
             if (testCaseAssignmentId <= 0)
             {
-                NUnit.Framework.TestContext.WriteLine(
+                TestContext.WriteLine(
                     "GetTestCaseData failed: " +
                     "TestCaseAssignmentId was not supplied.");
 
@@ -643,62 +645,84 @@ namespace Selenium.BaseComponents.Utilities
 
             try
             {
-                var apiUrl =
-                    _settingReader.GetSetting(
-                        "AppSettings:AutomationAPI");
+                var apiUrl = _settingReader.GetSetting(
+                    "AppSettings:AutomationAPI");
 
                 if (string.IsNullOrWhiteSpace(apiUrl))
                 {
-                    NUnit.Framework.TestContext.WriteLine(
+                    TestContext.WriteLine(
                         "GetTestCaseData failed: " +
                         "AppSettings:AutomationAPI is missing.");
 
                     return null;
                 }
 
-                using var httpClient =
-                    new HttpClient
-                    {
-                        BaseAddress =
-                            new Uri(
-                                apiUrl.TrimEnd('/') + "/")
-                    };
+                using var httpClient = new HttpClient
+                {
+                    BaseAddress = new Uri(
+                        apiUrl.TrimEnd('/') + "/")
+                };
 
-                httpClient
-                    .DefaultRequestHeaders
-                    .Accept
-                    .Clear();
+                httpClient.DefaultRequestHeaders
+                    .Accept.Clear();
 
-                httpClient
-                    .DefaultRequestHeaders
-                    .Accept
-                    .Add(
+                httpClient.DefaultRequestHeaders
+                    .Accept.Add(
                         new MediaTypeWithQualityHeaderValue(
                             "application/json"));
 
-                AttachAuthIfAvailable(
-                    httpClient);
+                AttachAuthIfAvailable(httpClient);
 
+                /*
+                 * Existing runtime endpoint.
+                 */
                 var requestUrl =
                     "api/TestDataManagement/runtime" +
                     $"?testCaseAssignmentId={testCaseAssignmentId}";
 
+                /*
+                 * Add execution context when available.
+                 */
+                if (!string.IsNullOrWhiteSpace(scenarioPath))
+                {
+                    if (executionId <= 0)
+                    {
+                        throw new InvalidOperationException(
+                            "ExecutionId is required when ScenarioPath is supplied.");
+                    }
+
+                    requestUrl +=
+                        $"&executionId={executionId}" +
+                        $"&scenarioPath={Uri.EscapeDataString(scenarioPath.Trim())}";
+                }
+
+                /*
+                 * Add selected scenario when supplied.
+                 */
+                if (!string.IsNullOrWhiteSpace(scenarioPath))
+                {
+                    requestUrl +=
+                        "&scenarioPath=" +
+                        Uri.EscapeDataString(
+                            scenarioPath.Trim());
+                }
+
                 using var response =
-                    await httpClient.GetAsync(
-                        requestUrl);
+                    await httpClient.GetAsync(requestUrl);
 
                 var responseBody =
-                    await response.Content
-                        .ReadAsStringAsync();
+                    await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    NUnit.Framework.TestContext.WriteLine(
+                    TestContext.WriteLine(
                         $"GetTestCaseData failed: " +
                         $"{(int)response.StatusCode} " +
                         $"{response.ReasonPhrase}. " +
                         $"TestCaseAssignmentId=" +
-                        $"{testCaseAssignmentId}. " +
+                        $"{testCaseAssignmentId}, " +
+                        $"ExecutionId={executionId}, " +
+                        $"ScenarioPath={scenarioPath ?? "(None)"}. " +
                         $"Response={responseBody}");
 
                     return null;
@@ -708,7 +732,7 @@ namespace Selenium.BaseComponents.Utilities
             }
             catch (Exception ex)
             {
-                NUnit.Framework.TestContext.WriteLine(
+                TestContext.WriteLine(
                     $"GetTestCaseData failed: {ex.Message}");
 
                 return null;
@@ -911,14 +935,30 @@ namespace Selenium.BaseComponents.Utilities
                     new MultipartFormDataContent();
 
                 form.Add(
-                    new StringContent(
-                        screenshot.ExecutionId.ToString()),
-                    "ExecutionId");
+                     new StringContent(
+                         screenshot.ExecutionId.ToString()),
+                     "ExecutionId");
+
+                if (screenshot.ExecutionTestCaseId.HasValue)
+                {
+                    form.Add(
+                        new StringContent(
+                            screenshot.ExecutionTestCaseId.Value.ToString()),
+                        "ExecutionTestCaseId");
+                }
 
                 form.Add(
                     new StringContent(
                         screenshot.TestCaseAssignmentId.ToString()),
                     "TestCaseAssignmentId");
+
+                if (screenshot.WorkflowLeaseToken.HasValue)
+                {
+                    form.Add(
+                        new StringContent(
+                            screenshot.WorkflowLeaseToken.Value.ToString("D")),
+                        "WorkflowLeaseToken");
+                }
 
                 if (screenshot.TestCaseExecutionLogId.HasValue)
                 {

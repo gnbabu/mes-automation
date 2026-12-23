@@ -56,5 +56,9 @@ namespace AutomationAPI.Repositories.Interfaces
         Task<int?> GetEnvironmentIdForAssignmentAsync(
             int testCaseAssignmentId
         );
+
+        Task<IEnumerable<TestCaseAssignmentModel>> GetReleaseTestCasesByTestSuiteAsync(
+            int releaseId,
+            int testSuiteId);
     }
 }

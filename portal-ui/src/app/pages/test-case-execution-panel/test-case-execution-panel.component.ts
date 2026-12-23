@@ -42,7 +42,7 @@ import {
   RunNowContext,
   RunNowDialogComponent
 } from './run-now-dialog/run-now-dialog.component';
-import { TestScreenshotGalleryComponent } from './test-screenshot-gallery/test-screenshot-gallery.component';
+import { TestScreenshotGalleryComponent } from './test-case-execution-history/components/test-screenshot-gallery/test-screenshot-gallery.component';
 import { ExecutionLogsDialogComponent } from 'app/common-modals/execution-logs-dialog/execution-logs-dialog.component';
 import { pairBadgeTextColor } from 'app/core/utils/badge-class.util';
 import { BreadcrumbComponent } from 'app/core/components/breadcrumb/breadcrumb.component';

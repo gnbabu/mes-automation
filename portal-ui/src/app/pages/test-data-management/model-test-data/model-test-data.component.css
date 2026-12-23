@@ -372,3 +372,105 @@ label.copy-btn {
   color: #5f4b70;
   margin: -0.15rem 0 0.3rem;
 }
+
+/* =====================================================
+   Test Data Pool Configuration
+===================================================== */
+
+.pool-configuration-section {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 14px;
+}
+
+.pool-configuration-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #4a2762;
+  margin-bottom: 6px;
+}
+
+.pool-scenario-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  padding: 10px 14px;
+  margin-bottom: 8px;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+
+  background: #fafafb;
+}
+
+.pool-scenario-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #374151;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pool-scenario-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.pool-scenario-actions .form-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 0;
+}
+
+.pool-scenario-actions .form-check-input {
+  cursor: pointer;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.pool-scenario-actions .form-check-input:checked {
+  background-color: #6c3483;
+  border-color: #6c3483;
+}
+
+.pool-scenario-actions .form-check-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #4b5563;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pool-scenario-actions .form-check-input:disabled {
+  cursor: not-allowed;
+}
+
+.pool-configuration-notice {
+  font-size: 0.82rem;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 9px 12px;
+}
+
+/* =====================================================
+   Responsive Layout
+===================================================== */
+
+@media (max-width: 576px) {
+  .pool-scenario-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .pool-scenario-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

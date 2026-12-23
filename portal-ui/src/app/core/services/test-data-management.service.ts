@@ -12,6 +12,15 @@ import {
   ITestDataResetRequest,
   ITestDataSectionSaveRequest,
   ITestDataTestCase,
+  ITestDataPoolStatus,
+  ITestDataPoolUploadResult,
+  ITestDataPoolConfiguration,
+  ITestDataPoolConfigurationSaveRequest,
+  ITestDataPoolRecordPagedResult,
+  ITestDataPoolRecordSaveRequest,
+  ITestDataPoolRecord,
+  ITestDataPoolRecordDeleteResult,
+  ITestDataPoolRecordResetResult
 } from '@interfaces';
 
 import { HttpService } from './http.service';
@@ -26,7 +35,7 @@ export class TestDataManagementService {
 
   constructor(
     private readonly httpService: HttpService
-  ) {}
+  ) { }
 
   getMyTestCases(
     environmentId: number
@@ -158,4 +167,160 @@ export class TestDataManagementService {
       request
     );
   }
+
+  getPoolStatus(
+    poolId: number,
+    testCaseAssignmentId: number
+  ): Observable<ITestDataPoolStatus> {
+
+    return this.httpService.get<ITestDataPoolStatus>(
+      `${this.baseUrl}/pools/${poolId}/status`,
+      { testCaseAssignmentId }
+    );
+  }
+
+
+  uploadPoolCsv(
+    testCaseAssignmentId: number,
+    environmentId: number,
+    poolCode: string,
+    file: File
+  ): Observable<ITestDataPoolUploadResult> {
+
+    const formData = new FormData();
+
+    formData.append(
+      'TestCaseAssignmentId',
+      String(testCaseAssignmentId)
+    );
+
+    formData.append(
+      'EnvironmentId',
+      String(environmentId)
+    );
+
+    formData.append(
+      'PoolCode',
+      poolCode
+    );
+
+    formData.append(
+      'File',
+      file,
+      file.name
+    );
+
+    return this.httpService.upload<ITestDataPoolUploadResult>(
+      `${this.baseUrl}/pools/upload`,
+      formData
+    );
+  }
+
+  getPools(
+    testCaseAssignmentId: number
+  ): Observable<ITestDataPoolStatus[]> {
+
+    return this.httpService.get<ITestDataPoolStatus[]>(
+      `${this.baseUrl}/pools`,
+      { testCaseAssignmentId }
+    );
+  }
+
+  getPoolConfigurations(
+    testCaseAssignmentId: number
+  ): Observable<ITestDataPoolConfiguration[]> {
+    return this.httpService.get<ITestDataPoolConfiguration[]>(
+      `${this.baseUrl}/pools/configuration`,
+      { testCaseAssignmentId }
+    );
+  }
+
+  savePoolConfiguration(
+    request: ITestDataPoolConfigurationSaveRequest
+  ): Observable<ITestDataPoolConfiguration> {
+    return this.httpService.put<ITestDataPoolConfiguration>(
+      `${this.baseUrl}/pools/configuration`,
+      request
+    );
+  }
+
+  getPoolRecords(
+    poolId: number,
+    testCaseAssignmentId: number,
+    pageNumber: number = 1,
+    pageSize: number = 10,
+    search: string = ''
+  ): Observable<ITestDataPoolRecordPagedResult> {
+
+    return this.httpService.get<ITestDataPoolRecordPagedResult>(
+      `${this.baseUrl}/pools/${poolId}/records`,
+      {
+        testCaseAssignmentId,
+        pageNumber,
+        pageSize,
+        search
+      }
+    );
+  }
+
+  createPoolRecord(
+    poolId: number,
+    request: ITestDataPoolRecordSaveRequest
+  ): Observable<ITestDataPoolRecord> {
+
+    return this.httpService.post<ITestDataPoolRecord>(
+      `${this.baseUrl}/pools/${poolId}/records`,
+      request
+    );
+  }
+
+  updatePoolRecord(
+    poolId: number,
+    recordId: number,
+    request: ITestDataPoolRecordSaveRequest
+  ): Observable<ITestDataPoolRecord> {
+
+    return this.httpService.put<ITestDataPoolRecord>(
+      `${this.baseUrl}/pools/${poolId}/records/${recordId}`,
+      request
+    );
+  }
+
+  deletePoolRecord(
+    poolId: number,
+    recordId: number,
+    testCaseAssignmentId: number
+  ): Observable<ITestDataPoolRecordDeleteResult> {
+
+    return this.httpService.delete<ITestDataPoolRecordDeleteResult>(
+      `${this.baseUrl}/pools/${poolId}/records/${recordId}` +
+      `?testCaseAssignmentId=${testCaseAssignmentId}`
+    );
+  }
+
+  resetPoolRecord(
+    poolId: number,
+    recordId: number,
+    testCaseAssignmentId: number
+  ): Observable<ITestDataPoolRecordResetResult> {
+
+    return this.httpService.post<ITestDataPoolRecordResetResult>(
+      `${this.baseUrl}/pools/${poolId}/records/${recordId}/reset` +
+      `?testCaseAssignmentId=${testCaseAssignmentId}`,
+      {}
+    );
+  }
+
+  resetAllPoolRecords(
+    poolId: number,
+    testCaseAssignmentId: number
+  ): Observable<ITestDataPoolRecordResetResult> {
+
+    return this.httpService.post<ITestDataPoolRecordResetResult>(
+      `${this.baseUrl}/pools/${poolId}/reset-all` +
+      `?testCaseAssignmentId=${testCaseAssignmentId}`,
+      {}
+    );
+  }
+
 }

@@ -5,6 +5,8 @@ using System.Net.Mail;
 using System.Text;
 using System.Threading.Tasks;
 
+using TestDataModels;
+
 namespace TC.ProviderDataEntry.Models
 {
     public static class RegistrationData

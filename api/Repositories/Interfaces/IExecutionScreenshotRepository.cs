@@ -14,5 +14,12 @@ namespace AutomationAPI.Repositories.Interfaces
         Task<ExecutionScreenshot?>
             GetByIdAsync(
                 int executionScreenshotId);
+
+        Task<bool> ValidateExecutionContextAsync(
+            int executionId,
+            int testCaseAssignmentId,
+            int? executionTestCaseId,
+            Guid? workflowLeaseToken,
+            long? testCaseExecutionLogId);
     }
 }

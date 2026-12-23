@@ -1,0 +1,36 @@
+.\ExportStoredProcedures.ps1 `
+    -Server "UORADMMSQL03OHP.MAXCORP.MAXIMUS, 26000" `
+    -Database "OH_PNM_AUTM" `
+    -OutputPath "C:\Users\284904\source\repos\mes-automation\db-scripts\Stored_Procedures"
+	
+	
+.\ExportTypes.ps1 `
+    -Server "UORADMMSQL03OHP.MAXCORP.MAXIMUS, 26000" `
+    -Database "OH_PNM_AUTM" `
+    -OutputPath "C:\Users\284904\source\repos\mes-automation\db-scripts\Types"
+	
+	
+.\ExportTypes.ps1 `
+    -Server "UORADMMSQL03OHP.MAXCORP.MAXIMUS, 26000" `
+    -Database "OH_PNM_AUTM" `
+    -OutputPath "C:\Users\284904\source\repos\mes-automation\db-scripts\Types" `
+    -ListPath "C:\Users\284904\source\repos\mes-automation\db-scripts\02_TypeScripts.txt"
+	
+.\ExportViewsAndFunctions.ps1 `
+    -Server "UORADMMSQL03OHP.MAXCORP.MAXIMUS, 26000" `
+    -Database "OH_PNM_AUTM" `
+    -RepoPath "C:\Users\284904\source\repos\mes-automation\db-scripts" `
+    -Schema "aut"
+	
+.\ExportSeedData.ps1 `
+    -Server "UORADMMSQL03OHP.MAXCORP.MAXIMUS, 26000" `
+    -Database "OH_PNM_AUTM" `
+    -RepoPath "C:\Users\284904\source\repos\mes-automation\db-scripts"
+	
+& "C:\Users\284904\source\repos\mes-automation\tools\Test-WkHtmlToPdf.ps1"
+
+& "C:\Users\284904\source\repos\mes-automation\tools\Test-WkHtmlToPdf.ps1"
+
+& "C:\Users\284904\source\repos\mes-automation\tools\Test-WkHtmlToPdf_Combine.ps1"
+
+& "C:\Users\284904\source\repos\mes-automation\tools\Test-WkHtmlToPdf_Hamza.ps1"

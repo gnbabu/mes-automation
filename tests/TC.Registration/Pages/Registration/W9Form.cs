@@ -3,7 +3,7 @@ using Selenium.BaseComponents.Pages;
 using SeleniumExtensions.Extensions;
 using Selenium.BaseComponents.Utilities;
 using OpenQA.Selenium;
-using TC.ProviderDataEntry.Models;
+using TestDataModels;
 using SeleniumExtensions.Configurations;
 
 namespace TC.ProviderDataEntry.Pages.Registration
@@ -28,6 +28,23 @@ namespace TC.ProviderDataEntry.Pages.Registration
                 var regIDTag = url.Split('?').Last();
                 var regID = regIDTag.Split('=').Last();
                 this.RegID = regID;
+            }
+        }
+
+        public bool isRequiredMessageAppear
+        {
+            get
+            {
+                return Selenium.BaseComponents.Utilities.PageHelper.IsElementExist(webDriver, By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired"));
+            }
+        }
+
+
+        public IWebElement RequiredMessage
+        {
+            get
+            {
+                return webDriver.CreateSmartElement(By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired")).Element;
             }
         }
         public IWebElement? RegistrationTitle
@@ -187,7 +204,7 @@ namespace TC.ProviderDataEntry.Pages.Registration
 
             if (!string.IsNullOrEmpty(form.FilePath))
             {
-                FileUpload.SendKeys(form.FilePath);
+                FileUpload.SendKeys(TC.ProviderDataEntry.Utilities.Helper.ResolveTestFile(form.FilePath));
             }
             Console.WriteLine("Form Is uploaded Succesfully");
             Thread.Sleep(3000);

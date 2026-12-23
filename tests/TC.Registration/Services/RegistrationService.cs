@@ -1,6 +1,6 @@
 using OpenQA.Selenium;
 using System;
-using TC.ProviderDataEntry.Models;
+using TestDataModels;
 using TC.ProviderDataEntry.Pages.Registration;
 using SeleniumExtensions.Extensions;
 using Selenium.BaseComponents.Utilities;

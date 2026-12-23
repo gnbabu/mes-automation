@@ -968,5 +968,79 @@ namespace AutomationAPI.Repositories
             return result.FirstOrDefault();
         }
 
+        public async Task<IEnumerable<TestCaseAssignmentModel>> GetReleaseTestCasesByTestSuiteAsync(
+            int releaseId,
+            int testSuiteId)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@ReleaseId",
+                    SqlDbType.Int)
+                {
+                    Value = releaseId
+                },
+
+                new SqlParameter(
+                    "@TestSuiteId",
+                    SqlDbType.Int)
+                {
+                    Value = testSuiteId
+                }
+            };
+
+            return await _sqlDataAccessHelper
+                .ExecuteReaderAsync(
+                    SqlDbConstants
+                        .GetReleaseTestCasesByTestSuite,
+                    parameters,
+                    reader =>
+                        new TestCaseAssignmentModel
+                        {
+                            TestCaseId =
+                                reader.GetNullableInt(
+                                    "TestCaseId") ?? 0,
+
+                            TestSuiteId =
+                                reader.GetNullableInt(
+                                    "TestSuiteId") ?? 0,
+
+                            TestCaseName =
+                                reader.GetNullableString(
+                                    "TestCaseName") ??
+                                string.Empty,
+
+                            TestCaseDescription =
+                                reader.GetNullableString(
+                                    "TestCaseDescription"),
+
+                            EntryMethod =
+                                reader.GetNullableString(
+                                    "EntryMethod") ??
+                                string.Empty,
+
+                            DisplayOrder =
+                                reader.GetNullableInt(
+                                    "DisplayOrder") ?? 0,
+
+                            IsActive =
+                                reader.GetNullableBool(
+                                    "IsActive") ?? false,
+
+                            EstimatedDurationSeconds =
+                                reader.GetNullableInt(
+                                    "EstimatedDurationSeconds"),
+
+                            TestCaseTypeId =
+                                reader.GetNullableInt(
+                                    "TestCaseTypeId"),
+
+                            TestCaseTypeName =
+                                reader.GetNullableString(
+                                    "TestCaseTypeName") ??
+                                string.Empty
+                        });
+        }
+
     }
 }

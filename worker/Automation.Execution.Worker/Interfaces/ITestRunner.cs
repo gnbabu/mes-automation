@@ -17,10 +17,13 @@ namespace Automation.Execution.Worker.Interfaces
         public int? EnvironmentId { get; set; }
 
         public bool UseLoginAliases { get; set; } = false;
+        public int? ExecutionTestCaseId { get; set; }
+        public Guid? WorkflowLeaseToken { get; set; }
     }
 
     public interface ITestRunner
     {
-        Task<List<TestExecutionResult>> RunAsync(TestRunRequest request);
+        Task<List<TestExecutionResult>> RunAsync(TestRunRequest request,
+            CancellationToken cancellationToken = default);
     }
 }

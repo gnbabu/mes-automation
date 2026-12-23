@@ -1386,3 +1386,68 @@
     align-items: flex-start;
   }
 }
+
+/* =====================================================
+ CURRENT ASSIGNMENTS FILTERS
+===================================================== */
+
+.assignment-grid-filters {
+  padding: 16px 20px;
+  border-bottom: 1px solid #eef2f7;
+  overflow: visible;
+}
+
+.assignment-filter-field {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.assignment-filter-field .filter-label {
+  display: block;
+  margin-bottom: 8px;
+  min-height: 18px;
+}
+
+.assignment-filter-field .form-control {
+  width: 100%;
+  height: 44px;
+}
+
+.assignment-filter-field app-dropdown {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Clear button alignment */
+
+.assignment-clear-btn {
+  width: 100%;
+  height: 44px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+/* Responsive */
+
+@media (max-width: 767.98px) {
+
+  .assignment-grid-filters {
+    padding: 14px;
+  }
+
+  .assignment-filter-field .filter-label {
+    min-height: auto;
+  }
+
+  .assignment-clear-btn {
+    width: 100%;
+  }
+}

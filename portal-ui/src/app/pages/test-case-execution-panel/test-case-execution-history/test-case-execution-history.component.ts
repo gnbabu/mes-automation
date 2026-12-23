@@ -1,4 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
+
 import {
   Component,
   OnDestroy,
@@ -6,38 +7,55 @@ import {
   TemplateRef,
   ViewChild
 } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+
 import {
   CommonToasterService,
   TestCaseExecutionService
 } from '@services';
+
 import {
   GridColumn,
   IAssignedTestCase,
   IExecutionEnvironment,
   IExecutionHistoryFilter,
-  IExecutionHistoryScreenshot,
   IExecutionHistoryStats,
-  IExecutionHistoryStepLog,
   IMyRelease,
   ITestCaseExecutionDetails,
   ITestCaseExecutionHistoryItem,
-  ITestCaseExecutionHistoryPage,
   IExecutionHistoryByTypePage,
-  IExecutionHistoryByTypeItem,
   IExecutionHistoryEntity,
-  IExecutionVideo,
-  IExecutionHistoryQuery
+  IExecutionHistoryQuery,
+  IExecutionHistoryDetails,
+  IExecutionHistoryTestCase
 } from '@interfaces';
 
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import {
+  Subject,
+  debounceTime,
+  distinctUntilChanged,
+  takeUntil
+} from 'rxjs';
 
 import { BreadcrumbComponent } from
   'app/core/components/breadcrumb/breadcrumb.component';
 
 import { DataGridComponent } from
   'app/core/components/data-grid/data-grid.component';
+
+import { ExecutionSummaryComponent } from
+  './components/execution-summary/execution-summary.component';
+
+import { ExecutionStatisticsComponent } from
+  './components/execution-statistics/execution-statistics.component';
+
+import { ExecutionDetailsComponent } from
+  './components/execution-details/execution-details.component';
+
+import { ExecutionFlowComponent } from
+  './components/execution-flow/execution-flow.component';
 
 @Component({
   selector: 'app-test-case-execution-history',
@@ -46,13 +64,23 @@ import { DataGridComponent } from
     CommonModule,
     FormsModule,
     BreadcrumbComponent,
-    DataGridComponent
+    DataGridComponent,
+    ExecutionSummaryComponent,
+    ExecutionStatisticsComponent,
+    ExecutionDetailsComponent,
+    ExecutionFlowComponent
   ],
   templateUrl: './test-case-execution-history.component.html',
   styleUrl: './test-case-execution-history.component.css'
 })
-export class TestCaseExecutionHistoryComponent implements OnInit, OnDestroy {
+export class TestCaseExecutionHistoryComponent
+  implements OnInit, OnDestroy {
+
   testCaseAssignmentId!: number;
+
+  // ======================================================
+  // GRID TEMPLATES
+  // ======================================================
 
   @ViewChild('executionIdTemplate', { static: true })
   executionIdTemplate!: TemplateRef<any>;
@@ -66,13 +94,45 @@ export class TestCaseExecutionHistoryComponent implements OnInit, OnDestroy {
   @ViewChild('historyActionsTemplate', { static: true })
   historyActionsTemplate!: TemplateRef<any>;
 
-  @ViewChild('stepScreenshotTemplate', { static: true })
-  stepScreenshotTemplate!: TemplateRef<any>;
+  @ViewChild('historyGrid')
+  historyGrid?: DataGridComponent;
+
+  historyColumns: GridColumn[] = [];
+
+  // ======================================================
+  // EXECUTION CONTEXT
+  // ======================================================
+
+  executionType: 'release' | 'testSuite' | 'testCase' = 'testCase';
+
+  executionEntityId = 0;
+
+  historyEntity: IExecutionHistoryEntity | null = null;
+
+  testCase: IAssignedTestCase | null = null;
+  environment: IExecutionEnvironment | null = null;
+  release: IMyRelease | null = null;
+
+  selectedExecutionFlow: IExecutionHistoryDetails | null = null;
+
+  selectedFlowTestCase: IExecutionHistoryTestCase | null = null;
+
+  selectedFlowTestCaseDetails: ITestCaseExecutionDetails | null = null;
+
+  isLoadingFlowTestCaseDetails = false;
+
+  private flowTestCaseDetailsRequestId = 0;
+
+  isLoadingExecutionDetails = false;
+
+  // ======================================================
+  // HISTORY PAGINATION
+  // ======================================================
 
   historyPagination: IExecutionHistoryQuery = {
     pageNumber: 1,
     pageSize: 5,
-    sortField: 'startedAt',
+    sortField: 'executionId',
     sortDirection: 'DESC',
     dateRange: '30'
   };
@@ -81,27 +141,9 @@ export class TestCaseExecutionHistoryComponent implements OnInit, OnDestroy {
 
   private historyRequestId = 0;
 
-  private historySearchSubject = new Subject<string>();
-
-  @ViewChild('historyGrid')
-  historyGrid?: DataGridComponent;
-
-
-  historyColumns: GridColumn[] = [];
-
-  executions: ITestCaseExecutionHistoryItem[] = [];
-
-  filteredExecutions: ITestCaseExecutionHistoryItem[] = [];
-
-  selectedExecution: ITestCaseExecutionHistoryItem | null = null;
-
-  lastUpdated: Date | null = null;
-
-  executionType: 'release' | 'testSuite' | 'testCase' = 'testCase';
-
-  executionEntityId: number = 0;
-
-  historyEntity: IExecutionHistoryEntity | null = null;
+  // ======================================================
+  // HISTORY FILTERS
+  // ======================================================
 
   historyFilter: IExecutionHistoryFilter = {
     status: '',
@@ -109,8 +151,6 @@ export class TestCaseExecutionHistoryComponent implements OnInit, OnDestroy {
     dateRange: '30',
     searchText: ''
   };
-
-  screenshotThumbnailUrls: Record<number, string> = {};
 
   statusOptions = [
     { value: '', label: 'All statuses' },
@@ -138,39 +178,27 @@ export class TestCaseExecutionHistoryComponent implements OnInit, OnDestroy {
     { value: 'all', label: 'All executions' }
   ];
 
-  activeDetailsTab:
-    | 'stepLogs'
-    | 'screenshots'
-    | 'videos'
-    | 'runInformation' = 'stepLogs';
+  private historySearchSubject = new Subject<string>();
 
-  selectedExecutionDetails: ITestCaseExecutionDetails | null = null;
+  private destroy$ = new Subject<void>();
 
-  stepLogColumns: GridColumn[] = [];
+  // ======================================================
+  // HISTORY DATA
+  // ======================================================
 
-  testCase: IAssignedTestCase | null = null;
-  environment: IExecutionEnvironment | null = null;
-  release: IMyRelease | null = null;
+  executions: ITestCaseExecutionHistoryItem[] = [];
+
+  filteredExecutions: ITestCaseExecutionHistoryItem[] = [];
+
+  lastUpdated: Date | null = null;
 
   isLoadingHistory = false;
+
   historyLoadFailed = false;
 
-  executionVideos: IExecutionVideo[] = [];
-
-  executionVideoCount = 0;
-
-  selectedVideo: IExecutionVideo | null = null;
-
-  selectedVideoUrl: string | null = null;
-
-  isLoadingVideos = false;
-
-  isLoadingVideo = false;
-
-  videoLoadFailed = false;
-
-  private videoRequestId = 0;
-  private videoCountRequestId = 0;
+  // ======================================================
+  // EXECUTION STATISTICS
+  // ======================================================
 
   executionStats: IExecutionHistoryStats = {
     totalRuns: 0,
@@ -179,96 +207,79 @@ export class TestCaseExecutionHistoryComponent implements OnInit, OnDestroy {
     running: 0
   };
 
-  selectedScreenshotUrl: string | null = null;
-  selectedScreenshotName: string | null = null;
-  isLoadingScreenshot = false;
+  // ======================================================
+  // SELECTED EXECUTION
+  // ======================================================
+
+  selectedExecution: ITestCaseExecutionHistoryItem | null = null;
+
+  selectedExecutionDetails: ITestCaseExecutionDetails | null = null;
+
+  private detailsRequestId = 0;
+
+  // ======================================================
+  // VIDEO COUNT
+  // ======================================================
+
+  executionVideoCount = 0;
+
+  private videoCountRequestId = 0;
+
+  // ======================================================
+  // CONSTRUCTOR
+  // ======================================================
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private location: Location,
-    private testCaseExecutionService:
-      TestCaseExecutionService,
+    private testCaseExecutionService: TestCaseExecutionService,
     private toaster: CommonToasterService
   ) { }
+
+  // ======================================================
+  // LIFECYCLE
+  // ======================================================
 
   ngOnInit(): void {
 
     this.loadRouteData();
 
     this.setupHistoryColumns();
-    this.setupStepLogColumns();
 
     this.historySearchSubject
       .pipe(
         debounceTime(350),
-        distinctUntilChanged()
+        distinctUntilChanged(),
+        takeUntil(this.destroy$)
       )
       .subscribe(() => {
 
         this.resetHistoryPagination();
+
         this.loadExecutionHistory();
 
       });
 
     this.loadExecutionHistory();
-
   }
-
-private loadExecutionVideoCount(): void {
-  if (!this.selectedExecution) {
-    return;
-  }
-
-  const executionId = this.selectedExecution.executionId;
-  const requestId = ++this.videoCountRequestId;
-
-  this.testCaseExecutionService
-    .getExecutionVideoCount(executionId)
-    .subscribe({
-      next: (response) => {
-        if (
-          requestId !== this.videoCountRequestId ||
-          this.selectedExecution?.executionId !== executionId
-        ) {
-          return;
-        }
-
-        this.executionVideoCount = response.count ?? 0;
-      },
-
-      error: (error) => {
-        if (
-          requestId !== this.videoCountRequestId ||
-          this.selectedExecution?.executionId !== executionId
-        ) {
-          return;
-        }
-
-        console.error(
-          'Failed to load execution video count:',
-          error
-        );
-
-        this.executionVideoCount = 0;
-      }
-    });
-}
-
 
   ngOnDestroy(): void {
 
     this.historyRequestId++;
+    this.detailsRequestId++;
+    this.videoCountRequestId++;
+    this.flowTestCaseDetailsRequestId++;
+
+    this.destroy$.next();
+    this.destroy$.complete();
 
     this.historySearchSubject.complete();
-
-    this.clearScreenshotUrl();
-
-    this.clearScreenshotThumbnails();
-
-    this.clearVideoState();
-
   }
+
+  // ======================================================
+  // PAGE TITLE
+  // ======================================================
 
   get pageTitle(): string {
 
@@ -283,7 +294,6 @@ private loadExecutionVideoCount(): void {
       default:
         return 'Test Case Execution History';
     }
-
   }
 
   get pageDescription(): string {
@@ -299,34 +309,68 @@ private loadExecutionVideoCount(): void {
       default:
         return 'Review previous runs, step logs, and screenshots for this assignment.';
     }
-
   }
 
-  refreshExecutionHistory(): void {
+  // ======================================================
+  // ROUTE DATA
+  // ======================================================
 
-    if (this.isLoadingHistory) {
+  private loadRouteData(): void {
+
+    const routeConfig =
+      this.route.snapshot.routeConfig?.path ?? '';
+
+    if (routeConfig.includes('release-history')) {
+
+      this.executionType = 'release';
+
+      this.executionEntityId = Number(
+        this.route.snapshot.paramMap.get('releaseId')
+      );
+
+    } else if (routeConfig.includes('test-suite-history')) {
+
+      this.executionType = 'testSuite';
+
+      this.executionEntityId = Number(
+        this.route.snapshot.paramMap.get('testSuiteId')
+      );
+
+    } else {
+
+      this.executionType = 'testCase';
+
+      this.executionEntityId = Number(
+        this.route.snapshot.paramMap.get('testCaseAssignmentId')
+      );
+
+      this.testCaseAssignmentId = this.executionEntityId;
+    }
+
+    if (
+      !Number.isInteger(this.executionEntityId) ||
+      this.executionEntityId <= 0
+    ) {
+
+      this.router.navigate([
+        '/test-case-execution-panel'
+      ]);
+
       return;
     }
 
-    this.closeExecutionDetails();
+    const navigationState = history.state;
 
-    this.loadExecutionHistory();
+    this.testCase = navigationState?.testCase ?? null;
 
+    this.environment = navigationState?.environment ?? null;
+
+    this.release = navigationState?.release ?? null;
   }
 
-  viewStepScreenshot(
-    stepLog: IExecutionHistoryStepLog
-  ): void {
-
-    if (!stepLog.screenshotId) {
-      return;
-    }
-
-    this.loadScreenshot(
-      stepLog.screenshotId,
-      `Step ${stepLog.stepNumber ?? ''}`
-    );
-  }
+  // ======================================================
+  // LOAD EXECUTION HISTORY
+  // ======================================================
 
   private loadExecutionHistory(): void {
 
@@ -359,7 +403,6 @@ private loadExecutionVideoCount(): void {
 
       searchText:
         this.historyFilter.searchText.trim() || undefined
-
     };
 
     this.isLoadingHistory = true;
@@ -382,15 +425,10 @@ private loadExecutionVideoCount(): void {
           this.historyEntity = response.entity;
 
           this.executionStats = {
-
             totalRuns: response.stats.totalRuns,
-
             passed: response.stats.passed,
-
             failed: response.stats.failed,
-
             running: response.stats.running
-
           };
 
           this.executions = (
@@ -408,8 +446,7 @@ private loadExecutionVideoCount(): void {
 
           this.filteredExecutions = this.executions;
 
-          this.historyTotalRecords =
-            response.totalRecords;
+          this.historyTotalRecords = response.totalRecords;
 
           const totalPages = Math.max(
             1,
@@ -435,7 +472,6 @@ private loadExecutionVideoCount(): void {
           this.lastUpdated = new Date();
 
           this.isLoadingHistory = false;
-
         },
 
         error: (error) => {
@@ -471,18 +507,18 @@ private loadExecutionVideoCount(): void {
             );
 
             return;
-
           }
 
           this.toaster.error(
             'Failed to load execution history.'
           );
-
         }
-
       });
-
   }
+
+  // ======================================================
+  // SERVER-SIDE PAGINATION
+  // ======================================================
 
   fetchHistoryPage = (
     page: number,
@@ -499,362 +535,318 @@ private loadExecutionVideoCount(): void {
 
       pageSize: size,
 
-      sortField: sort || 'startedAt',
+      sortField: sort || 'executionId',
 
       sortDirection:
         dir === 'asc' ? 'ASC' : 'DESC'
-
     };
 
     this.loadExecutionHistory();
-
   };
 
+  private resetHistoryPagination(): void {
 
-  private loadRouteData(): void {
+    this.historyPagination.pageNumber = 1;
 
-    const routeConfig =
-      this.route.snapshot.routeConfig?.path ?? '';
-
-    if (routeConfig.includes('release-history')) {
-
-      this.executionType = 'release';
-
-      this.executionEntityId = Number(
-        this.route.snapshot.paramMap.get('releaseId')
-      );
-
-    }
-    else if (routeConfig.includes('test-suite-history')) {
-
-      this.executionType = 'testSuite';
-
-      this.executionEntityId = Number(
-        this.route.snapshot.paramMap.get('testSuiteId')
-      );
-
-    }
-    else {
-
-      this.executionType = 'testCase';
-
-      this.executionEntityId = Number(
-        this.route.snapshot.paramMap.get('testCaseAssignmentId')
-      );
-
-      this.testCaseAssignmentId = this.executionEntityId;
-    }
-
-    if (
-      !Number.isInteger(this.executionEntityId) ||
-      this.executionEntityId <= 0
-    ) {
-
-      this.router.navigate([
-        '/test-case-execution-panel'
-      ]);
-
-      return;
-    }
-
-    const navigationState = history.state;
-
-    this.testCase = navigationState?.testCase ?? null;
-
-    this.environment = navigationState?.environment ?? null;
-
-    this.release = navigationState?.release ?? null;
-
-  }
-
-  private setupStepLogColumns(): void {
-    this.stepLogColumns = [
-      {
-        field: 'stepNumber',
-        header: 'Step',
-        sortable: false,
-        width: '90px'
-      },
-      {
-        field: 'description',
-        header: 'Description',
-        sortable: false
-      },
-      {
-        field: 'durationDisplay',
-        header: 'Duration',
-        sortable: false,
-        width: '140px'
-      },
-      {
-        field: 'executionStatus',
-        header: 'Result',
-        sortable: false,
-        cellTemplate: this.executionStatusTemplate,
-        width: '150px'
-      },
-      {
-        field: '',
-        header: 'Screenshot',
-        sortable: false,
-        cellTemplate: this.stepScreenshotTemplate,
-        width: '140px'
-      }
-    ];
-  }
-
-  getBrowserIconClass(browser?: string | null): string {
-    switch ((browser || '').toLowerCase()) {
-      case 'chrome':
-        return 'bi bi-browser-chrome';
-
-      case 'edge':
-        return 'bi bi-browser-edge';
-
-      case 'firefox':
-        return 'bi bi-browser-firefox';
-
-      default:
-        return 'bi bi-globe';
+    if (this.historyGrid) {
+      this.historyGrid.currentPage = 1;
     }
   }
 
-  getExecutionStatusClass(status?: string | null): string {
-    switch ((status || '').toLowerCase()) {
-      case 'passed':
-        return 'execution-status-passed';
-
-      case 'failed':
-        return 'execution-status-failed';
-
-      case 'inprogress':
-      case 'running':
-        return 'execution-status-running';
-
-      case 'queued':
-        return 'execution-status-queued';
-
-      case 'scheduled':
-        return 'execution-status-scheduled';
-
-      case 'cancelled':
-        return 'execution-status-cancelled';
-
-      case 'skipped':
-        return 'execution-status-skipped';
-
-      case 'inconclusive':
-        return 'execution-status-inconclusive';
-
-      default:
-        return 'execution-status-default';
-    }
-  }
-
-  getExecutionStatusText(status?: string | null): string {
-    if (status === 'InProgress') {
-      return 'Running';
-    }
-
-    return status || 'Unknown';
-  }
+  // ======================================================
+  // HISTORY FILTER EVENTS
+  // ======================================================
 
   onHistoryFilterChange(): void {
 
     this.resetHistoryPagination();
 
     this.loadExecutionHistory();
-
   }
+
+  onHistorySearchChange(value: string): void {
+
+    this.historySearchSubject.next(value);
+  }
+
+  // ======================================================
+  // REFRESH HISTORY
+  // ======================================================
+
+  refreshExecutionHistory(): void {
+
+    if (this.isLoadingHistory) {
+      return;
+    }
+
+    this.closeExecutionDetails();
+
+    this.loadExecutionHistory();
+  }
+
+  // ======================================================
+  // SELECT EXECUTION
+  // ======================================================
 
   selectExecution(
     execution: ITestCaseExecutionHistoryItem
   ): void {
 
-    if (this.executionType !== 'testCase') {
-      this.toaster.error(
-        'Release and Test Suite execution details are not available yet.'
-      );
-      return;
-    }
-    this.clearVideoState();
+    this.closeExecutionDetails();
+
     this.selectedExecution = execution;
-    this.activeDetailsTab = 'stepLogs';
-    this.loadExecutionVideoCount();
 
-    this.selectedExecutionDetails = null;
+    this.isLoadingExecutionDetails = true;
 
-    this.testCaseExecutionService
-      .getExecutionHistoryDetails(
-        execution.executionId
-      )
-      .subscribe({
+    const executionId = execution.executionId;
 
-        next: (details) => {
-          this.selectedExecutionDetails = details;
-        },
+    const requestId = ++this.detailsRequestId;
 
-        error: (error) => {
+    /*
+     * Individual Test Case execution:
+     * preserve the existing details endpoint.
+     */
+    if (this.executionType === 'testCase') {
 
-          console.error(
-            'Failed to load execution details:',
-            error
-          );
-
-          this.selectedExecution = null;
-          this.selectedExecutionDetails = null;
-
-          this.toaster.error(
-            'Failed to load execution details.'
-          );
-        }
-
-      });
-
-  }
-
-  private clearScreenshotThumbnails(): void {
-
-    Object.values(
-      this.screenshotThumbnailUrls
-    ).forEach((url) => {
-      URL.revokeObjectURL(url);
-    });
-
-    this.screenshotThumbnailUrls = {};
-  }
-
-  private loadScreenshotThumbnails(): void {
-
-    const screenshots =
-      this.selectedExecutionDetails?.screenshots ?? [];
-
-    screenshots.forEach((screenshot) => {
-
-      const screenshotId =
-        screenshot.executionScreenshotId;
-
-      // Already downloaded
-      if (this.screenshotThumbnailUrls[screenshotId]) {
-        return;
-      }
+      this.loadExecutionVideoCount();
 
       this.testCaseExecutionService
-        .getExecutionScreenshot(screenshotId)
+        .getExecutionHistoryDetails(executionId)
         .subscribe({
-          next: (blob) => {
 
-            const objectUrl =
-              URL.createObjectURL(blob);
+          next: (details) => {
 
-            this.screenshotThumbnailUrls = {
-              ...this.screenshotThumbnailUrls,
-              [screenshotId]: objectUrl
-            };
+            if (requestId !== this.detailsRequestId) {
+              return;
+            }
+
+            this.selectedExecutionDetails = details;
+
+            this.isLoadingExecutionDetails = false;
           },
 
           error: (error) => {
+
+            if (requestId !== this.detailsRequestId) {
+              return;
+            }
+
             console.error(
-              `Failed to load screenshot ${screenshotId}:`,
+              'Failed to load Test Case execution details:',
               error
+            );
+
+            this.isLoadingExecutionDetails = false;
+
+            this.closeExecutionDetails();
+
+            this.toaster.error(
+              'Failed to load Test Case execution details.'
             );
           }
         });
-    });
-  }
 
-
-  setDetailsTab(
-    tab: 'stepLogs' | 'screenshots' | 'videos' | 'runInformation'
-  ): void {
-    this.activeDetailsTab = tab;
-
-    if (tab === 'screenshots') {
-      this.loadScreenshotThumbnails();
+      return;
     }
 
-    if (tab === 'videos') {
-      this.loadExecutionVideos();
-    } else {
-      this.clearVideoUrl();
-      this.selectedVideo = null;
-    }
-  }
-
-  closeExecutionDetails(): void {
-    this.clearVideoState();
-    this.clearScreenshotThumbnails();
-
-    this.selectedExecution = null;
-    this.selectedExecutionDetails = null;
-    this.activeDetailsTab = 'stepLogs';
-  }
-
-  viewExecutionScreenshot(
-    screenshot: IExecutionHistoryScreenshot
-  ): void {
-
-    this.loadScreenshot(
-      screenshot.executionScreenshotId,
-      screenshot.fileName
-    );
-  }
-
-  closeScreenshotPreview(): void {
-    this.clearScreenshotUrl();
-    this.selectedScreenshotName = null;
-  }
-
-  private clearScreenshotUrl(): void {
-    if (this.selectedScreenshotUrl) {
-      URL.revokeObjectURL(
-        this.selectedScreenshotUrl
-      );
-
-      this.selectedScreenshotUrl = null;
-    }
-  }
-
-  private loadScreenshot(
-    executionScreenshotId: number,
-    name?: string
-  ): void {
-
-    this.isLoadingScreenshot = true;
-
+    /*
+     * Release / Test Suite execution:
+     * retrieve the execution hierarchy.
+     */
     this.testCaseExecutionService
-      .getExecutionScreenshot(executionScreenshotId)
+      .getExecutionHistoryDetailsByType(executionId)
       .subscribe({
-        next: (blob) => {
 
-          this.clearScreenshotUrl();
+        next: (details) => {
 
-          this.selectedScreenshotUrl =
-            URL.createObjectURL(blob);
+          if (requestId !== this.detailsRequestId) {
+            return;
+          }
 
-          this.selectedScreenshotName =
-            name || 'Execution Screenshot';
+          this.selectedExecutionFlow = details;
 
-          this.isLoadingScreenshot = false;
+          this.isLoadingExecutionDetails = false;
         },
 
         error: (error) => {
 
+          if (requestId !== this.detailsRequestId) {
+            return;
+          }
+
           console.error(
-            'Failed to load execution screenshot:',
+            'Failed to load execution flow:',
             error
           );
 
-          this.isLoadingScreenshot = false;
+          this.isLoadingExecutionDetails = false;
+
+          this.closeExecutionDetails();
 
           this.toaster.error(
-            'Failed to load execution screenshot.'
+            'Failed to load Release/Test Suite execution details.'
           );
         }
       });
   }
 
+  // ======================================================
+  // CLOSE EXECUTION DETAILS
+  // ======================================================
+
+  closeExecutionDetails(): void {
+
+    this.detailsRequestId++;
+    this.videoCountRequestId++;
+
+    this.selectedExecution = null;
+
+    this.selectedExecutionDetails = null;
+
+    this.selectedExecutionFlow = null;
+
+    this.selectedFlowTestCase = null;
+
+    this.executionVideoCount = 0;
+
+    this.isLoadingExecutionDetails = false;
+
+    this.closeFlowTestCaseDetails();
+  }
+
+  onFlowTestCaseSelected(
+    testCase: IExecutionHistoryTestCase
+  ): void {
+
+    if (!this.selectedExecutionFlow) {
+      return;
+    }
+
+    const executionId =
+      this.selectedExecutionFlow.execution.executionId;
+
+    const executionTestCaseId =
+      testCase.executionTestCaseId;
+
+    this.selectedFlowTestCase = testCase;
+
+    this.selectedFlowTestCaseDetails = null;
+
+    this.isLoadingFlowTestCaseDetails = true;
+
+    const requestId =
+      ++this.flowTestCaseDetailsRequestId;
+
+    this.testCaseExecutionService
+      .getChildTestCaseExecutionDetails(
+        executionId,
+        executionTestCaseId
+      )
+      .subscribe({
+
+        next: details => {
+
+          if (
+            requestId !== this.flowTestCaseDetailsRequestId
+          ) {
+            return;
+          }
+
+          this.selectedFlowTestCaseDetails = details;
+
+          this.isLoadingFlowTestCaseDetails = false;
+        },
+
+        error: error => {
+
+          if (
+            requestId !== this.flowTestCaseDetailsRequestId
+          ) {
+            return;
+          }
+
+          console.error(
+            'Failed to load child Test Case execution details:',
+            error
+          );
+
+          this.isLoadingFlowTestCaseDetails = false;
+
+          this.selectedFlowTestCaseDetails = null;
+
+          this.toaster.error(
+            'Failed to load Test Case execution details.'
+          );
+        }
+      });
+  }
+
+  closeFlowTestCaseDetails(): void {
+
+    this.flowTestCaseDetailsRequestId++;
+
+    this.selectedFlowTestCase = null;
+
+    this.selectedFlowTestCaseDetails = null;
+
+    this.isLoadingFlowTestCaseDetails = false;
+  }
+
+  // ======================================================
+  // LOAD EXECUTION VIDEO COUNT
+  // ======================================================
+
+  private loadExecutionVideoCount(): void {
+
+    if (!this.selectedExecution) {
+      return;
+    }
+
+    const executionId = this.selectedExecution.executionId;
+
+    const requestId = ++this.videoCountRequestId;
+
+    this.testCaseExecutionService
+      .getExecutionVideoCount(executionId)
+      .subscribe({
+
+        next: (response) => {
+
+          if (
+            requestId !== this.videoCountRequestId ||
+            this.selectedExecution?.executionId !== executionId
+          ) {
+            return;
+          }
+
+          this.executionVideoCount = response.count ?? 0;
+        },
+
+        error: (error) => {
+
+          if (
+            requestId !== this.videoCountRequestId ||
+            this.selectedExecution?.executionId !== executionId
+          ) {
+            return;
+          }
+
+          console.error(
+            'Failed to load execution video count:',
+            error
+          );
+
+          this.executionVideoCount = 0;
+        }
+      });
+  }
+
+  // ======================================================
+  // HISTORY GRID COLUMNS
+  // ======================================================
+
   private setupHistoryColumns(): void {
+
     this.historyColumns = [
       {
         field: 'executionDisplayId',
@@ -909,18 +901,83 @@ private loadExecutionVideoCount(): void {
       }
     ];
 
-    if (this.executionType === 'testCase') {
+    this.historyColumns.push({
+      field: '',
+      header: 'Actions',
+      sortable: false,
+      cellTemplate: this.historyActionsTemplate,
+      width: '150px'
+    });
+  }
 
-      this.historyColumns.push({
-        field: '',
-        header: 'Actions',
-        sortable: false,
-        cellTemplate: this.historyActionsTemplate,
-        width: '150px'
-      });
+  // ======================================================
+  // GRID DISPLAY HELPERS
+  // ======================================================
 
+  getBrowserIconClass(browser?: string | null): string {
+
+    switch ((browser || '').toLowerCase()) {
+
+      case 'chrome':
+        return 'bi bi-browser-chrome';
+
+      case 'edge':
+        return 'bi bi-browser-edge';
+
+      case 'firefox':
+        return 'bi bi-browser-firefox';
+
+      default:
+        return 'bi bi-globe';
     }
   }
+
+  getExecutionStatusClass(status?: string | null): string {
+
+    switch ((status || '').toLowerCase()) {
+
+      case 'passed':
+        return 'execution-status-passed';
+
+      case 'failed':
+        return 'execution-status-failed';
+
+      case 'inprogress':
+      case 'running':
+        return 'execution-status-running';
+
+      case 'queued':
+        return 'execution-status-queued';
+
+      case 'scheduled':
+        return 'execution-status-scheduled';
+
+      case 'cancelled':
+        return 'execution-status-cancelled';
+
+      case 'skipped':
+        return 'execution-status-skipped';
+
+      case 'inconclusive':
+        return 'execution-status-inconclusive';
+
+      default:
+        return 'execution-status-default';
+    }
+  }
+
+  getExecutionStatusText(status?: string | null): string {
+
+    if (status === 'InProgress') {
+      return 'Running';
+    }
+
+    return status || 'Unknown';
+  }
+
+  // ======================================================
+  // NAVIGATION
+  // ======================================================
 
   backToTestCases(): void {
     this.location.back();
@@ -928,135 +985,5 @@ private loadExecutionVideoCount(): void {
 
   openExecutionHistoryHelp(): void {
     alert('Test Case Execution History');
-  }
-
-  private resetHistoryPagination(): void {
-
-    this.historyPagination.pageNumber = 1;
-
-    if (this.historyGrid) {
-      this.historyGrid.currentPage = 1;
-    }
-
-  }
-
-  onHistorySearchChange(value: string): void {
-
-    this.historySearchSubject.next(value);
-
-  }
-
-  private loadExecutionVideos(): void {
-    if (!this.selectedExecution) {
-      return;
-    }
-
-    const executionId = this.selectedExecution.executionId;
-    const requestId = ++this.videoRequestId;
-
-    this.isLoadingVideos = true;
-    this.videoLoadFailed = false;
-    this.executionVideos = [];
-
-    this.testCaseExecutionService
-      .getExecutionVideos(executionId)
-      .subscribe({
-        next: (videos) => {
-          if (
-            requestId !== this.videoRequestId ||
-            this.selectedExecution?.executionId !== executionId
-          ) {
-            return;
-          }
-
-          this.executionVideos = videos ?? [];
-
-          this.executionVideoCount = this.executionVideos.length;
-
-          this.isLoadingVideos = false;
-        },
-
-        error: (error) => {
-          if (requestId !== this.videoRequestId) {
-            return;
-          }
-
-          console.error(
-            'Failed to load execution videos:',
-            error
-          );
-
-          this.isLoadingVideos = false;
-          this.videoLoadFailed = true;
-
-          this.toaster.error(
-            'Failed to load execution videos.'
-          );
-        }
-      });
-  }
-
-  viewExecutionVideo(video: IExecutionVideo): void {
-    this.clearVideoUrl();
-
-    this.selectedVideo = video;
-    this.isLoadingVideo = true;
-
-    const requestId = ++this.videoRequestId;
-
-    this.testCaseExecutionService
-      .getExecutionVideo(video.executionVideoId)
-      .subscribe({
-        next: (blob) => {
-          if (
-            requestId !== this.videoRequestId ||
-            this.selectedVideo?.executionVideoId !==
-            video.executionVideoId
-          ) {
-            return;
-          }
-
-          this.selectedVideoUrl = URL.createObjectURL(blob);
-          this.isLoadingVideo = false;
-        },
-
-        error: (error) => {
-          if (requestId !== this.videoRequestId) {
-            return;
-          }
-
-          console.error(
-            'Failed to load execution video:',
-            error
-          );
-
-          this.isLoadingVideo = false;
-
-          this.toaster.error(
-            'Failed to load execution video.'
-          );
-        }
-      });
-  }
-
-  private clearVideoUrl(): void {
-    if (this.selectedVideoUrl) {
-      URL.revokeObjectURL(this.selectedVideoUrl);
-      this.selectedVideoUrl = null;
-    }
-  }
-
-  private clearVideoState(): void {
-    this.videoRequestId++;
-    this.videoCountRequestId++;
-    this.clearVideoUrl();
-
-    this.executionVideos = [];
-    this.selectedVideo = null;
-
-    this.isLoadingVideos = false;
-    this.isLoadingVideo = false;
-    this.videoLoadFailed = false;
-    this.executionVideoCount = 0;
   }
 }

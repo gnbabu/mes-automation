@@ -26,16 +26,9 @@ namespace AutomationAPI.Controllers
                 logger;
         }
 
-        /*
-         * POST:
-         * api/TestCaseExecutionLog
-         *
-         * Called by the isolated TestRunner using the
-         * TestRunner service JWT.
-         */
         [HttpPost]
         public async Task<IActionResult> Add(
-            [FromBody] TestCaseExecutionLog log)
+    [FromBody] TestCaseExecutionLog log)
         {
             try
             {
@@ -57,64 +50,61 @@ namespace AutomationAPI.Controllers
                         "TestCaseAssignmentId must be valid.");
                 }
 
-                if (string.IsNullOrWhiteSpace(
-                    log.StepName))
+                if (log.ExecutionTestCaseId.HasValue &&
+                    log.ExecutionTestCaseId.Value <= 0)
+                {
+                    return BadRequest(
+                        "ExecutionTestCaseId must be greater than zero.");
+                }
+
+                if (log.WorkflowLeaseToken.HasValue &&
+                    log.WorkflowLeaseToken.Value == Guid.Empty)
+                {
+                    return BadRequest(
+                        "WorkflowLeaseToken is invalid.");
+                }
+
+                if (string.IsNullOrWhiteSpace(log.StepName))
                 {
                     return BadRequest(
                         "StepName is required.");
                 }
 
-                if (string.IsNullOrWhiteSpace(
-                    log.LogMessage))
+                if (string.IsNullOrWhiteSpace(log.LogMessage))
                 {
                     return BadRequest(
                         "LogMessage is required.");
                 }
 
-                /*
-                 * A failed log must represent a failed
-                 * execution state.
-                 */
-                if (
-                    log.LogLevel ==
-                        TestCaseLogLevel.Fail
-                    &&
-                    log.ExecutionStatus !=
-                        ExecutionStatus.Failed
-                )
+                if (log.LogLevel == TestCaseLogLevel.Fail &&
+                    log.ExecutionStatus != ExecutionStatus.Failed)
                 {
                     return BadRequest(
-                        "A Fail log must have " +
-                        "ExecutionStatus = Failed.");
+                        "A Fail log must have ExecutionStatus = Failed.");
+                }
+
+                if (log.LogLevel == TestCaseLogLevel.Warning &&
+                    log.ExecutionStatus == ExecutionStatus.Failed)
+                {
+                    return BadRequest(
+                        "A Warning log cannot have ExecutionStatus = Failed.");
                 }
 
                 /*
-                 * Warning logs must not mark the execution
-                 * as failed.
+                 * Database validation must occur inside AddAsync:
+                 *
+                 * 1. ExecutionTestCaseId belongs to ExecutionId.
+                 * 2. TestCaseAssignmentId matches the detail record.
+                 * 3. Workflow execution requires a valid lease.
+                 * 4. Lease token must not be persisted.
                  */
-                if (
-                    log.LogLevel ==
-                        TestCaseLogLevel.Warning
-                    &&
-                    log.ExecutionStatus ==
-                        ExecutionStatus.Failed
-                )
-                {
-                    return BadRequest(
-                        "A Warning log cannot have " +
-                        "ExecutionStatus = Failed.");
-                }
-
                 var testCaseExecutionLogId =
-                    await _repo.AddAsync(
-                        log);
+                    await _repo.AddAsync(log);
 
-                return Ok(
-                    new
-                    {
-                        TestCaseExecutionLogId =
-                            testCaseExecutionLogId
-                    });
+                return Ok(new
+                {
+                    TestCaseExecutionLogId = testCaseExecutionLogId
+                });
             }
             catch (Exception ex)
             {
@@ -122,12 +112,25 @@ namespace AutomationAPI.Controllers
                     ex,
                     "Failed to save Test Case execution log. " +
                     "ExecutionId={ExecutionId}, " +
-                    "TestCaseAssignmentId=" +
-                    "{TestCaseAssignmentId}, " +
+                    "ExecutionTestCaseId={ExecutionTestCaseId}, " +
+                    "TestCaseAssignmentId={TestCaseAssignmentId}, " +
                     "StepName={StepName}",
                     log?.ExecutionId,
+                    log?.ExecutionTestCaseId,
                     log?.TestCaseAssignmentId,
                     log?.StepName);
+
+                // TEMPORARY: Development diagnostics only.
+                if (HttpContext.RequestServices
+                    .GetRequiredService<IHostEnvironment>()
+                    .IsDevelopment())
+                {
+                    return StatusCode(500, new
+                    {
+                        Message = ex.Message,
+                        InnerException = ex.InnerException?.Message
+                    });
+                }
 
                 return StatusCode(
                     500,

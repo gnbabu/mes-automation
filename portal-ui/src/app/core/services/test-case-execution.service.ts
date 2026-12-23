@@ -25,7 +25,8 @@ import {
   IPagedResult,
   IPaginationParams,
   IExecutionHistoryQuery,
-  IExecutionVideo
+  IExecutionVideo,
+  IExecutionHistoryDetails
 } from '@interfaces';
 import { HttpService } from './http.service';
 
@@ -194,7 +195,7 @@ export class TestCaseExecutionService {
     const params = new URLSearchParams({
       pageNumber: query.pageNumber.toString(),
       pageSize: query.pageSize.toString(),
-      sortField: query.sortField || 'startedAt',
+      sortField: query.sortField || 'executionId',
       sortDirection: query.sortDirection || 'DESC',
       dateRange: query.dateRange || '30'
     });
@@ -283,6 +284,25 @@ export class TestCaseExecutionService {
       `ExecutionVideo/execution/${executionId}/count`
     );
 
+  }
+
+  getExecutionHistoryDetailsByType(
+    executionId: number
+  ): Observable<IExecutionHistoryDetails> {
+
+    return this.httpService.get<IExecutionHistoryDetails>(
+      `TestCaseExecutionQueue/execution-history/details-by-type/${executionId}`
+    );
+  }
+
+  getChildTestCaseExecutionDetails(
+    executionId: number,
+    executionTestCaseId: number
+  ): Observable<ITestCaseExecutionDetails> {
+
+    return this.httpService.get<ITestCaseExecutionDetails>(
+      `TestCaseExecutionQueue/execution-history/${executionId}/test-cases/${executionTestCaseId}/details`
+    );
   }
 
 }

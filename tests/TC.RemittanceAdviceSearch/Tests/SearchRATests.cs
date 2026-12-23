@@ -106,7 +106,7 @@ namespace TC.RemittanceAdviceSearch.Tests
                 ExecutionId = ExecutionId,
                 TestCaseAssignmentId = TestCaseAssignmentId,
                 LogLevel = TestCaseLogLevel.Info,
-                ExecutionStatus = ExecutionStatus.Running,
+                ExecutionStatus = ExecutionStatus.InProgress,
             };
             _screenshots = new Screeshots { TestCaseAssignmentId = TestCaseAssignmentId, screenShot = new List<byte[]>() };
         }

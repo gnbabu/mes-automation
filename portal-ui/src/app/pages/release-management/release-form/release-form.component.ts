@@ -9,13 +9,18 @@ import { BreadcrumbComponent } from
 import { AppDropdownComponent } from
   'app/core/components/app-dropdown/app-dropdown.component';
 
+import { forkJoin } from 'rxjs';
+
 import {
   IEnvironmentModel,
   IReleaseRequestDto,
   ITestCaseModel,
   ITestSuiteModel,
   ITestCaseTypeModel,
-  INavigation
+  INavigation,
+  IReleaseWorkflowDto,
+  IReleaseWorkflowStepDto,
+  IReleaseWorkflowNotificationDto
 } from '@interfaces';
 
 import {
@@ -50,6 +55,8 @@ export class ReleaseFormComponent
     headerColorStart: '#5c3c9e',
     headerColorEnd: '#7c4dff'
   };
+
+  releaseSelectionsLoading = false;
 
   permission?: INavigation;
 
@@ -91,6 +98,262 @@ export class ReleaseFormComponent
   headerColorEnd?: string;
 
   existingLifecycle = '';
+
+  workflowEnabled = false;
+
+  workflowSteps: IReleaseWorkflowStepDto[] = [];
+
+  workflowNotification: IReleaseWorkflowNotificationDto = {
+    isEnabled: false,
+    recipientEmails: [],
+    includeTestResults: true,
+    includeExecutionLogs: false,
+    sendOnCompletion: true
+  };
+
+  newRecipientEmail = '';
+
+  workflowStepEditorOpen = false;
+
+  editingWorkflowStepIndex: number | null = null;
+
+  workflowStepDraft: IReleaseWorkflowStepDto =
+    this.createEmptyWorkflowStep();
+
+  get workflowAvailableTestCases(): ITestCaseModel[] {
+
+    const assignedToOtherSteps = new Set<number>();
+
+    this.workflowSteps.forEach((step, index) => {
+
+      if (index === this.editingWorkflowStepIndex) {
+        return;
+      }
+
+      step.testCaseIds.forEach(id =>
+        assignedToOtherSteps.add(id)
+      );
+    });
+
+    return this.selectedTestCases.filter(
+      tc => !assignedToOtherSteps.has(tc.testCaseId)
+    );
+  }
+
+  private createEmptyWorkflowStep(): IReleaseWorkflowStepDto {
+    return {
+      stepOrder: 0,
+      stepName: '',
+      stepType: 'TestCase',
+      testCaseIds: [],
+      executionMode: 'Sequential',
+      failureBehavior: 'Continue'
+    };
+  }
+
+  setWorkflowEnabled(enabled: boolean): void {
+    if (!this.canModifyRelease) {
+      return;
+    }
+
+    this.workflowEnabled = enabled;
+  }
+
+  addWorkflowStep(): void {
+    if (!this.canModifyRelease) {
+      return;
+    }
+
+    this.editingWorkflowStepIndex = null;
+    this.workflowStepDraft = this.createEmptyWorkflowStep();
+    this.workflowStepEditorOpen = true;
+  }
+
+  editWorkflowStep(index: number): void {
+    if (!this.canModifyRelease) {
+      return;
+    }
+
+    this.editingWorkflowStepIndex = index;
+
+    this.workflowStepDraft = {
+      ...this.workflowSteps[index],
+      testCaseIds: [...this.workflowSteps[index].testCaseIds]
+    };
+
+    this.workflowStepEditorOpen = true;
+  }
+
+  cancelWorkflowStep(): void {
+    this.workflowStepEditorOpen = false;
+    this.editingWorkflowStepIndex = null;
+  }
+
+  isWorkflowDraftTestCaseSelected(testCaseId: number): boolean {
+    return this.workflowStepDraft.testCaseIds.includes(testCaseId);
+  }
+
+  toggleWorkflowDraftTestCase(testCaseId: number): void {
+
+    const ids = this.workflowStepDraft.testCaseIds;
+
+    if (this.workflowStepDraft.stepType === 'TestCase') {
+
+      this.workflowStepDraft.testCaseIds =
+        ids.includes(testCaseId)
+          ? []
+          : [testCaseId];
+
+      return;
+    }
+
+    this.workflowStepDraft.testCaseIds =
+      ids.includes(testCaseId)
+        ? ids.filter(id => id !== testCaseId)
+        : [...ids, testCaseId];
+  }
+
+  saveWorkflowStep(): void {
+    const draft = this.workflowStepDraft;
+
+    if (!draft.stepName.trim()) {
+      this.toaster.error('Step name is required.');
+      return;
+    }
+
+    if (
+      draft.stepType === 'TestCase' &&
+      draft.testCaseIds.length !== 1
+    ) {
+      this.toaster.error('Select exactly one test case.');
+      return;
+    }
+
+    if (
+      draft.stepType === 'TestCaseGroup' &&
+      draft.testCaseIds.length < 2
+    ) {
+      this.toaster.error('Select at least two test cases.');
+      return;
+    }
+
+    const allowedIds = new Set(
+      this.selectedTestCases.map(x => x.testCaseId)
+    );
+
+    if (draft.testCaseIds.some(id => !allowedIds.has(id))) {
+      this.toaster.error('Select test cases included in this release.');
+      return;
+    }
+
+    const usedIds = new Set(
+      this.workflowSteps
+        .filter((_, index) => index !== this.editingWorkflowStepIndex)
+        .flatMap(step => step.testCaseIds)
+    );
+
+    if (draft.testCaseIds.some(id => usedIds.has(id))) {
+      this.toaster.error(
+        'A test case cannot belong to multiple workflow steps.'
+      );
+      return;
+    }
+
+    const savedStep: IReleaseWorkflowStepDto = {
+      ...draft,
+      stepName: draft.stepName.trim(),
+      testCaseIds: [...draft.testCaseIds],
+      executionMode:
+        draft.stepType === 'TestCase'
+          ? 'Sequential'
+          : draft.executionMode
+    };
+
+    if (this.editingWorkflowStepIndex === null) {
+      this.workflowSteps.push(savedStep);
+    } else {
+      this.workflowSteps[this.editingWorkflowStepIndex] = savedStep;
+    }
+
+    this.normalizeWorkflowStepOrder();
+    this.cancelWorkflowStep();
+  }
+
+  removeWorkflowStep(index: number): void {
+    if (!this.canModifyRelease) {
+      return;
+    }
+
+    this.workflowSteps.splice(index, 1);
+    this.normalizeWorkflowStepOrder();
+  }
+
+  moveWorkflowStep(index: number, direction: -1 | 1): void {
+    if (!this.canModifyRelease) {
+      return;
+    }
+
+    const target = index + direction;
+
+    if (target < 0 || target >= this.workflowSteps.length) {
+      return;
+    }
+
+    [
+      this.workflowSteps[index],
+      this.workflowSteps[target]
+    ] = [
+        this.workflowSteps[target],
+        this.workflowSteps[index]
+      ];
+
+    this.normalizeWorkflowStepOrder();
+  }
+
+  private normalizeWorkflowStepOrder(): void {
+    this.workflowSteps.forEach((step, index) => {
+      step.stepOrder = index + 1;
+    });
+  }
+
+  getWorkflowTestCaseNames(
+    step: IReleaseWorkflowStepDto
+  ): string {
+
+    return step.testCaseIds
+      .map(id =>
+        this.selectedTestCases.find(
+          x => x.testCaseId === id
+        )?.testCaseName ?? `Test Case ${id}`
+      )
+      .join(', ');
+  }
+
+  addNotificationRecipient(): void {
+    const email = this.newRecipientEmail.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.toaster.error('Enter a valid email address.');
+      return;
+    }
+
+    if (
+      !this.workflowNotification.recipientEmails.some(
+        x => x.toLowerCase() === email.toLowerCase()
+      )
+    ) {
+      this.workflowNotification.recipientEmails.push(email);
+    }
+
+    this.newRecipientEmail = '';
+  }
+
+  removeNotificationRecipient(email: string): void {
+    this.workflowNotification.recipientEmails =
+      this.workflowNotification.recipientEmails.filter(
+        x => x !== email
+      );
+  }
 
   environmentOptionLabel =
     (e: IEnvironmentModel) =>
@@ -149,12 +412,12 @@ export class ReleaseFormComponent
 
     this.loadEnvironments();
 
-    this.loadTestSuites();
-
     this.loadStatuses();
 
     if (this.isEdit) {
       this.loadRelease();
+    } else {
+      this.loadTestSuites();
     }
   }
 
@@ -257,6 +520,8 @@ export class ReleaseFormComponent
           this.existingLifecycle =
             release.releaseLifecycle || '';
 
+          this.applyWorkflow(release.workflow);
+
           this.loadReleaseSelections();
         },
 
@@ -331,102 +596,127 @@ export class ReleaseFormComponent
 
   private loadReleaseSelections(): void {
 
-    this.releaseManagementService
-      .getReleaseTestSuites(
-        this.releaseId
-      )
-      .subscribe({
-        next: suites => {
+    this.releaseSelectionsLoading = true;
 
-          this.selectedTestSuites =
-            suites || [];
+    forkJoin({
+      availableSuites:
+        this.releaseManagementService.getTestSuites(),
 
-          this.model.testSuiteIds =
+      suites:
+        this.releaseManagementService
+          .getReleaseTestSuites(this.releaseId),
+
+      testCases:
+        this.releaseManagementService
+          .getReleaseTestCases(this.releaseId)
+    }).subscribe({
+
+      next: ({ availableSuites, suites, testCases }) => {
+
+        this.availableTestSuites = availableSuites || [];
+        this.selectedTestCases = testCases || [];
+
+        // Restore persisted Test Suite associations for both modes.
+        this.selectedTestSuites = suites || [];
+
+        this.model.testSuiteIds =
+          this.selectedTestSuites.map(
+            suite => suite.testSuiteId
+          );
+
+
+        this.model.testCaseIds =
+          this.selectedTestCases.map(
+            tc => tc.testCaseId
+          );
+
+        this.availableTestCases = [];
+
+        const suiteIds = [
+          ...new Set(
             this.selectedTestSuites.map(
               suite => suite.testSuiteId
-            );
+            )
+          )
+        ];
 
-          this.selectedTestSuites.forEach(
-            suite =>
-              this.loadTestCases(
-                suite.testSuiteId
-              )
-          );
-        },
-
-        error: () => {
-
-          this.toaster.error(
-            'Unable to load the release Test Suites.'
-          );
+        if (suiteIds.length === 0) {
+          this.releaseSelectionsLoading = false;
+          return;
         }
-      });
 
-    this.releaseManagementService
-      .getReleaseTestCases(
-        this.releaseId
-      )
-      .subscribe({
-        next: testCases => {
+        forkJoin(
+          suiteIds.map(id =>
+            this.releaseManagementService
+              .getTestCasesByTestSuite(id)
+          )
+        ).subscribe({
 
-          this.selectedTestCases =
-            testCases || [];
+          next: results => {
 
-          this.model.testCaseIds =
-            this.selectedTestCases.map(
-              testCase =>
-                testCase.testCaseId
+            const testCaseMap =
+              new Map<number, ITestCaseModel>();
+
+            results.flat().forEach(tc => {
+              testCaseMap.set(tc.testCaseId, tc);
+            });
+
+            this.availableTestCases =
+              Array.from(testCaseMap.values());
+
+            this.releaseSelectionsLoading = false;
+          },
+
+          error: () => {
+
+            this.releaseSelectionsLoading = false;
+
+            this.toaster.error(
+              'Unable to load release test cases.'
             );
-        },
+          }
+        });
+      },
 
-        error: () => {
+      error: () => {
 
-          this.toaster.error(
-            'Unable to load the release Test Cases.'
-          );
-        }
-      });
+        this.releaseSelectionsLoading = false;
+
+        this.toaster.error(
+          'Unable to load release selections.'
+        );
+      }
+    });
   }
 
-  get releaseTestCases():
-    ITestCaseModel[] {
+  get releaseTestCases(): ITestCaseModel[] {
 
-    const selectedSuiteIds =
-      new Set(
-        this.selectedTestSuites.map(
-          suite => suite.testSuiteId
-        )
-      );
+    if (this.workflowEnabled) {
+      return [...this.selectedTestCases];
+    }
+
+    const selectedSuiteIds = new Set(
+      this.selectedTestSuites.map(
+        suite => suite.testSuiteId
+      )
+    );
 
     const testCaseMap =
       new Map<number, ITestCaseModel>();
 
     this.availableTestCases
-      .filter(
-        testCase =>
-          selectedSuiteIds.has(
-            testCase.testSuiteId
-          )
+      .filter(tc =>
+        selectedSuiteIds.has(tc.testSuiteId)
       )
-      .forEach(
-        testCase =>
-          testCaseMap.set(
-            testCase.testCaseId,
-            testCase
-          )
+      .forEach(tc =>
+        testCaseMap.set(tc.testCaseId, tc)
       );
 
-    this.selectedTestCases.forEach(
-      testCase =>
-        testCaseMap.set(
-          testCase.testCaseId,
-          testCase
-        )
+    this.selectedTestCases.forEach(tc =>
+      testCaseMap.set(tc.testCaseId, tc)
     );
 
-    return Array.from(
-      testCaseMap.values()
-    );
+    return Array.from(testCaseMap.values());
   }
 
   get estimatedExecutionTime(): string {
@@ -843,27 +1133,26 @@ export class ReleaseFormComponent
 
   get totalSelectedTestCases(): number {
 
+    if (this.workflowEnabled) {
+      return this.selectedTestCases.length;
+    }
+
     const suiteTestCaseCount =
       this.selectedTestSuites.reduce(
         (total, suite) =>
-          total +
-          (suite.testCaseCount || 0),
+          total + (suite.testCaseCount || 0),
         0
       );
 
-    const selectedSuiteIds =
-      new Set(
-        this.selectedTestSuites.map(
-          suite => suite.testSuiteId
-        )
-      );
+    const selectedSuiteIds = new Set(
+      this.selectedTestSuites.map(
+        suite => suite.testSuiteId
+      )
+    );
 
     const individualTestCaseCount =
       this.selectedTestCases.filter(
-        testCase =>
-          !selectedSuiteIds.has(
-            testCase.testSuiteId
-          )
+        tc => !selectedSuiteIds.has(tc.testSuiteId)
       ).length;
 
     return suiteTestCaseCount +
@@ -975,15 +1264,19 @@ export class ReleaseFormComponent
     const hasTestCases =
       (this.model.testCaseIds?.length ?? 0) > 0;
 
-    if (
-      !hasTestSuites &&
-      !hasTestCases
-    ) {
+    if (this.workflowEnabled && !hasTestCases) {
+
+      this.validationErrors.push(
+        'Select at least one individual Test Case for Workflow Execution.'
+      );
+
+    } else if (!this.workflowEnabled && !hasTestSuites && !hasTestCases) {
+
       this.validationErrors.push(
         'Select at least one Test Suite or individual Test Case.'
       );
     }
-
+    this.validateWorkflow();
     return this.validationErrors.length === 0;
   }
 
@@ -1117,12 +1410,20 @@ export class ReleaseFormComponent
 
   save(): void {
 
-    const hasPermission =
-      this.isEdit
-        ? this.permission?.canEdit
-        : this.permission?.canCreate;
+    const hasPermission = this.isEdit
+      ? this.permission?.canEdit
+      : this.permission?.canCreate;
 
-    if (!hasPermission) {
+    if (!hasPermission || this.isSaving) {
+      return;
+    }
+
+    if (this.releaseSelectionsLoading) {
+
+      this.toaster.error(
+        'Please wait until release selections finish loading.'
+      );
+
       return;
     }
 
@@ -1136,27 +1437,38 @@ export class ReleaseFormComponent
       );
 
       this.scrollToValidationSummary();
-
       return;
     }
 
-    this.isSaving = true;
+    const user = this.authService.getLoggedInUser();
 
-    const user =
-      this.authService
-        .getLoggedInUser();
+    if (!user?.userId) {
+      this.toaster.error(
+        'Unable to identify the logged-in user.'
+      );
+      return;
+    }
+
+    const request: IReleaseRequestDto = {
+      ...this.model,
+
+      testSuiteIds: [...this.model.testSuiteIds],
+
+      testCaseIds: [...this.model.testCaseIds],
+
+      workflow: this.buildWorkflowPayload()
+    };
+
+    this.isSaving = true;
 
     if (this.isEdit) {
 
-      this.model.modifiedBy =
-        user?.userId;
+      request.modifiedBy = user.userId;
 
       this.releaseManagementService
-        .update(
-          this.releaseId,
-          this.model
-        )
+        .update(this.releaseId, request)
         .subscribe({
+
           next: () => {
 
             this.toaster.success(
@@ -1172,29 +1484,9 @@ export class ReleaseFormComponent
 
             this.isSaving = false;
 
-            console.error(
-              'Create Release failed:',
-              error
-            );
-
-            console.error(
-              'Status:',
-              error?.status
-            );
-
-            console.error(
-              'Response:',
-              error?.error
-            );
-
-            console.error(
-              'Validation errors:',
-              error?.error?.errors
-            );
-
             this.handleSaveError(
               error,
-              'Unable to create the release.'
+              'Unable to update the release.'
             );
           }
         });
@@ -1202,14 +1494,12 @@ export class ReleaseFormComponent
       return;
     }
 
-    this.model.createdBy =
-      user?.userId;
+    request.createdBy = user.userId;
 
     this.releaseManagementService
-      .create(
-        this.model
-      )
+      .create(request)
       .subscribe({
+
         next: () => {
 
           this.toaster.success(
@@ -1225,26 +1515,6 @@ export class ReleaseFormComponent
 
           this.isSaving = false;
 
-          console.error(
-            'Create Release failed:',
-            error
-          );
-
-          console.error(
-            'Status:',
-            error?.status
-          );
-
-          console.error(
-            'Response:',
-            error?.error
-          );
-
-          console.error(
-            'Validation errors:',
-            error?.error?.errors
-          );
-
           this.handleSaveError(
             error,
             'Unable to create the release.'
@@ -1253,10 +1523,177 @@ export class ReleaseFormComponent
       });
   }
 
+  private applyWorkflow(
+    workflow?: IReleaseWorkflowDto
+  ): void {
+
+    this.workflowEnabled =
+      workflow?.isEnabled ?? false;
+
+    this.workflowSteps =
+      (workflow?.steps ?? []).map(step => ({
+        ...step,
+        testCaseIds: [...step.testCaseIds]
+      }));
+
+    this.workflowNotification = {
+      isEnabled: workflow?.notification?.isEnabled ?? false,
+      recipientEmails: [
+        ...(workflow?.notification?.recipientEmails ?? [])
+      ],
+      includeTestResults:
+        workflow?.notification?.includeTestResults ?? true,
+      includeExecutionLogs:
+        workflow?.notification?.includeExecutionLogs ?? false,
+      sendOnCompletion:
+        workflow?.notification?.sendOnCompletion ?? true
+    };
+
+    this.workflowStepEditorOpen = false;
+    this.editingWorkflowStepIndex = null;
+  }
+
   cancel(): void {
     this.router.navigate(
       ['/release-management']
     );
+  }
+
+  private validateWorkflow(): void {
+
+    if (!this.workflowEnabled) {
+      return;
+    }
+
+    if (this.workflowStepEditorOpen) {
+      this.validationErrors.push(
+        'Save or cancel the open workflow step before saving the release.'
+      );
+    }
+
+    if (this.workflowSteps.length === 0) {
+      this.validationErrors.push(
+        'Add at least one workflow step.'
+      );
+      return;
+    }
+
+    const selectedIds = new Set(
+      this.selectedTestCases.map(x => x.testCaseId)
+    );
+
+    const assignedIds = new Set<number>();
+
+    for (const step of this.workflowSteps) {
+
+      if (!step.stepName.trim()) {
+        this.validationErrors.push(
+          'Every workflow step must have a name.'
+        );
+      }
+
+      if (
+        step.stepType === 'TestCase' &&
+        step.testCaseIds.length !== 1
+      ) {
+        this.validationErrors.push(
+          `Step "${step.stepName}" must contain exactly one test case.`
+        );
+      }
+
+      if (
+        step.stepType === 'TestCaseGroup' &&
+        step.testCaseIds.length < 2
+      ) {
+        this.validationErrors.push(
+          `Step "${step.stepName}" must contain at least two test cases.`
+        );
+      }
+
+      for (const testCaseId of step.testCaseIds) {
+
+        if (!selectedIds.has(testCaseId)) {
+          this.validationErrors.push(
+            `Step "${step.stepName}" contains a test case not selected for this release.`
+          );
+        }
+
+        if (assignedIds.has(testCaseId)) {
+          this.validationErrors.push(
+            `Test Case ${testCaseId} is assigned to multiple workflow steps.`
+          );
+        }
+
+        assignedIds.add(testCaseId);
+      }
+    }
+
+    const unassignedIds = [...selectedIds].filter(
+      id => !assignedIds.has(id)
+    );
+
+    if (unassignedIds.length > 0) {
+      this.validationErrors.push(
+        `${unassignedIds.length} selected test case(s) are not assigned to a workflow step.`
+      );
+    }
+
+    if (this.workflowNotification.isEnabled) {
+
+      if (
+        this.workflowNotification.recipientEmails.length === 0
+      ) {
+        this.validationErrors.push(
+          'Add at least one notification recipient.'
+        );
+      }
+
+      if (
+        !this.workflowNotification.includeTestResults &&
+        !this.workflowNotification.includeExecutionLogs
+      ) {
+        this.validationErrors.push(
+          'Select at least one report content option.'
+        );
+      }
+    }
+  }
+
+  private buildWorkflowPayload(): IReleaseWorkflowDto {
+
+    if (!this.workflowEnabled) {
+
+      return {
+        isEnabled: false,
+        steps: [],
+        notification: {
+          isEnabled: false,
+          recipientEmails: [],
+          includeTestResults: true,
+          includeExecutionLogs: false,
+          sendOnCompletion: true
+        }
+      };
+    }
+
+    return {
+      isEnabled: true,
+
+      steps: this.workflowSteps.map(
+        (step, index) => ({
+          ...step,
+          stepOrder: index + 1,
+          testCaseIds: [...step.testCaseIds]
+        })
+      ),
+
+      notification: {
+        ...this.workflowNotification,
+        recipientEmails: [
+          ...this.workflowNotification.recipientEmails
+        ]
+      }
+    };
   }
 
   openEnvironmentHelp(): void {

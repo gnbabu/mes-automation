@@ -59,7 +59,8 @@ namespace Selenium.BaseComponents.Pages
         // AccessToken already has.
         public int ExecutionId { get; set; }
         public int TestCaseAssignmentId { get; set; }
-
+        public int? ExecutionTestCaseId { get; set; }
+        public Guid? WorkflowLeaseToken { get; set; }
 
         //  public TestContext TestContext { get; set; }
 
@@ -181,6 +182,20 @@ namespace Selenium.BaseComponents.Pages
                 out var assignmentId))
             {
                 TestCaseAssignmentId = assignmentId;
+            }
+
+            if (int.TryParse(
+                TestContext.Parameters["ExecutionTestCaseId"],
+                out var executionTestCaseId))
+            {
+                ExecutionTestCaseId = executionTestCaseId;
+            }
+
+            if (Guid.TryParse(
+                TestContext.Parameters["WorkflowLeaseToken"],
+                out var workflowLeaseToken))
+            {
+                WorkflowLeaseToken = workflowLeaseToken;
             }
 
             var environmentDetails =
@@ -395,7 +410,9 @@ namespace Selenium.BaseComponents.Pages
                                 new ExecutionScreenshotUpload
                                 {
                                     ExecutionId = ExecutionId,
+                                    ExecutionTestCaseId = ExecutionTestCaseId,
                                     TestCaseAssignmentId = TestCaseAssignmentId,
+                                    WorkflowLeaseToken = WorkflowLeaseToken,
                                     Caption = $"Failure_{stepName}",
                                     FileName = $"Failure_{Guid.NewGuid():N}.png",
                                     ContentType = "image/png",
@@ -436,15 +453,14 @@ namespace Selenium.BaseComponents.Pages
                 var failureLog = new TestCaseExecutionLog
                 {
                     ExecutionId = ExecutionId,
+                    ExecutionTestCaseId = ExecutionTestCaseId,
                     TestCaseAssignmentId = TestCaseAssignmentId,
+                    WorkflowLeaseToken = WorkflowLeaseToken,
                     StepName = stepName,
                     LogMessage = logMessage,
                     LogLevel = TestCaseLogLevel.Fail,
                     ExecutionStatus = ExecutionStatus.Failed,
                     ErrorStackTrace = result.StackTrace,
-
-                    // Only assign this if the log's ScreenshotId
-                    // references aut.ExecutionScreenshot.ExecutionScreenshotId.
                     ScreenshotId = null
                 };
 
@@ -562,7 +578,78 @@ namespace Selenium.BaseComponents.Pages
         {
             LoginService.Logout();
         }
+        private static class AuthenticationType
+        {
+            public const int UserNamePassword = 1;
+            public const int OhidTotp = 2;
+        }
+        private void SetVideoRecording(int loginUserId, bool enabled)
+        {
+            if (enabled)
+                ResumeVideoRecording(loginUserId);
+            else
+                PauseVideoRecording(loginUserId);
+        }
 
+        private void AuthenticateSession(IWebDriver driver, LoginUserCredentials credentials)
+        {
+            Action<string> captureScreenshot =
+                caption => CaptureLoginScreenshot(driver, caption);
+
+            Action<bool> videoRecording =
+                enabled => SetVideoRecording(credentials.LoginUserId, enabled);
+
+            switch (credentials.AuthenticationTypeId)
+            {
+                case AuthenticationType.UserNamePassword:
+                    {
+                        // Regular username/password authentication.
+                        new LoginService(
+                                driver,
+                                environment,
+                                captureScreenshot,
+                                videoRecording)
+                            .Login(
+                                Url,
+                                credentials.UserName,
+                                credentials.Password);
+
+                        break;
+                    }
+
+                case AuthenticationType.OhidTotp:
+                    {
+                        // OHID IOP authentication with TOTP.
+                        if (string.IsNullOrWhiteSpace(credentials.TotpSecret))
+                        {
+                            throw new InvalidOperationException(
+                                "TOTP secret is missing for the OHID IOP account.");
+                        }
+
+                        IOtpProvider otpProvider =
+                            new TotpOtpProvider(credentials.TotpSecret);
+
+                        new OhidLoginService(
+                                driver,
+                                (step, message) =>
+                                    TestContext.WriteLine($"{step}: {message}"),
+                                captureScreenshot,
+                                videoRecording)
+                            .Login(
+                                Url,
+                                credentials.UserName,
+                                credentials.Password,
+                                otpProvider);
+
+                        break;
+                    }
+
+                default:
+                    throw new InvalidOperationException(
+                        $"Unsupported AuthenticationTypeId: " +
+                        $"{credentials.AuthenticationTypeId}");
+            }
+        }
         protected async Task LoginByAlias(string alias)
         {
             if (string.IsNullOrWhiteSpace(alias))
@@ -591,6 +678,7 @@ namespace Selenium.BaseComponents.Pages
                 out var existingDriver))
             {
                 ActivateBrowserSession(existingDriver!);
+                AuthenticateSession(existingDriver!, credentials);
                 return;
             }
 
@@ -603,19 +691,7 @@ namespace Selenium.BaseComponents.Pages
 
             try
             {
-                var browser =
-                    TestContext.Parameters["Browser"]
-                    ?? (LocalRun.IsActive
-                        ? LocalRun.Browser
-                        : null);
-
-                newDriver =
-                    string.Equals(
-                        browser,
-                        "Edge",
-                        StringComparison.OrdinalIgnoreCase)
-                        ? WebDriverService.CreateEdgeDriver()
-                        : WebDriverService.CreateChromeDriver();
+                newDriver = CreateBrowserDriver();
 
                 await StartVideoRecordingAsync(
                     credentials.LoginUserId,
@@ -625,70 +701,7 @@ namespace Selenium.BaseComponents.Pages
                  * Step 4:
                  * Authenticate the new session.
                  */
-                var loginService = new LoginService(
-                                        newDriver,
-                                        environment,
-                                        caption => CaptureLoginScreenshot(newDriver, caption),
-                                        enabled =>
-                                        {
-                                            if (enabled)
-                                                ResumeVideoRecording(credentials.LoginUserId);
-                                            else
-                                                PauseVideoRecording(credentials.LoginUserId);
-                                        });
-
-                switch (credentials.AuthenticationTypeId)
-                {
-                    case 1:
-                        {
-                            // Regular username/password authentication.
-                            loginService.Login(
-                                Url,
-                                credentials.UserName,
-                                credentials.Password);
-
-                            break;
-                        }
-
-                    case 2:
-                        {
-                            // OHID IOP authentication with TOTP.
-                            if (string.IsNullOrWhiteSpace(credentials.TotpSecret))
-                            {
-                                throw new InvalidOperationException(
-                                    "TOTP secret is missing for the OHID IOP account.");
-                            }
-
-                            IOtpProvider otpProvider =
-                                new TotpOtpProvider(credentials.TotpSecret);
-
-                            var ohidLoginService = new OhidLoginService(
-                                                        newDriver,
-                                                        (step, message) =>
-                                                            TestContext.WriteLine($"{step}: {message}"),
-                                                        caption => CaptureLoginScreenshot(newDriver, caption),
-                                                        enabled =>
-                                                        {
-                                                            if (enabled)
-                                                                ResumeVideoRecording(credentials.LoginUserId);
-                                                            else
-                                                                PauseVideoRecording(credentials.LoginUserId);
-                                                        });
-
-                            ohidLoginService.Login(
-                                Url,
-                                credentials.UserName,
-                                credentials.Password,
-                                otpProvider);
-
-                            break;
-                        }
-
-                    default:
-                        throw new InvalidOperationException(
-                            $"Unsupported AuthenticationTypeId: " +
-                            $"{credentials.AuthenticationTypeId}");
-                }
+                AuthenticateSession(newDriver, credentials);
 
                 /*
                  * Step 5:
@@ -704,22 +717,16 @@ namespace Selenium.BaseComponents.Pages
                  * Step 6:
                  * Make this session active.
                  */
-                /*
-                 * Step 6:
-                 * Make this session active.
-                 */
-
                 ActivateBrowserSession(newDriver);
 
                 ResumeVideoRecording(credentials.LoginUserId);
 
-                if (credentials.AuthenticationTypeId == 1)
+                if (credentials.AuthenticationTypeId == AuthenticationType.UserNamePassword)
                 {
                     CaptureLoginScreenshot(
                         newDriver,
                         "PNM_LandingPage");
                 }
-
             }
             catch
             {
@@ -742,6 +749,24 @@ namespace Selenium.BaseComponents.Pages
             }
         }
 
+        // Browser for a new session: the Browser test parameter (Portal runs), else localrun.json's
+        // Browser (local runs), else Chrome.
+        private IWebDriver CreateBrowserDriver()
+        {
+            var browser =
+                TestContext.Parameters["Browser"]
+                ?? (LocalRun.IsActive
+                    ? LocalRun.Browser
+                    : null);
+
+            return string.Equals(
+                browser,
+                "Edge",
+                StringComparison.OrdinalIgnoreCase)
+                ? WebDriverService.CreateEdgeDriver()
+                : WebDriverService.CreateChromeDriver();
+        }
+
         private void CaptureLoginScreenshot(
             IWebDriver driver,
             string caption)
@@ -760,7 +785,9 @@ namespace Selenium.BaseComponents.Pages
                     new ExecutionScreenshotUpload
                     {
                         ExecutionId = ExecutionId,
+                        ExecutionTestCaseId = ExecutionTestCaseId,
                         TestCaseAssignmentId = TestCaseAssignmentId,
+                        WorkflowLeaseToken = WorkflowLeaseToken,
                         Caption = caption,
                         FileName = $"{caption}.png",
                         ContentType = "image/png",

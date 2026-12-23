@@ -6,7 +6,11 @@
 
         public int ExecutionId { get; set; }
 
+        public int? ExecutionTestCaseId { get; set; }
+
         public int TestCaseAssignmentId { get; set; }
+
+        public Guid? WorkflowLeaseToken { get; set; }
 
         public string StepName { get; set; } =
             string.Empty;
@@ -41,9 +45,10 @@
 
     public enum ExecutionStatus
     {
-        Running,
-        Passed,
-        Failed,
-        Pending
+        Queued = 1,
+        InProgress = 2,
+        Completed = 3,
+        Failed = 4,
+        Cancelled = 5
     }
 }

@@ -35,6 +35,10 @@
         public string? HeaderColorEnd { get; set; }
         public bool IsDeleted { get; set; }
 
+        public bool WorkflowEnabled { get; set; }
+
+        public ReleaseWorkflowDto? Workflow { get; set; }
+
     }
 
     public class ReleaseRequestDto

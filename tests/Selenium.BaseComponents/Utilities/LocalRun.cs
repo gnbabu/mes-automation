@@ -47,10 +47,11 @@ namespace Selenium.BaseComponents.Utilities
 
         public static LoginUserCredentials LoginUserByRole(string role)
         {
-            var users = Config["LoginUsersByRole"] as JObject;
-            var match = users?.Properties().FirstOrDefault(p => string.Equals(p.Name, role, StringComparison.OrdinalIgnoreCase));
-            return (match?.Value as JObject)?.ToObject<LoginUserCredentials>()
-                ?? throw Missing($"LoginUsersByRole.{role}");
+            var users = Config["LoginUsersByRole"] as JArray;
+
+            var match = users?.OfType<JObject>().FirstOrDefault(u => string.Equals(u["Role"]?.ToString(), role, StringComparison.OrdinalIgnoreCase));
+
+            return match?.ToObject<LoginUserCredentials>() ?? throw Missing($"LoginUsersByRole.{role}");
         }
 
         public const string DataFolder = "LocalRunData";

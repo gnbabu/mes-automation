@@ -1,4 +1,4 @@
-﻿using TC.ProviderDataEntry.Models;
+﻿using TestDataModels;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Support.UI;
 using Selenium.BaseComponents.Pages;
@@ -21,7 +21,7 @@ namespace TC.ProviderDataEntry.Pages.Registration
         {
             get
             {
-                return WebDriver.CreateSmartElement(By.XPath("//button[@id='ctl00_MainContent_divNewProvider']"));
+                return WebDriver.CreateSmartElement(By.XPath("//*[@id='ctl00_MainContent_btnNewProvider']"));
             }
         }
 
@@ -29,7 +29,7 @@ namespace TC.ProviderDataEntry.Pages.Registration
         {
             get
             {
-                return WebDriver.CreateSmartElement(By.XPath("//button[@id='ctl00_MainContent_rptApplication_ctl00_SelectAppType']"));
+                return WebDriver.CreateSmartElement(By.Id("ctl00_MainContent_rptApplication_ctl00_SelectAppType"));
             }
         }
 
@@ -37,7 +37,7 @@ namespace TC.ProviderDataEntry.Pages.Registration
         {
             get
             {
-                return WebDriver.CreateSmartElement(By.XPath("//button[@id='ctl00_MainContent_rptCategory_ctl00_btnCat']"));
+                return WebDriver.CreateSmartElement(By.Id("ctl00_MainContent_rptCategory_ctl00_btnCat"));
             }
         }
 
@@ -140,18 +140,44 @@ namespace TC.ProviderDataEntry.Pages.Registration
         }
 
 
-        public SmartElement Gender(string gender)
+        public IWebElement GenderDropdown
         {
-            string xpath = gender switch
+            get
             {
-                "Female" => "//*[@id=\"ctl00_MainContent_ddlGender\"]/option[2]",
-                "Male" => "//*[@id=\"ctl00_MainContent_ddlGender\"]/option[3]",
-                "unknown" => "//*[@id=\"ctl00_MainContent_ddlGender\"]/option[4]",
-                "Undisclosed" => "//*[@id=\"ctl00_MainContent_ddlGender\"]/option[5]",
-                "Unspecified" => "//*[@id=\"ctl00_MainContent_ddlGender\"]/option[2]",
-                _ => "//*[@id=\"ctl00_MainContent_ddlGender\"]/option[2]"
-            };
-            return WebDriver.CreateSmartElement(By.XPath(xpath));
+                return WebDriver.CreateSmartElement(By.Id("ctl00_MainContent_ddlGender")).Element;
+            }
+        }
+
+        // Selects by the option's visible text, not its position: the option order on the page
+        // doesn't match a fixed index (option[2] was picking Male for "Female").
+        public void SetGender(string gender)
+        {
+            if (string.IsNullOrWhiteSpace(gender))
+                return;
+
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    var dropdown = new SelectElement(GenderDropdown);
+                    var option = dropdown.Options.FirstOrDefault(o => string.Equals(o.Text.Trim(), gender.Trim(), StringComparison.OrdinalIgnoreCase))
+                        ?? throw new InvalidOperationException(
+                            $"Gender '{gender}' is not an option. Available: {string.Join(", ", dropdown.Options.Select(o => $"'{o.Text.Trim()}'"))}");
+
+                    dropdown.SelectByText(option.Text);
+                    break;
+                }
+                catch (StaleElementReferenceException) when (attempt < 3)
+                {
+                    Selenium.BaseComponents.Utilities.PageHelper.WaitForPostback(WebDriver, TimeoutConfiguration.Element);
+                }
+            }
+
+            Selenium.BaseComponents.Utilities.PageHelper.WaitForPostback(WebDriver, TimeoutConfiguration.Element);
+
+            var selected = new SelectElement(GenderDropdown).SelectedOption.Text.Trim();
+            if (!string.Equals(selected, gender.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Gender should be '{gender}' but the page shows '{selected}'.");
         }
 
         public void WaitUntilTaxonomyVisible()
@@ -204,10 +230,21 @@ namespace TC.ProviderDataEntry.Pages.Registration
             if (!string.IsNullOrEmpty(info.NPI))
                 NPI.Set(info.NPI, true);
 
-            Gender(info.Gender).Element.Click();
+
+            SetGender(info.Gender);
+
+            Thread.Sleep(5000);
 
             if (!string.IsNullOrEmpty(info.DateofBirth))
-                DateofBirth.Set(info.DateofBirth, true);
+            {
+                var dob = DateofBirth;
+                dob.Click();
+                dob.Clear();
+                dob.SendKeys(info.DateofBirth);
+                dob.SendKeys(Keys.Tab);
+                Thread.Sleep(4000);
+            }
+
 
             if (!string.IsNullOrEmpty(info.Zipcode))
             {
@@ -216,22 +253,13 @@ namespace TC.ProviderDataEntry.Pages.Registration
                     ZipCode.Set(info.Zipcode, true);
                 }
             }
-
-            //if (!string.IsNullOrEmpty(info.ZipcodeExt))
-            //{
-            //    if (PageHelper.IsElementExist(WebDriver, By.Id("ctl00_MainContent_txtZipCodeExt")))
-            //    {
-            //        ZipCodeExtension.Set(info.ZipcodeExt, true);
-            //    }
-            //}
-
-
-            //if (!string.IsNullOrEmpty(info.ZipcodeExt))
-            //    ZipCodeExtension.Set(info.ZipcodeExt, true);
-
             if (!string.IsNullOrEmpty(info.FirstName))
                 Firstname.Set(info.FirstName, true);
 
+            if (!string.IsNullOrEmpty(info.LastName))
+                LastName.Set(info.LastName, true);
+
+            SetGender(info.Gender);
         }
 
     }

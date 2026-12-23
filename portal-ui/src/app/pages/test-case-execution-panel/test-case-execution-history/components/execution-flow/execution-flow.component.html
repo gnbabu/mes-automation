@@ -1,0 +1,382 @@
+<div class="execution-flow-card" *ngIf="details && execution">
+
+  <!-- =====================================================
+       HEADER
+  ====================================================== -->
+
+  <div class="execution-flow-header">
+
+    <div>
+
+      <h5>
+        Execution Flow —
+        {{ execution.executionDisplayId }}
+      </h5>
+
+      <p>
+        {{ execution.executionTypeName }}
+        Execution Details
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="flow-close-button"
+      (click)="closeDetails()"
+      aria-label="Close execution details">
+
+      <i class="bi bi-x-lg"></i>
+
+    </button>
+
+  </div>
+
+  <!-- =====================================================
+       EXECUTION SUMMARY
+  ====================================================== -->
+
+  <div class="flow-summary">
+
+    <div class="flow-summary-item">
+
+      <span>Execution Status</span>
+
+      <strong
+        class="flow-status"
+        [ngClass]="getStatusClass(execution.executionStatus)">
+
+        {{ getStatusText(execution.executionStatus) }}
+
+      </strong>
+
+    </div>
+
+    <div class="flow-summary-item">
+
+      <span>Total Test Cases</span>
+
+      <strong>
+        {{ totalTestCases }}
+      </strong>
+
+    </div>
+
+    <div class="flow-summary-item">
+
+      <span>Passed</span>
+
+      <strong class="text-success">
+        {{ passedCount }}
+      </strong>
+
+    </div>
+
+    <div class="flow-summary-item">
+
+      <span>Failed</span>
+
+      <strong class="text-danger">
+        {{ failedCount }}
+      </strong>
+
+    </div>
+
+    <div class="flow-summary-item">
+
+      <span>Running</span>
+
+      <strong class="text-primary">
+        {{ runningCount }}
+      </strong>
+
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+       RUN INFORMATION
+  ====================================================== -->
+
+  <div class="flow-run-information">
+
+    <div>
+      <span>Browser</span>
+      <strong>
+        {{ execution.browser || 'Not specified' }}
+      </strong>
+    </div>
+
+    <div>
+      <span>Trigger</span>
+      <strong>
+        {{ execution.trigger }}
+      </strong>
+    </div>
+
+    <div>
+      <span>Executed By</span>
+      <strong>
+        {{ execution.executedBy }}
+      </strong>
+    </div>
+
+    <div>
+      <span>Duration</span>
+      <strong>
+        {{ execution.durationDisplay }}
+      </strong>
+    </div>
+
+    <div>
+      <span>Started At</span>
+      <strong>
+        {{
+          execution.startedAt
+            ? (execution.startedAt | date:'MMM d, y h:mm:ss a')
+            : '—'
+        }}
+      </strong>
+    </div>
+
+    <div>
+      <span>Completed At</span>
+      <strong>
+        {{
+          execution.completedAt
+            ? (execution.completedAt | date:'MMM d, y h:mm:ss a')
+            : '—'
+        }}
+      </strong>
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+       WORKFLOW EXECUTION
+  ====================================================== -->
+
+  <div
+    class="flow-section"
+    *ngIf="hasWorkflow">
+
+    <div class="flow-section-header">
+
+      <i class="bi bi-diagram-3"></i>
+
+      <h6>
+        Workflow Execution
+      </h6>
+
+    </div>
+
+    <div
+      class="workflow-step"
+      *ngFor="let step of workflowSteps; trackBy: trackByStep">
+
+      <div class="workflow-step-header">
+
+        <div class="workflow-step-number">
+          {{ step.stepOrder ?? '•' }}
+        </div>
+
+        <div class="workflow-step-title">
+
+          <strong>
+            {{ step.stepName }}
+          </strong>
+
+          <small>
+            Workflow Step
+          </small>
+
+        </div>
+
+      </div>
+
+      <ng-container
+        *ngTemplateOutlet="
+          suiteList;
+          context: { $implicit: step.suites }
+        ">
+      </ng-container>
+
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+       STANDARD EXECUTION
+  ====================================================== -->
+
+  <div
+    class="flow-section"
+    *ngIf="standardSuites.length > 0">
+
+    <div class="flow-section-header">
+
+      <i class="bi bi-collection"></i>
+
+      <h6>
+        {{
+          hasWorkflow
+            ? 'Additional Test Cases'
+            : 'Executed Test Cases'
+        }}
+      </h6>
+
+    </div>
+
+    <ng-container
+      *ngTemplateOutlet="
+        suiteList;
+        context: { $implicit: standardSuites }
+      ">
+    </ng-container>
+
+  </div>
+
+  <!-- =====================================================
+       EMPTY STATE
+  ====================================================== -->
+
+  <div
+    class="flow-empty-state"
+    *ngIf="totalTestCases === 0">
+
+    <i class="bi bi-inbox"></i>
+
+    <span>
+      No Test Case execution records are available.
+    </span>
+
+  </div>
+
+</div>
+
+
+<!-- =====================================================
+     REUSABLE SUITE LIST TEMPLATE
+====================================================== -->
+
+<ng-template #suiteList let-suites>
+
+  <div
+    class="flow-suite"
+    *ngFor="let group of suites; trackBy: trackBySuite">
+
+    <!-- Test Suite Header -->
+    <div class="flow-suite-header">
+
+      <i class="bi bi-collection"></i>
+
+      <div>
+
+        <strong>
+          {{ group.suite?.testSuiteName || 'Test Cases' }}
+        </strong>
+
+        <small *ngIf="group.suite">
+          Version {{ group.suite.version }}
+        </small>
+
+      </div>
+
+      <span class="suite-count">
+        {{ group.testCases.length }}
+        Test Cases
+      </span>
+
+    </div>
+
+    <!-- =====================================================
+         EXECUTED TEST CASES
+    ====================================================== -->
+
+    <div
+      class="flow-test-case"
+      *ngFor="
+        let testCase of group.testCases;
+        trackBy: trackByTestCase
+      ">
+
+      <div class="test-case-icon">
+
+        <i class="bi bi-card-checklist"></i>
+
+      </div>
+
+      <div class="test-case-information">
+
+        <strong>
+          {{ testCase.testCaseName }}
+        </strong>
+
+        <span>
+          Test Case ID:
+          {{ testCase.testCaseId }}
+
+          |
+
+          Assignment ID:
+          {{ testCase.testCaseAssignmentId }}
+        </span>
+
+        <small>
+          Execution Test Case ID:
+          {{ testCase.executionTestCaseId }}
+        </small>
+
+        <!-- Failure Message -->
+        <div
+          class="test-case-error"
+          *ngIf="testCase.errorMessage">
+
+          <i class="bi bi-exclamation-triangle"></i>
+
+          <span>
+            {{ testCase.errorMessage }}
+          </span>
+
+        </div>
+
+      </div>
+
+      <!-- =====================================================
+           TEST CASE RESULT
+      ====================================================== -->
+
+      <div class="test-case-result">
+
+        <span
+          class="flow-status"
+          [ngClass]="getStatusClass(testCase.executionStatus)">
+
+          {{ getStatusText(testCase.executionStatus) }}
+
+        </span>
+
+        <small>
+          {{ getDuration(testCase.durationSeconds) }}
+        </small>
+
+      </div>
+
+      <!-- =====================================================
+           VIEW TEST CASE DETAILS
+      ====================================================== -->
+
+      <button
+        type="button"
+        class="view-test-case-button"
+        (click)="selectTestCase(testCase)">
+
+        View Details
+
+      </button>
+
+    </div>
+
+  </div>
+
+</ng-template>

@@ -14,70 +14,138 @@ namespace Selenium.BaseComponents.Utilities
             MissingMemberHandling = MissingMemberHandling.Ignore,
         };
 
-        public static T Load<T>() where T : new()
+        public static T Load<T>(
+            string? scenarioPath = null) where T : new()
         {
             var flowName = typeof(T).Name;
 
+            /*
+             * Local execution remains unchanged.
+             */
             if (LocalRun.IsActive)
             {
-                var (localJson, source) = LocalRun.TestData(flowName);
+                var (localJson, source) =
+                    LocalRun.TestData(flowName);
+
                 var localModel = new T();
+
                 try
                 {
-                    JsonConvert.PopulateObject(localJson, localModel, Settings);
+                    JsonConvert.PopulateObject(
+                        localJson,
+                        localModel,
+                        Settings);
                 }
                 catch (JsonException ex)
                 {
-                    throw new InvalidOperationException($"Test data for '{flowName}' in {LocalRun.FileName} doesn't match the model: {ex.Message}", ex);
+                    throw new InvalidOperationException(
+                        $"Test data for '{flowName}' in " +
+                        $"{LocalRun.FileName} doesn't match " +
+                        $"the model: {ex.Message}",
+                        ex);
                 }
 
                 LocalRun.Log(new TestCaseExecutionLog
                 {
                     StepName = "Test Data",
-                    LogMessage = $"Test data for flow \"{flowName}\" from {source}",
+                    LogMessage =
+                        $"Test data for flow \"{flowName}\" " +
+                        $"from {source}",
                     LogLevel = TestCaseLogLevel.Info,
-                    ExecutionStatus = ExecutionStatus.Running
+                    ExecutionStatus = ExecutionStatus.InProgress
                 });
+
                 return localModel;
             }
 
+            /*
+             * Resolve TestCaseAssignmentId.
+             */
             if (!int.TryParse(
-                    NUnit.Framework.TestContext
-                        .Parameters["TestCaseAssignmentId"],
-                    out var testCaseAssignmentId)
+                NUnit.Framework.TestContext
+                    .Parameters["TestCaseAssignmentId"],
+                out var testCaseAssignmentId)
                 || testCaseAssignmentId <= 0)
             {
                 throw new InvalidOperationException(
-                    $"Test data for '{flowName}' is configured per test case. Run this test from the Portal " +
-                    "(Run Now/Schedule) so it knows which test case's data to load, or add a " +
-                    $"{LocalRun.FileName} to the test project to run it locally from Visual Studio.");
+                    $"Test data for '{flowName}' is configured " +
+                    "per test case. Run this test from the Portal " +
+                    "(Run Now/Schedule) so it knows which test " +
+                    "case's data to load, or add a " +
+                    $"{LocalRun.FileName} to the test project " +
+                    "to run it locally from Visual Studio.");
+            }
+
+            /*
+             * ExecutionId is required only when
+             * scenario-specific pool resolution is requested.
+             *
+             * Existing parameterless calls remain supported.
+             */
+            int.TryParse(
+                NUnit.Framework.TestContext
+                    .Parameters["ExecutionId"],
+                out var executionId);
+
+            if (!string.IsNullOrWhiteSpace(scenarioPath) &&
+                executionId <= 0)
+            {
+                throw new InvalidOperationException(
+                    $"ExecutionId is required for pool-backed " +
+                    $"test data. Flow={flowName}, " +
+                    $"Scenario={scenarioPath}.");
             }
 
             var apiGateway = new APIGatway();
 
-            var json =
-                apiGateway
-                    .GetTestCaseData(
-                        testCaseAssignmentId)
-                    .GetAwaiter()
-                    .GetResult()
+            /*
+             * Request runtime JSON.
+             */
+            var json = apiGateway
+                .GetTestCaseData(
+                    testCaseAssignmentId,
+                    executionId,
+                    scenarioPath)
+                .GetAwaiter()
+                .GetResult()
                 ?? throw new InvalidOperationException(
                     $"Could not load test data for " +
                     $"'{flowName}' from the Automation API. " +
                     $"TestCaseAssignmentId=" +
                     $"{testCaseAssignmentId}.");
 
+            /*
+             * Preserve existing JSON deserialization.
+             */
             var model = new T();
+
             try
             {
-                JsonConvert.PopulateObject(string.IsNullOrWhiteSpace(json) ? "{}" : json, model, Settings);
+                JsonConvert.PopulateObject(
+                    string.IsNullOrWhiteSpace(json)
+                        ? "{}"
+                        : json,
+                    model,
+                    Settings);
             }
             catch (JsonException ex)
             {
-                throw new InvalidOperationException($"Test data for '{flowName}' doesn't match the model: {ex.Message}", ex);
+                throw new InvalidOperationException(
+                    $"Test data for '{flowName}' doesn't " +
+                    $"match the model: {ex.Message}",
+                    ex);
             }
 
-            LogLoaded(apiGateway, model, json, flowName, testCaseAssignmentId);
+            /*
+             * Preserve existing execution logging.
+             */
+            LogLoaded(
+                apiGateway,
+                model,
+                json,
+                flowName,
+                testCaseAssignmentId);
+
             return model;
         }
 
@@ -142,7 +210,7 @@ namespace Selenium.BaseComponents.Utilities
                         TestCaseLogLevel.Info,
 
                     ExecutionStatus =
-                        ExecutionStatus.Running
+                        ExecutionStatus.InProgress
                 });
         }
 

@@ -26,6 +26,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Selenium.BaseComponents\Selenium.BaseComponents.csproj" />
+    <ProjectReference Include="..\TestDataModels\TestDataModels.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="localrun.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

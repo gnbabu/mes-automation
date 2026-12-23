@@ -1,0 +1,114 @@
+<!-- Test Case Summary -->
+<div
+  class="assignment-summary-card"
+  *ngIf="executionType === 'testCase'">
+
+  <div class="summary-icon">
+    <i class="bi bi-card-checklist"></i>
+  </div>
+
+  <div class="summary-item">
+    <div class="summary-label">Test Case ID</div>
+    <div class="summary-value">
+      {{ historyEntity?.testCaseId ?? '—' }}
+    </div>
+  </div>
+
+  <div class="summary-divider"></div>
+
+  <div class="summary-item">
+    <div class="summary-label">Test Case</div>
+    <div class="summary-value">
+      {{ historyEntity?.entityName ?? '—' }}
+    </div>
+  </div>
+
+  <div class="summary-divider"></div>
+
+  <div class="summary-item">
+    <div class="summary-label">Environment</div>
+    <div class="summary-value">
+      {{
+        historyEntity?.environmentName
+        ?? environment?.environmentName
+        ?? '—'
+      }}
+    </div>
+  </div>
+
+  <div class="summary-divider"></div>
+
+  <div class="summary-item">
+    <div class="summary-label">Release</div>
+    <div class="summary-value">
+      {{ historyEntity?.releaseName ?? '—' }}
+    </div>
+  </div>
+
+  <div class="summary-divider"></div>
+
+  <div class="summary-item">
+    <div class="summary-label">Assignment ID</div>
+    <div class="summary-value">
+      {{ testCaseAssignmentId ?? '—' }}
+    </div>
+  </div>
+
+</div>
+
+
+<!-- Release / Test Suite Summary -->
+<div
+  class="assignment-summary-card"
+  *ngIf="executionType !== 'testCase' && historyEntity">
+
+  <div class="summary-icon">
+    <i
+      class="bi"
+      [ngClass]="executionType === 'release'
+        ? 'bi-box-seam'
+        : 'bi-collection'">
+    </i>
+  </div>
+
+  <div class="summary-item">
+    <div class="summary-label">
+      {{ executionType === 'release' ? 'Release' : 'Test Suite' }}
+    </div>
+
+    <div class="summary-value">
+      {{ historyEntity.entityName }}
+    </div>
+  </div>
+
+  <div class="summary-divider"></div>
+
+  <div class="summary-item">
+    <div class="summary-label">Version</div>
+    <div class="summary-value">
+      {{ historyEntity.entityVersion || '—' }}
+    </div>
+  </div>
+
+  <div class="summary-divider"></div>
+
+  <div class="summary-item">
+    <div class="summary-label">
+      {{ executionType === 'release' ? 'Release ID' : 'Test Suite ID' }}
+    </div>
+
+    <div class="summary-value">
+      {{ historyEntity.entityId }}
+    </div>
+  </div>
+
+  <div class="summary-divider"></div>
+
+  <div class="summary-item">
+    <div class="summary-label">Environment ID</div>
+    <div class="summary-value">
+      {{ historyEntity.environmentId ?? '—' }}
+    </div>
+  </div>
+
+</div>

@@ -69,7 +69,7 @@ namespace TC.Reports.Tests
             _testCaseExecutionLog = new TestCaseExecutionLog
             {
                 LogLevel = TestCaseLogLevel.Info,
-                ExecutionStatus = ExecutionStatus.Running,
+                ExecutionStatus = ExecutionStatus.InProgress,
             };
 
             _screenshots = new Screeshots
@@ -145,7 +145,7 @@ namespace TC.Reports.Tests
                 "Data Validation",
                 $"First row loaded successfully : {firstRowText}");
 
-            _testCaseExecutionLog.ExecutionStatus = ExecutionStatus.Passed;
+            _testCaseExecutionLog.ExecutionStatus = ExecutionStatus.Completed;
 
             _testCaseExecutionLog.StepName =
                 "Test Completed";

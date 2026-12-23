@@ -25,6 +25,9 @@
     <PackageReference Include="RabbitMQ.Client" Version="7.2.2" />
     <PackageReference Include="Selenium.Support" Version="4.47.0" />
     <PackageReference Include="Selenium.WebDriver" Version="4.47.0" />
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     <PackageReference Include="WebDriverManager" Version="2.17.6" />
     

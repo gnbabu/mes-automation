@@ -180,5 +180,85 @@ namespace AutomationAPI.Repositories.Helpers
             }
         }
 
+        public async Task<T> ExecuteInTransactionAsync<T>(
+            Func<SqlConnection, SqlTransaction, Task<T>> operation)
+        {
+            using var connection = new SqlConnection(_connectionString);
+
+            await connection.OpenAsync();
+
+            using var transaction =
+                (SqlTransaction)await connection.BeginTransactionAsync();
+
+            try
+            {
+                var result = await operation(
+                    connection,
+                    transaction);
+
+                await transaction.CommitAsync();
+
+                return result;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        public async Task<T> ExecuteScalarAsync<T>(
+            string storedProcedure,
+            SqlParameter[] parameters,
+            SqlConnection connection,
+            SqlTransaction transaction)
+        {
+            using var command = new SqlCommand(
+                storedProcedure,
+                connection,
+                transaction)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            if (parameters != null)
+            {
+                command.Parameters.AddRange(parameters);
+            }
+
+            var result = await command.ExecuteScalarAsync();
+
+            if (result == null || result == DBNull.Value)
+            {
+                return default!;
+            }
+
+            return (T)Convert.ChangeType(
+                result,
+                typeof(T));
+        }
+
+        public async Task<int> ExecuteNonQueryAsync(
+            string storedProcedure,
+            SqlParameter[] parameters,
+            SqlConnection connection,
+            SqlTransaction transaction)
+        {
+            using var command = new SqlCommand(
+                storedProcedure,
+                connection,
+                transaction)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            if (parameters != null)
+            {
+                command.Parameters.AddRange(parameters);
+            }
+
+            return await command.ExecuteNonQueryAsync();
+        }
+
     }
 }

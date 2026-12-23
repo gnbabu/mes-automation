@@ -30,6 +30,23 @@ namespace TC.ProviderDataEntry.Pages.Registration
         }
 
         #region CLIA Certifications
+
+        public bool isRequiredMessageAppear
+        {
+            get
+            {
+                return Selenium.BaseComponents.Utilities.PageHelper.IsElementExist(webDriver, By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired"));
+            }
+        }
+
+
+        public IWebElement RequiredMessage
+        {
+            get
+            {
+                return webDriver.CreateSmartElement(By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired")).Element;
+            }
+        }
         public IWebElement? RegistrationTitle
         {
             get

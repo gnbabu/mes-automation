@@ -1,0 +1,96 @@
+<!-- Execution Statistics -->
+<div class="row g-3 mt-1 mb-3">
+
+  <!-- Total Runs -->
+  <div class="col-xl-3 col-md-6">
+    <div class="execution-stat-card stat-total">
+
+      <div class="execution-stat-icon total-icon">
+        <i class="bi bi-card-list"></i>
+      </div>
+
+      <div class="execution-stat-content">
+
+        <div class="execution-stat-label">
+          Total Runs
+        </div>
+
+        <div class="execution-stat-value">
+          {{ executionStats.totalRuns }}
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Passed -->
+  <div class="col-xl-3 col-md-6">
+    <div class="execution-stat-card stat-passed">
+
+      <div class="execution-stat-icon passed-icon">
+        <i class="bi bi-check-lg"></i>
+      </div>
+
+      <div class="execution-stat-content">
+
+        <div class="execution-stat-label">
+          Passed
+        </div>
+
+        <div class="execution-stat-value">
+          {{ executionStats.passed }}
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Failed -->
+  <div class="col-xl-3 col-md-6">
+    <div class="execution-stat-card stat-failed">
+
+      <div class="execution-stat-icon failed-icon">
+        <i class="bi bi-x-lg"></i>
+      </div>
+
+      <div class="execution-stat-content">
+
+        <div class="execution-stat-label">
+          Failed
+        </div>
+
+        <div class="execution-stat-value">
+          {{ executionStats.failed }}
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Running -->
+  <div class="col-xl-3 col-md-6">
+    <div class="execution-stat-card stat-running">
+
+      <div class="execution-stat-icon running-icon">
+        <i class="bi bi-arrow-repeat"></i>
+      </div>
+
+      <div class="execution-stat-content">
+
+        <div class="execution-stat-label">
+          Running
+        </div>
+
+        <div class="execution-stat-value">
+          {{ executionStats.running }}
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</div>

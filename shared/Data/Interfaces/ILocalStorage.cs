@@ -14,5 +14,11 @@
         Task DeleteAsync(
             string storagePath,
             CancellationToken cancellationToken);
+
+        Task<string> MoveAsync(
+            string sourceKey,
+            string destinationKey,
+            CancellationToken cancellationToken);
+
     }
 }

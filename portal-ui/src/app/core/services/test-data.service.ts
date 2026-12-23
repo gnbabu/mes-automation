@@ -37,11 +37,6 @@ export class TestDataService {
     from?: ITestDataCopySource,
   ): Observable<ITestDataDocument> {
     const params: Record<string, string | number> = { assignmentTestCaseId, environmentId };
-    if (from) {
-      params['fromLibrary'] = from.libraryName;
-      params['fromClass'] = from.className;
-      params['fromMethod'] = from.methodName;
-    }
     return this.httpService.get<ITestDataDocument>(`TestData/data`, params);
   }
 

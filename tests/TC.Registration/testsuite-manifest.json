@@ -7,10 +7,10 @@
   "author": "TC.ProviderDataEntry",
   "testCases": [
     {
-      "testCaseId": "CreateNewProvider",
+      "testCaseId": "TC_ProviderRegistration_1",
       "testCaseName": "CreateNewProvider",
-      "testCaseDescription": "",
-      "flowName": "",
+      "testCaseDescription": "Provider Registration entry.",
+      "flowName": "ProviderRegistration",
       "entryClass": "TC.ProviderDataEntry.Tests.RegistrationTest",
       "entryMethod": "CreateNewProvider",
       "displayOrder": 1,

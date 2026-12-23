@@ -4,7 +4,7 @@ using Selenium.BaseComponents.Pages;
 using SeleniumExtensions.Extensions;
 using Selenium.BaseComponents.Utilities;
 using OpenQA.Selenium;
-using TC.ProviderDataEntry.Models;
+using TestDataModels;
 using SeleniumExtensions.Configurations;
 using Selenium.BaseComponents.Data;
 
@@ -38,7 +38,7 @@ namespace TC.ProviderDataEntry.Pages.Registration
         {
             get
             {
-                return webDriver.CreateSmartElement(By.Id($"ctl00_MainContent_ucGroupReview_txtRegID")).Element;
+                return webDriver.CreateSmartElement(By.Id("txtRegID")).Element;
             }
         }
 
@@ -46,7 +46,7 @@ namespace TC.ProviderDataEntry.Pages.Registration
         {
             get
             {
-                return webDriver.CreateSmartElement(By.Id($"ctl00_MainContent_ucGroupReview_btnSearch")).Element;
+                return webDriver.CreateSmartElement(By.XPath($"//*[@id=\"btnSearch\"]")).Element;
             }
         }
 
@@ -54,20 +54,20 @@ namespace TC.ProviderDataEntry.Pages.Registration
         {
             get
             {
-                return webDriver.CreateSmartElement(By.XPath($"//a[@title='Provider Search']")).Element;
+                return webDriver.CreateSmartElement(By.XPath("//nav[@aria-label='Left Sidebar Menu']//a[normalize-space()='Provider Search']")).Element;
             }
         }
        
         public void WaitUntilRowCountIsVisible()
         {
-            PageHelper.WaitUntilElementIsVisible(webDriver, By.Id("ctl00_MainContent_ucGroupReview_lnkRowCount"), TimeoutConfiguration.Element);
+            PageHelper.WaitUntilElementIsVisible(webDriver, By.XPath("//*[@id=\"lblRowCount\"]"), TimeoutConfiguration.Element);
         }
 
         public IWebElement Review
         {
             get
             {
-                return webDriver.CreateSmartElement(By.XPath($"//table[@id='ctl00_MainContent_ucGroupReview_gvProviders']//a[text()='Review']")).Element;
+                return webDriver.CreateSmartElement(By.XPath($"//table[@id='tblProviders']//a[normalize-space()='Review']")).Element;
             }
         }
         public IWebElement SidebarMenu

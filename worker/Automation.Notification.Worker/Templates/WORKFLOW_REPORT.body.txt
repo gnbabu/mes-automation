@@ -1,0 +1,32 @@
+﻿<html>
+<body style="font-family:Arial,sans-serif;color:#334155;">
+
+<h2>Workflow Execution Report</h2>
+
+<p>
+The workflow execution for <strong>{{ReleaseName}}</strong>
+has completed.
+</p>
+
+<p><strong>Execution ID:</strong> {{ExecutionId}}</p>
+<p><strong>Status:</strong> {{ExecutionStatus}}</p>
+<p><strong>Environment:</strong> {{EnvironmentName}}</p>
+
+<h3>Execution Summary</h3>
+
+{{ExecutionSummary}}
+
+<h3>Test Case Results</h3>
+
+{{TestCaseResults}}
+
+<h3>Execution Logs</h3>
+
+{{ExecutionLogs}}
+
+<p>
+<strong>Completed:</strong> {{CompletedDateTime}}
+</p>
+
+</body>
+</html>

@@ -28,11 +28,26 @@ namespace AutomationAPI.Repositories.Models
     public class TestDataFieldSchema
     {
         public string Name { get; set; } = "";
+
         public string Type { get; set; } = "text";
+
         public bool Nullable { get; set; }
+
         public List<string>? Options { get; set; }
+
         public long? Min { get; set; }
+
         public long? Max { get; set; }
+
+        /*
+         * Test Data Pool metadata.
+         *
+         * Null when the property is not
+         * associated with a data pool.
+         */
+        public string? PoolCode { get; set; }
+
+        public string? PoolFieldName { get; set; }
     }
 
     public class TestDataTestCaseV2

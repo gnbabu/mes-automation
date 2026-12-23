@@ -13,11 +13,20 @@ import {
   ITestDataSectionSchema,
   ITestDataTestCase,
   TestDataRow,
-  INavigation
+  INavigation,
+  IRequiredTestDataPool,
+  ITestDataPoolStatus,
+  ITestDataPoolUploadResult,
+  ITestDataPoolConfiguration,
+  ITestDataPoolConfigurationSaveRequest
 } from '@interfaces';
 import { CommonToasterService, ConfirmService, TestDataManagementService } from '@services';
 import { AppDropdownComponent } from 'app/core/components/app-dropdown/app-dropdown.component';
 import { MAX_JSON_BYTES, rootSection, validateDocumentJson, validateSectionJson } from './json-validator';
+
+import {
+  TestDataPoolGridComponent
+} from '../test-data-pool-grid/test-data-pool-grid.component';
 
 const SENSITIVE_KEY_PATTERN = /password|pwd|secret/i;
 
@@ -26,7 +35,7 @@ export type TestDataView = 'form' | 'section' | 'whole';
 @Component({
   selector: 'app-model-test-data',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppDropdownComponent],
+  imports: [CommonModule, FormsModule, AppDropdownComponent, TestDataPoolGridComponent],
   templateUrl: './model-test-data.component.html',
   styleUrl: './model-test-data.component.css',
 })
@@ -50,6 +59,18 @@ export class ModelTestDataComponent implements OnChanges {
   revealed = new Set<string>();
 
   readonly showCopyFromEnvironment = true;
+
+  requiredDataPools: IRequiredTestDataPool[] = [];
+
+  private poolRequestId = 0;
+
+  poolConfigurations = new Map<string, boolean>();
+
+  savingPoolConfigurations = new Set<string>();
+
+  isLoadingPoolConfigurations = false;
+
+  poolConfigurationError = '';
 
   view: TestDataView = 'form';
   jsonText = '';
@@ -82,17 +103,31 @@ export class ModelTestDataComponent implements OnChanges {
       .join(' - ');
   };
 
+  onPoolRecordsChanged(): void {
+  this.loadConfiguredPools();
+}
+
   constructor(
     private testDataService: TestDataManagementService,
     private toaster: CommonToasterService,
     private confirmService: ConfirmService,
-  ) {}
+  ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['testCase'] || changes['environment']) this.load();
   }
 
   private load(): void {
+
+    this.poolConfigurations.clear();
+
+    this.savingPoolConfigurations.clear();
+
+    this.isLoadingPoolConfigurations = false;
+
+    this.poolConfigurationError = '';
+    this.poolRequestId++;
+    this.requiredDataPools = [];
     this.schema = undefined;
     this.schemaError = '';
     this.saved.clear();
@@ -114,6 +149,7 @@ export class ModelTestDataComponent implements OnChanges {
           return;
         }
         this.schema = schema;
+        this.initializeRequiredDataPools(schema);
         this.loadData();
         this.loadCopySources();
       },
@@ -125,12 +161,70 @@ export class ModelTestDataComponent implements OnChanges {
     });
   }
 
+  private initializeRequiredDataPools(
+    schema: ITestDataFlowSchema
+  ): void {
+
+    const pools = new Map<string, IRequiredTestDataPool>();
+
+    for (const section of schema.sections) {
+
+      for (const field of section.fields) {
+
+        if (!field.poolCode) {
+          continue;
+        }
+
+        const poolCode = field.poolCode;
+
+        let pool = pools.get(poolCode);
+
+        if (!pool) {
+
+          pool = {
+            poolCode,
+            fields: [],
+            sectionNames: [],
+            isUploading: false
+          };
+
+          pools.set(poolCode, pool);
+        }
+
+        const fieldName =
+          field.poolFieldName || field.name;
+
+        if (!pool.fields.includes(fieldName)) {
+          pool.fields.push(fieldName);
+        }
+
+        if (!pool.sectionNames.includes(section.sectionName)) {
+          pool.sectionNames.push(section.sectionName);
+        }
+      }
+    }
+
+    this.requiredDataPools = Array.from(pools.values());
+
+    if (this.requiredDataPools.length > 0) {
+      this.loadConfiguredPools();
+      this.loadPoolConfigurations();
+    }
+  }
+
   private loadData(selectSectionId?: number): void {
     this.testDataService.getData(this.testCase.testCaseAssignmentId, this.environment.environmentId).subscribe({
       next: (doc) => {
         this.loading = false;
         this.saved.clear();
         this.version = doc?.version ?? null;
+
+        console.log('Test Data Save Authorization:', {
+          readOnly: this.readOnly,
+          permission: this.permission,
+          version: this.version,
+          canSave: this.canSave
+        });
         (doc?.sections || []).forEach((s) => this.saved.set(s.sectionId, s.rows || []));
         const target =
           this.schema?.sections.find((s) => s.sectionId === (selectSectionId ?? this.selectedSection?.sectionId)) ??
@@ -393,8 +487,7 @@ export class ModelTestDataComponent implements OnChanges {
   }
 
   async resetToDefaults(section?: ITestDataSectionSchema): Promise<void> {
-    if (this.readOnly || !this.permission?.canDelete) 
-    {
+    if (this.readOnly || !this.permission?.canDelete) {
       return;
     }
 
@@ -403,7 +496,7 @@ export class ModelTestDataComponent implements OnChanges {
     const ok = await this.confirmService.confirm(
       'Reset to default values?',
       `Remove the saved data for ${scope} of ${this.testCaseLabel} in ${this.environment.environmentName}? ` +
-        `Test runs will use the model's default values from code instead.`,
+      `Test runs will use the model's default values from code instead.`,
     );
     if (!ok) return;
 
@@ -561,7 +654,7 @@ export class ModelTestDataComponent implements OnChanges {
   private get testCaseLabel(): string {
     return `${this.testCase.testCaseId} - ${this.testCase.testCaseName}`;
   }
-  
+
   private async copyAll(
     sourceLabel: string,
     source: {
@@ -578,7 +671,7 @@ export class ModelTestDataComponent implements OnChanges {
     const ok = await this.confirmService.confirm(
       'Copy all test data?',
       `Replace all saved test data for ${this.testCaseLabel} in ${this.environment.environmentName} with the data from ${sourceLabel}? ` +
-        `Sections not saved there will go back to the model's default values.`,
+      `Sections not saved there will go back to the model's default values.`,
     );
     if (!ok) return;
 
@@ -604,6 +697,51 @@ export class ModelTestDataComponent implements OnChanges {
       });
   }
 
+  private loadConfiguredPools(): void {
+
+    const assignmentId =
+      this.testCase.testCaseAssignmentId;
+
+    const requestId = ++this.poolRequestId;
+
+    this.testDataService
+      .getPools(assignmentId)
+      .subscribe({
+
+        next: (configuredPools: ITestDataPoolStatus[]) => {
+
+          if (requestId !== this.poolRequestId) {
+            return;
+          }
+
+          for (const pool of this.requiredDataPools) {
+
+            pool.status = configuredPools.find(
+              configured =>
+                configured.poolCode.toLowerCase() ===
+                pool.poolCode.toLowerCase()
+            );
+          }
+        },
+
+        error: (error) => {
+
+          if (requestId !== this.poolRequestId) {
+            return;
+          }
+
+          console.error(
+            'Failed to load Test Data Pools:',
+            error
+          );
+
+          this.toaster.error(
+            'Failed to load Test Data Pool information.'
+          );
+        }
+      });
+  }
+
   private applyCopy(doc: ITestDataDocument, sourceLabel: string): void {
     if (!this.selectedSection) return;
     const section = this.selectedSection;
@@ -619,7 +757,7 @@ export class ModelTestDataComponent implements OnChanges {
   }
 
   async save(): Promise<void> {
-    if (this.readOnly  || !this.canSave || this.isSaving || !this.selectedSection) return;
+    if (this.readOnly || !this.canSave || this.isSaving || !this.selectedSection) return;
     const section = this.selectedSection;
 
     if (this.unusedFields.length > 0) {
@@ -653,6 +791,274 @@ export class ModelTestDataComponent implements OnChanges {
           if (err?.status === 409) this.toaster.warning(message);
           else this.toaster.error(message);
         },
+      });
+  }
+
+  private poolConfigurationKey(
+    poolCode: string,
+    scenarioPath: string
+  ): string {
+    return `${poolCode.toLowerCase()}::${scenarioPath.toLowerCase()}`;
+  }
+
+  isPoolEnabled(
+    poolCode: string,
+    scenarioPath: string
+  ): boolean {
+    const key = this.poolConfigurationKey(
+      poolCode,
+      scenarioPath
+    );
+
+    return this.poolConfigurations.get(key) ?? false;
+  }
+
+  isPoolConfigurationSaving(
+    poolCode: string,
+    scenarioPath: string
+  ): boolean {
+    return this.savingPoolConfigurations.has(
+      this.poolConfigurationKey(poolCode, scenarioPath)
+    );
+  }
+
+  private loadPoolConfigurations(): void {
+
+    const assignmentId =
+      this.testCase.testCaseAssignmentId;
+
+    const requestId = this.poolRequestId;
+
+    this.isLoadingPoolConfigurations = true;
+    this.poolConfigurationError = '';
+
+    this.testDataService
+      .getPoolConfigurations(assignmentId)
+      .subscribe({
+
+        next: (
+          configurations: ITestDataPoolConfiguration[]
+        ) => {
+
+          if (requestId !== this.poolRequestId) {
+            return;
+          }
+
+          this.poolConfigurations.clear();
+
+          for (const configuration of configurations ?? []) {
+
+            const key = this.poolConfigurationKey(
+              configuration.poolCode,
+              configuration.scenarioPath
+            );
+
+            this.poolConfigurations.set(
+              key,
+              configuration.useDataPool
+            );
+          }
+
+          this.isLoadingPoolConfigurations = false;
+        },
+
+        error: (error) => {
+
+          if (requestId !== this.poolRequestId) {
+            return;
+          }
+
+          console.error(
+            'Failed to load pool configurations:',
+            error
+          );
+
+          this.isLoadingPoolConfigurations = false;
+
+          this.poolConfigurationError =
+            'Unable to load saved pool selections.';
+        }
+      });
+  }
+
+  onPoolConfigurationChange(
+    pool: IRequiredTestDataPool,
+    scenarioPath: string,
+    enabled: boolean
+  ): void {
+
+    if (
+      this.readOnly ||
+      !this.permission?.canEdit ||
+      this.isLoadingPoolConfigurations ||
+      !!this.poolConfigurationError ||
+      !pool.status
+    ) {
+      return;
+    }
+
+    const key = this.poolConfigurationKey(
+      pool.poolCode,
+      scenarioPath
+    );
+
+    if (this.savingPoolConfigurations.has(key)) {
+      return;
+    }
+
+    const previousValue =
+      this.poolConfigurations.get(key) ?? false;
+
+    const requestId = this.poolRequestId;
+
+    const request: ITestDataPoolConfigurationSaveRequest = {
+      testCaseAssignmentId:
+        this.testCase.testCaseAssignmentId,
+
+      environmentId:
+        this.environment.environmentId,
+
+      poolCode:
+        pool.poolCode,
+
+      scenarioPath,
+
+      useDataPool:
+        enabled
+    };
+
+    this.savingPoolConfigurations.add(key);
+
+    this.testDataService
+      .savePoolConfiguration(request)
+      .subscribe({
+
+        next: (result: ITestDataPoolConfiguration) => {
+
+          if (requestId !== this.poolRequestId) {
+            return;
+          }
+
+          this.savingPoolConfigurations.delete(key);
+
+          this.poolConfigurations.set(
+            key,
+            result.useDataPool
+          );
+
+          this.toaster.success(
+            result.useDataPool
+              ? `Data Pool enabled for ${scenarioPath}.`
+              : `Data Pool disabled for ${scenarioPath}.`
+          );
+        },
+
+        error: (error) => {
+
+          if (requestId !== this.poolRequestId) {
+            return;
+          }
+
+          this.savingPoolConfigurations.delete(key);
+
+          this.poolConfigurations.set(
+            key,
+            previousValue
+          );
+
+          console.error(
+            'Failed to save pool configuration:',
+            error
+          );
+
+          this.toaster.error(
+            'Failed to save Data Pool configuration.'
+          );
+        }
+      });
+  }
+
+  onPoolCsvSelected(
+    event: Event,
+    pool: IRequiredTestDataPool
+  ): void {
+
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    input.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    if (
+      this.readOnly ||
+      !this.permission?.canCreate ||
+      pool.isUploading
+    ) {
+      return;
+    }
+
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      this.toaster.warning('Choose a .csv file.');
+      return;
+    }
+
+    const maxBytes = 10 * 1024 * 1024;
+
+    if (file.size > maxBytes) {
+      this.toaster.warning(
+        'CSV file exceeds the 10 MB limit.'
+      );
+      return;
+    }
+
+    pool.isUploading = true;
+    pool.uploadResult = undefined;
+    pool.uploadError = undefined;
+
+    const requestId = this.poolRequestId;
+
+    this.testDataService
+      .uploadPoolCsv(
+        this.testCase.testCaseAssignmentId,
+        this.environment.environmentId,
+        pool.poolCode,
+        file
+      )
+      .subscribe({
+
+        next: (result: ITestDataPoolUploadResult) => {
+
+          if (requestId !== this.poolRequestId) {
+            return;
+          }
+
+          pool.isUploading = false;
+          pool.uploadResult = result;
+
+          this.toaster.success(result.message);
+
+          this.loadConfiguredPools();
+        },
+
+        error: (error) => {
+
+          if (requestId !== this.poolRequestId) {
+            return;
+          }
+
+          pool.isUploading = false;
+
+          const errors = error?.error?.errors;
+
+          pool.uploadError =
+            Array.isArray(errors) && errors.length
+              ? errors.join('\n')
+              : error?.error?.message ||
+              'CSV processing failed.';
+        }
       });
   }
 

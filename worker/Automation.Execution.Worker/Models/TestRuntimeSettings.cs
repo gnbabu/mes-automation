@@ -13,5 +13,7 @@ namespace Automation.Execution.Worker.Models
 
         public string ExecutionWorkingPath { get; set; } =
             @"C:\Automation\TestRuns";
+
+        public int ExecutionTimeoutMinutes { get; set; } = 60;
     }
 }

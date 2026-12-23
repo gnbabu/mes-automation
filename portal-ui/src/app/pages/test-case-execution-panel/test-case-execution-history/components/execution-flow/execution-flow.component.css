@@ -1,0 +1,549 @@
+/* ======================================================
+   EXECUTION FLOW CARD
+====================================================== */
+
+.execution-flow-card {
+  margin-top: 16px;
+  padding: 20px;
+
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+/* ======================================================
+   HEADER
+====================================================== */
+
+.execution-flow-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+
+  margin-bottom: 20px;
+}
+
+.execution-flow-header h5 {
+  margin: 0 0 5px;
+
+  color: #5c239b;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.execution-flow-header p {
+  margin: 0;
+
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.flow-close-button {
+  width: 34px;
+  height: 34px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  background: transparent;
+  color: #475569;
+
+  border: none;
+  border-radius: 6px;
+
+  cursor: pointer;
+}
+
+.flow-close-button:hover {
+  background: #f1f5f9;
+  color: #dc2626;
+}
+
+/* ======================================================
+   SUMMARY
+====================================================== */
+
+.flow-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+
+  margin-bottom: 20px;
+}
+
+.flow-summary-item {
+  min-height: 75px;
+  padding: 14px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+}
+
+.flow-summary-item > span {
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.flow-summary-item > strong {
+  color: #1e293b;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+/* ======================================================
+   RUN INFORMATION
+====================================================== */
+
+.flow-run-information {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  margin-bottom: 24px;
+}
+
+.flow-run-information > div {
+  padding: 12px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.flow-run-information span {
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.flow-run-information strong {
+  color: #1e293b;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+/* ======================================================
+   SECTIONS
+====================================================== */
+
+.flow-section {
+  margin-top: 20px;
+}
+
+.flow-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin-bottom: 14px;
+}
+
+.flow-section-header i {
+  color: #6f42c1;
+  font-size: 1.2rem;
+}
+
+.flow-section-header h6 {
+  margin: 0;
+
+  color: #5c239b;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* ======================================================
+   WORKFLOW STEPS
+====================================================== */
+
+.workflow-step {
+  margin-bottom: 18px;
+  padding: 16px;
+
+  background: #faf8ff;
+  border: 1px solid #e9ddff;
+  border-radius: 12px;
+}
+
+.workflow-step-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin-bottom: 14px;
+}
+
+.workflow-step-number {
+  width: 38px;
+  height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  background: #6f42c1;
+  color: #ffffff;
+
+  border-radius: 50%;
+
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.workflow-step-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.workflow-step-title strong {
+  color: #334155;
+  font-size: 0.95rem;
+}
+
+.workflow-step-title small {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+/* ======================================================
+   TEST SUITE
+====================================================== */
+
+.flow-suite {
+  margin-bottom: 12px;
+
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+
+  overflow: hidden;
+}
+
+.flow-suite-header {
+  padding: 14px 16px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.flow-suite-header > i {
+  color: #6f42c1;
+  font-size: 1.2rem;
+}
+
+.flow-suite-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  min-width: 0;
+  flex: 1;
+}
+
+.flow-suite-header strong {
+  color: #334155;
+  font-size: 0.9rem;
+}
+
+.flow-suite-header small {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.suite-count {
+  padding: 5px 10px;
+
+  background: #ede9fe;
+  color: #6d28d9;
+
+  border-radius: 999px;
+
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* ======================================================
+   TEST CASE
+====================================================== */
+
+.flow-test-case {
+  padding: 14px 16px;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.flow-test-case:last-child {
+  border-bottom: none;
+}
+
+.test-case-icon {
+  width: 38px;
+  height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  background: #f0eafe;
+  color: #6f42c1;
+
+  border-radius: 9px;
+}
+
+.test-case-information {
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.test-case-information > strong {
+  color: #1e293b;
+  font-size: 0.88rem;
+}
+
+.test-case-information > span,
+.test-case-information > small {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.test-case-result {
+  min-width: 110px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.test-case-result small {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+/* ======================================================
+   STATUS
+====================================================== */
+
+.flow-status {
+  padding: 5px 12px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 999px;
+
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.status-passed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-failed {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.status-running {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.status-queued {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.status-cancelled {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.status-skipped {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.status-default {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* ======================================================
+   ERROR MESSAGE
+====================================================== */
+
+.test-case-error {
+  margin-top: 6px;
+  padding: 10px 12px;
+
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  background: #fff1f2;
+  color: #b91c1c;
+
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.test-case-error i {
+  flex-shrink: 0;
+}
+
+/* ======================================================
+   ACTION BUTTON
+====================================================== */
+
+.view-test-case-button {
+  padding: 7px 12px;
+
+  flex-shrink: 0;
+
+  background: #ffffff;
+  color: #2563eb;
+
+  border: 1px solid #2563eb;
+  border-radius: 7px;
+
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.view-test-case-button:hover {
+  background: #6f42c1;
+  color: #ffffff;
+  border-color: #6f42c1;
+}
+
+/* ======================================================
+   EMPTY STATE
+====================================================== */
+
+.flow-empty-state {
+  min-height: 130px;
+  padding: 24px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  color: #64748b;
+
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+
+  font-size: 0.85rem;
+}
+
+.flow-empty-state i {
+  color: #6f42c1;
+  font-size: 1.5rem;
+}
+
+/* ======================================================
+   RESPONSIVE - LARGE TABLETS
+====================================================== */
+
+@media (max-width: 1199.98px) {
+
+  .flow-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .flow-run-information {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ======================================================
+   RESPONSIVE - TABLETS
+====================================================== */
+
+@media (max-width: 767.98px) {
+
+  .flow-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .flow-run-information {
+    grid-template-columns: 1fr;
+  }
+
+  .flow-test-case {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .test-case-result {
+    align-items: flex-start;
+  }
+
+  .view-test-case-button {
+    width: 100%;
+  }
+}
+
+/* ======================================================
+   RESPONSIVE - MOBILE
+====================================================== */
+
+@media (max-width: 575.98px) {
+
+  .flow-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .execution-flow-card {
+    padding: 14px;
+  }
+
+  .flow-suite-header {
+    flex-wrap: wrap;
+  }
+}

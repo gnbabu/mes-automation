@@ -145,7 +145,7 @@ namespace AutomationAPI.Controllers
                                 null,
 
                             ExecutionStatusId =
-                                (int)ExecutionStatus.Pending,
+                                (int)ExecutionStatus.Queued,
 
                             ExecutionModeId =
                                 (int)ExecutionMode.Immediate,
@@ -167,7 +167,7 @@ namespace AutomationAPI.Controllers
                     .PublishExecutionQueuedAsync(
                         _rmq,
                         _rbopt.Exchange,
-                        _rbopt.AutomationRoutingKey,
+                        _rbopt.ExecutionRoutingKey,
                         new ExecutionQueuedMessage
                         {
                             MessageId =
@@ -306,7 +306,7 @@ namespace AutomationAPI.Controllers
                                     null,
 
                                 ExecutionStatusId =
-                                    (int)ExecutionStatus.Pending,
+                                    (int)ExecutionStatus.Queued,
 
                                 ExecutionModeId =
                                     (int)ExecutionMode.Immediate,
@@ -333,7 +333,7 @@ namespace AutomationAPI.Controllers
                         .PublishExecutionQueuedAsync(
                             _rmq,
                             _rbopt.Exchange,
-                            _rbopt.AutomationRoutingKey,
+                            _rbopt.ExecutionRoutingKey,
                             new ExecutionQueuedMessage
                             {
                                 MessageId =
@@ -727,6 +727,73 @@ namespace AutomationAPI.Controllers
             }
         }
 
+        [HttpGet("execution-history/{executionId:int}/test-cases/{executionTestCaseId:int}/details")]
+        public async Task<IActionResult> GetChildTestCaseExecutionDetails(
+            int executionId,
+            int executionTestCaseId)
+        {
+            if (executionId <= 0)
+            {
+                return BadRequest(
+                    "A valid ExecutionId is required.");
+            }
+
+            if (executionTestCaseId <= 0)
+            {
+                return BadRequest(
+                    "A valid ExecutionTestCaseId is required.");
+            }
+
+            var userId = GetCurrentUserId();
+
+            if (!userId.HasValue)
+            {
+                return Unauthorized(
+                    "The authenticated user identifier is unavailable.");
+            }
+
+            try
+            {
+                /*
+                 * Reuse the existing repository method.
+                 *
+                 * SQL validates:
+                 * - Root ExecutionId
+                 * - Child ExecutionTestCaseId
+                 * - Assignment relationship
+                 * - User authorization
+                 */
+                var details =
+                    await _repo.GetExecutionHistoryDetailsAsync(
+                        executionId,
+                        userId.Value,
+                        IsAdmin(),
+                        executionTestCaseId);
+
+                if (details == null)
+                {
+                    return NotFound(
+                        "The Test Case execution was not found or is not accessible.");
+                }
+
+                return Ok(details);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error loading child Test Case execution details. " +
+                    "ExecutionId={ExecutionId}, " +
+                    "ExecutionTestCaseId={ExecutionTestCaseId}",
+                    executionId,
+                    executionTestCaseId);
+
+                return StatusCode(
+                    500,
+                    "An unexpected error occurred while loading Test Case execution details.");
+            }
+        }
+
         [HttpGet("execution-history/details/{executionId:int}")]
         public async Task<IActionResult> GetExecutionHistoryDetails(int executionId)
         {
@@ -886,6 +953,15 @@ namespace AutomationAPI.Controllers
                 return File(
                     screenshotBytes,
                     GetScreenshotContentType(screenshot));
+
+                if (screenshotBytes == null || screenshotBytes.Length == 0)
+                {
+                    _logger.LogWarning(
+                        "Screenshot content is empty. ExecutionScreenshotId={ExecutionScreenshotId}",
+                        executionScreenshotId);
+
+                    return NoContent();
+                }
             }
             catch (FileNotFoundException)
             {
@@ -1239,7 +1315,7 @@ namespace AutomationAPI.Controllers
                                 null,
 
                             ExecutionStatusId =
-                                (int)ExecutionStatus.Pending,
+                                (int)ExecutionStatus.Queued,
 
                             ExecutionModeId =
                                 (int)ExecutionMode.Immediate,
@@ -1264,7 +1340,7 @@ namespace AutomationAPI.Controllers
                     .PublishExecutionQueuedAsync(
                         _rmq,
                         _rbopt.Exchange,
-                        _rbopt.AutomationRoutingKey,
+                        _rbopt.ExecutionRoutingKey,
                         new ExecutionQueuedMessage
                         {
                             MessageId = Guid.NewGuid(),
@@ -1481,7 +1557,7 @@ namespace AutomationAPI.Controllers
                                 null,
 
                             ExecutionStatusId =
-                                (int)ExecutionStatus.Pending,
+                                (int)ExecutionStatus.Queued,
 
                             ExecutionModeId =
                                 (int)ExecutionMode.Immediate,
@@ -1506,7 +1582,7 @@ namespace AutomationAPI.Controllers
                     .PublishExecutionQueuedAsync(
                         _rmq,
                         _rbopt.Exchange,
-                        _rbopt.AutomationRoutingKey,
+                        _rbopt.ExecutionRoutingKey,
                         new ExecutionQueuedMessage
                         {
                             MessageId =
@@ -1591,6 +1667,54 @@ namespace AutomationAPI.Controllers
                 return StatusCode(
                     500,
                     "An unexpected error occurred while retrieving dashboard statistics.");
+            }
+        }
+
+        [HttpGet("execution-history/details-by-type/{executionId:int}")]
+        public async Task<IActionResult> GetExecutionHistoryDetailsByType(
+            int executionId)
+        {
+            if (executionId <= 0)
+            {
+                return BadRequest(
+                    "A valid ExecutionId is required.");
+            }
+
+            var userId = GetCurrentUserId();
+
+            if (!userId.HasValue)
+            {
+                return Unauthorized(
+                    "The authenticated user identifier is unavailable.");
+            }
+
+            try
+            {
+                var result =
+                    await _repo.GetExecutionHistoryDetailsByTypeAsync(
+                        executionId,
+                        userId.Value,
+                        IsAdmin());
+
+                if (result == null)
+                {
+                    return NotFound(
+                        "The Release or Test Suite execution was not found or is not accessible.");
+                }
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error loading Release/Test Suite execution details. " +
+                    "ExecutionId={ExecutionId}",
+                    executionId);
+
+                return StatusCode(
+                    500,
+                    "An unexpected error occurred while loading execution details.");
             }
         }
 

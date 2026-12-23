@@ -172,9 +172,14 @@ namespace Selenium.BaseComponents.Ohid
                 var error = ErrorText();
                 if (IsLockout(error))
                     throw new InvalidOperationException($"The OH|ID account appears to be locked ({error}). Not retrying.");
+
                 if (attempt == 2)
+                {
                     throw new InvalidOperationException(
-                        $"OH|ID rejected the one-time code twice ({error}). Check the TOTP key in {OhidSettings.LocalFileName} and the machine's clock.");
+                        $"OH|ID rejected the one-time code twice ({error}). " +
+                        "Verify the configured TOTP secret for this login account " +
+                        "and confirm the execution machine's clock is synchronized.");
+                }
 
                 _log("One-time code rejected", "OH|ID rejected the code; retrying once with the next code.");
             }

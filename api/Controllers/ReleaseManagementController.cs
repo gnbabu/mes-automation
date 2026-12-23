@@ -3,6 +3,7 @@ using AutomationAPI.Repositories.Models;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Net.Mail;
 
 namespace AutomationAPI.Controllers
 {
@@ -404,6 +405,13 @@ namespace AutomationAPI.Controllers
         {
             try
             {
+                var workflowError = ValidateWorkflow(request.Workflow);
+
+                if (workflowError != null)
+                {
+                    return BadRequest(workflowError);
+                }
+
                 var releaseId =
                     await _repo.CreateReleaseAsync(
                         request);
@@ -433,6 +441,34 @@ namespace AutomationAPI.Controllers
         {
             try
             {
+                var workflowError = ValidateWorkflow(request.Workflow);
+
+                if (workflowError != null)
+                {
+                    return BadRequest(workflowError);
+                }
+
+                if (request.Workflow != null)
+                {
+                    var existingRelease =
+                        await _repo.GetReleaseByIdAsync(releaseId);
+
+                    if (existingRelease == null)
+                    {
+                        return NotFound(
+                            $"Release {releaseId} was not found.");
+                    }
+
+                    if (!string.Equals(
+                        existingRelease.ReleaseLifecycle,
+                        "Draft",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        return Conflict(
+                            "Workflow configuration can only be modified while the release is in Draft.");
+                    }
+                }
+
                 await _repo.UpdateReleaseAsync(
                     releaseId,
                     request);
@@ -639,6 +675,105 @@ namespace AutomationAPI.Controllers
                     StatusCodes.Status500InternalServerError,
                     "An error occurred while activating the release.");
             }
+        }
+
+        private static string? ValidateWorkflow(ReleaseWorkflowDto? workflow)
+        {
+            if (workflow == null || !workflow.IsEnabled)
+                return null;
+
+            if (workflow.Steps == null || workflow.Steps.Count == 0)
+                return "At least one workflow step is required.";
+
+            var assignedTestCases = new HashSet<int>();
+
+            for (int i = 0; i < workflow.Steps.Count; i++)
+            {
+                var step = workflow.Steps[i];
+
+                if (string.IsNullOrWhiteSpace(step.StepName))
+                    return $"Step {i + 1} requires a name.";
+
+                if (step.StepOrder != i + 1)
+                    return "Workflow steps must have consecutive ordering.";
+
+                if (step.StepType != "TestCase" &&
+                    step.StepType != "TestCaseGroup")
+                    return $"Invalid step type in step {i + 1}.";
+
+                if (step.ExecutionMode != "Sequential" &&
+                    step.ExecutionMode != "Parallel")
+                    return $"Invalid execution mode in step {i + 1}.";
+
+                if (step.FailureBehavior != "Continue" &&
+                    step.FailureBehavior != "Stop")
+                    return $"Invalid failure behavior in step {i + 1}.";
+
+                if (step.TestCaseIds == null)
+                    return $"Step {i + 1} requires test cases.";
+
+                if (step.StepType == "TestCase" &&
+                    step.TestCaseIds.Count != 1)
+                    return $"Step {i + 1} must contain exactly one test case.";
+
+                if (step.StepType == "TestCaseGroup" &&
+                    step.TestCaseIds.Count < 2)
+                    return $"Step {i + 1} must contain at least two test cases.";
+
+                foreach (var testCaseId in step.TestCaseIds)
+                {
+                    if (testCaseId <= 0)
+                        return $"Step {i + 1} contains an invalid test case.";
+
+                    if (!assignedTestCases.Add(testCaseId))
+                        return $"Test Case {testCaseId} appears in multiple steps.";
+                }
+            }
+
+            var notification = workflow.Notification;
+
+            if (notification?.IsEnabled == true)
+            {
+                if (notification.RecipientEmails == null ||
+                    notification.RecipientEmails.Count == 0)
+                {
+                    return "At least one notification recipient is required.";
+                }
+
+                foreach (var email in notification.RecipientEmails)
+                {
+                    if (string.IsNullOrWhiteSpace(email) ||
+                        email.Length > 255)
+                    {
+                        return "Invalid notification recipient email address.";
+                    }
+
+                    try
+                    {
+                        var address = new MailAddress(email);
+
+                        if (!string.Equals(
+                            address.Address,
+                            email,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            return $"Invalid notification recipient: {email}";
+                        }
+                    }
+                    catch (FormatException)
+                    {
+                        return $"Invalid notification recipient: {email}";
+                    }
+                }
+
+                if (!notification.IncludeTestResults &&
+                    !notification.IncludeExecutionLogs)
+                {
+                    return "Select at least one report content option.";
+                }
+            }
+
+            return null;
         }
     }
 }

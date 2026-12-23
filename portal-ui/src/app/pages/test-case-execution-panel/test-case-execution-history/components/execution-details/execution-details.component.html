@@ -1,0 +1,272 @@
+<div class="execution-details-card" *ngIf="selectedExecutionDetails">
+
+  <!-- Header -->
+  <div class="execution-details-header">
+
+    <h5>
+      Execution Details —
+      {{ selectedExecutionDetails.executionDisplayId }}
+    </h5>
+
+    <button type="button" class="details-close-button" (click)="closeDetails()" title="Close execution details"
+      aria-label="Close execution details">
+
+      <i class="bi bi-x-lg"></i>
+
+    </button>
+
+  </div>
+
+  <!-- Details Tabs -->
+  <div class="execution-details-tabs" role="tablist" aria-label="Execution detail sections">
+
+    <button type="button" class="details-tab" [class.active]="activeDetailsTab === 'stepLogs'"
+      (click)="setDetailsTab('stepLogs')">
+      Step Logs
+    </button>
+
+    <button type="button" class="details-tab" [class.active]="activeDetailsTab === 'screenshots'"
+      (click)="setDetailsTab('screenshots')">
+      Screenshots
+      ({{ selectedExecutionDetails.screenshots.length }})
+    </button>
+
+    <button type="button" class="details-tab" [class.active]="activeDetailsTab === 'videos'"
+      (click)="setDetailsTab('videos')">
+      <i class="bi bi-play-circle me-1"></i>
+      Video Playback
+    </button>
+
+    <button type="button" class="details-tab" [class.active]="activeDetailsTab === 'runInformation'"
+      (click)="setDetailsTab('runInformation')">
+      Run Information
+    </button>
+
+  </div>
+
+  <!-- Step Logs -->
+  <div class="details-tab-content" *ngIf="activeDetailsTab === 'stepLogs'">
+
+    <app-data-grid *ngIf="selectedExecutionDetails.stepLogs.length > 0; else noStepLogs" [selectionEnabled]="false"
+      [columns]="stepLogColumns" [data]="selectedExecutionDetails.stepLogs" [pagingEnabled]="false"
+      [sortingMode]="'client'">
+    </app-data-grid>
+
+    <ng-template #noStepLogs>
+      <div class="details-empty-state">
+        <i class="bi bi-journal-text"></i>
+        <div>
+          No step logs are available for this execution.
+        </div>
+      </div>
+    </ng-template>
+
+    <div class="execution-error-message" *ngIf="selectedExecutionDetails.errorMessage">
+
+      <i class="bi bi-exclamation-triangle"></i>
+
+      <span>
+        {{ selectedExecutionDetails.errorMessage }}
+      </span>
+
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+     SCREENSHOTS
+====================================================== -->
+
+  <div class="details-tab-content" *ngIf="activeDetailsTab === 'screenshots'">
+
+    <!-- Loading -->
+    <div class="details-empty-state" *ngIf="isLoadingScreenshots">
+
+      <div class="spinner-border spinner-border-sm"></div>
+
+      <span>
+        Loading screenshots...
+      </span>
+
+    </div>
+
+    <!-- Error -->
+    <div class="details-empty-state text-danger" *ngIf="screenshotsLoadFailed && !isLoadingScreenshots">
+
+      <i class="bi bi-exclamation-triangle"></i>
+
+      <span>
+        Unable to load execution screenshots.
+      </span>
+
+    </div>
+
+    <!-- No Screenshots -->
+    <div class="details-empty-state" *ngIf="
+      !isLoadingScreenshots &&
+      !screenshotsLoadFailed &&
+      galleryScreenshots.length === 0
+    ">
+
+      <i class="bi bi-images"></i>
+
+      <span>
+        No screenshots were captured for this execution.
+      </span>
+
+    </div>
+
+    <!-- Screenshot Grid -->
+    <div class="execution-screenshot-grid" *ngIf="
+      !isLoadingScreenshots &&
+      galleryScreenshots.length > 0
+    ">
+
+      <button type="button" class="execution-screenshot-card" *ngFor="
+        let screenshot of galleryScreenshots;
+        let i = index
+      " (click)="openScreenshotGallery(i)">
+
+        <div class="execution-screenshot-preview">
+
+          <img [src]="screenshot.screenshot" [alt]="screenshot.caption" loading="lazy" />
+
+        </div>
+
+        <div class="execution-screenshot-caption">
+
+          <strong>
+            {{ screenshot.caption }}
+          </strong>
+
+          <small>
+            {{ screenshot.takenAt | date:'MMM d, y h:mm:ss a' }}
+          </small>
+
+        </div>
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+     VIDEO PLAYBACK
+====================================================== -->
+
+  <div class="details-tab-content" *ngIf="activeDetailsTab === 'videos'">
+
+    <app-execution-video-player [executionId]="executionId">
+    </app-execution-video-player>
+
+  </div>
+
+  <!-- Run Information -->
+  <div class="details-tab-content" *ngIf="activeDetailsTab === 'runInformation'">
+
+    <div class="run-information-grid">
+
+      <div class="run-information-item">
+        <span>Execution ID</span>
+        <strong>
+          {{ selectedExecutionDetails.executionDisplayId }}
+        </strong>
+      </div>
+
+      <div class="run-information-item">
+        <span>Status</span>
+        <strong>
+          {{
+          getExecutionStatusText(
+          selectedExecutionDetails.executionStatus
+          )
+          }}
+        </strong>
+      </div>
+
+      <div class="run-information-item">
+        <span>Browser</span>
+        <strong>
+          {{ selectedExecutionDetails.browser || 'Not specified' }}
+        </strong>
+      </div>
+
+      <div class="run-information-item">
+        <span>Trigger</span>
+        <strong>
+          {{ selectedExecutionDetails.trigger }}
+        </strong>
+      </div>
+
+      <div class="run-information-item">
+        <span>Executed By</span>
+        <strong>
+          {{ selectedExecutionDetails.executedBy }}
+        </strong>
+      </div>
+
+      <div class="run-information-item">
+        <span>Duration</span>
+        <strong>
+          {{ selectedExecutionDetails.durationDisplay }}
+        </strong>
+      </div>
+
+      <div class="run-information-item">
+        <span>Started At</span>
+        <strong>
+          {{
+          selectedExecutionDetails.startedAt
+          ? (selectedExecutionDetails.startedAt
+          | date:'MMM d, y h:mm:ss a')
+          : '—'
+          }}
+        </strong>
+      </div>
+
+      <div class="run-information-item">
+        <span>Completed At</span>
+        <strong>
+          {{
+          selectedExecutionDetails.completedAt
+          ? (selectedExecutionDetails.completedAt
+          | date:'MMM d, y h:mm:ss a')
+          : '—'
+          }}
+        </strong>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+<!-- =====================================================
+     SCREENSHOT GALLERY
+====================================================== -->
+
+<app-test-screenshot-gallery [screenshots]="galleryScreenshots">
+</app-test-screenshot-gallery>
+
+
+<!-- Step Screenshot Action -->
+<ng-template #stepScreenshotTemplate let-row>
+  <button *ngIf="row.hasScreenshot; else noStepScreenshot" type="button" class="step-screenshot-button"
+    (click)="viewStepScreenshot(row)">
+    View
+  </button>
+
+  <ng-template #noStepScreenshot>
+    <span class="no-screenshot">—</span>
+  </ng-template>
+</ng-template>
+
+<!-- Execution Status -->
+<ng-template #executionStatusTemplate let-row let-value="value">
+  <span class="execution-status-pill" [ngClass]="getExecutionStatusClass(value)">
+
+    {{ getExecutionStatusText(value) }}
+
+  </span>
+</ng-template>

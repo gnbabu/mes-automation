@@ -40,8 +40,8 @@ namespace AutomationAPI.Repositories.Interfaces
         Task<TestCaseExecutionDetailsDto?> GetExecutionHistoryDetailsAsync(
             int executionId,
             Guid userId,
-            bool canViewAll
-        );
+            bool canViewAll,
+            int? executionTestCaseId = null);
 
         Task<ExecutionHistoryScreenshotContentDto?> GetExecutionHistoryScreenshotContentAsync(
             int executionScreenshotId,
@@ -95,6 +95,11 @@ namespace AutomationAPI.Repositories.Interfaces
         Task<ExecutionDashboardStatsModel> GetExecutionDashboardStatsAsync(
             int environmentId,
             int executionTypeId,
+            Guid userId,
+            bool canViewAll);
+
+        Task<ExecutionHistoryDetailsDto?> GetExecutionHistoryDetailsByTypeAsync(
+            int executionId,
             Guid userId,
             bool canViewAll);
 

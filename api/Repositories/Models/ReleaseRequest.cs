@@ -29,5 +29,7 @@
         public Guid CreatedBy { get; set; }
 
         public Guid ModifiedBy { get; set; }
+
+        public ReleaseWorkflowDto? Workflow { get; set; }
     }
 }

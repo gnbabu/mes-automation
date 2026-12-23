@@ -40,7 +40,7 @@ import {
 import { DataGridComponent } from 'app/core/components/data-grid/data-grid.component';
 import { AppDropdownComponent } from 'app/core/components/app-dropdown/app-dropdown.component';
 import { forkJoin, map } from 'rxjs';
-import { TestScreenshotGalleryComponent } from '../test-case-execution-panel/test-screenshot-gallery/test-screenshot-gallery.component';
+import { TestScreenshotGalleryComponent } from '../test-case-execution-panel/test-case-execution-history/components/test-screenshot-gallery/test-screenshot-gallery.component';
 import { ExecutionLogsViewerComponent } from 'app/common-components/execution-logs-viewer/execution-logs-viewer.component';
 import { ExecutionLogsDialogComponent } from 'app/common-modals/execution-logs-dialog/execution-logs-dialog.component';
 import { pairBadgeTextColor } from 'app/core/utils/badge-class.util';

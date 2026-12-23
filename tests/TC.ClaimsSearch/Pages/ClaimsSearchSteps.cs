@@ -7,7 +7,7 @@ using TestDataModels;
 namespace TC.ClaimsSearch.Pages
 {
     public enum ClaimsSearchOutcome { Found, NoResults, Timeout }
-
+  
     public class ClaimsSearchResult
     {
         public ClaimsSearchOutcome Outcome { get; init; }
@@ -22,6 +22,7 @@ namespace TC.ClaimsSearch.Pages
 
     public class ClaimsSearchSteps
     {
+        private readonly TimeSpan _timeout;
         private static readonly TimeSpan SearchTimeout = TimeSpan.FromSeconds(60);
         private readonly IWebDriver _driver;
 
@@ -44,9 +45,14 @@ namespace TC.ClaimsSearch.Pages
 
             Page.WaitUntilElementIsVisible();
         }
-
+        public void Settle()
+        {
+            Thread.Sleep(250);
+            PageHelper.WaitForPostback(_driver, _timeout);
+        }
         public ClaimsSearchResult Search(ClaimsScenario s)
         {
+            Settle();
             var page = Page;
             page.SetPayerName(s.PayerName);
 

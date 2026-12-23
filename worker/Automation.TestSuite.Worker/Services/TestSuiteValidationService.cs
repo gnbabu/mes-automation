@@ -3,7 +3,6 @@ using Automation.TestSuite.Worker.Models;
 using Automation.TestSuite.Worker.Services.Interfaces;
 using Microsoft.Extensions.Logging;
 using System.Reflection;
-using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Automation.TestSuite.Worker.Services
@@ -39,11 +38,9 @@ namespace Automation.TestSuite.Worker.Services
                 //
                 // MANIFEST VALIDATION
                 //
-
-                var manifestPath =
-                    Path.Combine(
-                        extractionFolder,
-                        "testsuite-manifest.json");
+                var manifestPath = Path.Combine(
+                    extractionFolder,
+                    "testsuite-manifest.json");
 
                 if (!File.Exists(manifestPath))
                 {
@@ -55,18 +52,16 @@ namespace Automation.TestSuite.Worker.Services
                     "Manifest located: {ManifestPath}",
                     manifestPath);
 
-                var manifestJson =
-                    await File.ReadAllTextAsync(
-                        manifestPath,
-                        cancellationToken);
+                var manifestJson = await File.ReadAllTextAsync(
+                    manifestPath,
+                    cancellationToken);
 
-                var manifest =
-                    JsonSerializer.Deserialize<TestSuiteManifest>(
-                        manifestJson,
-                        new JsonSerializerOptions
-                        {
-                            PropertyNameCaseInsensitive = true
-                        });
+                var manifest = JsonSerializer.Deserialize<TestSuiteManifest>(
+                    manifestJson,
+                    new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    });
 
                 if (manifest == null)
                 {
@@ -74,29 +69,25 @@ namespace Automation.TestSuite.Worker.Services
                         "Manifest could not be parsed.");
                 }
 
-                if (string.IsNullOrWhiteSpace(
-                        manifest.TestSuiteName))
+                if (string.IsNullOrWhiteSpace(manifest.TestSuiteName))
                 {
                     throw new ValidationFailedException(
                         "Manifest TestSuiteName is required.");
                 }
 
-                if (string.IsNullOrWhiteSpace(
-                        manifest.Version))
+                if (string.IsNullOrWhiteSpace(manifest.Version))
                 {
                     throw new ValidationFailedException(
                         "Manifest Version is required.");
                 }
 
-                if (string.IsNullOrWhiteSpace(
-                        manifest.EntryAssembly))
+                if (string.IsNullOrWhiteSpace(manifest.EntryAssembly))
                 {
                     throw new ValidationFailedException(
                         "Manifest EntryAssembly is required.");
                 }
 
-                if (string.IsNullOrWhiteSpace(
-                        manifest.EntryType))
+                if (string.IsNullOrWhiteSpace(manifest.EntryType))
                 {
                     throw new ValidationFailedException(
                         "Manifest EntryType is required.");
@@ -120,11 +111,9 @@ namespace Automation.TestSuite.Worker.Services
                 //
                 // ENTRY ASSEMBLY VALIDATION
                 //
-
-                var entryAssemblyPath =
-                    Path.Combine(
-                        extractionFolder,
-                        manifest.EntryAssembly);
+                var entryAssemblyPath = Path.Combine(
+                    extractionFolder,
+                    manifest.EntryAssembly);
 
                 if (!File.Exists(entryAssemblyPath))
                 {
@@ -137,62 +126,14 @@ namespace Automation.TestSuite.Worker.Services
                     manifest.EntryAssembly);
 
                 //
-                // ENTRY TYPE VALIDATION
-                //
-
-                Assembly assembly;
-
-                try
-                {
-                    assembly = Assembly.LoadFrom(
-                        entryAssemblyPath);
-                }
-                catch (Exception ex)
-                {
-                    throw new ValidationFailedException(
-                        $"Unable to load assembly '{manifest.EntryAssembly}'.",
-                        ex);
-                }
-
-                var entryTypes =
-                    assembly
-                        .GetTypes()
-                        .Where(t =>
-                            string.Equals(
-                                t.Namespace,
-                                manifest.EntryType,
-                                StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-
-                if (!entryTypes.Any())
-                {
-                    var availableTypes =
-                        string.Join(
-                            ", ",
-                            assembly.GetTypes()
-                                    .Select(t => t.FullName));
-
-                    throw new ValidationFailedException(
-                        $"No types were found in namespace '{manifest.EntryType}'. " +
-                        $"Available types: {availableTypes}");
-                }
-
-                _logger.LogInformation(
-                    "Entry namespace validated: {EntryType}. Found {TypeCount} type(s).",
-                    manifest.EntryType,
-                    entryTypes.Count);
-
-                //
                 // DLL VALIDATION
                 //
+                var dllFiles = Directory.GetFiles(
+                    extractionFolder,
+                    "*.dll",
+                    SearchOption.AllDirectories);
 
-                var dllFiles =
-                    Directory.GetFiles(
-                        extractionFolder,
-                        "*.dll",
-                        SearchOption.AllDirectories);
-
-                if (!dllFiles.Any())
+                if (dllFiles.Length == 0)
                 {
                     throw new ValidationFailedException(
                         $"No DLL files found for TestSuiteId {testSuite.TestSuiteId}");
@@ -210,11 +151,75 @@ namespace Automation.TestSuite.Worker.Services
                         dll);
                 }
 
+                //
+                // ENTRY TYPE VALIDATION - METADATA ONLY
+                //
+                var runtimeDirectory =
+                    Path.GetDirectoryName(typeof(object).Assembly.Location);
+
+                if (string.IsNullOrWhiteSpace(runtimeDirectory))
+                {
+                    throw new ValidationFailedException(
+                        "Unable to determine .NET runtime assembly directory.");
+                }
+
+                var runtimeAssemblies = Directory.GetFiles(
+                    runtimeDirectory,
+                    "*.dll");
+
+                var resolverPaths = runtimeAssemblies
+                    .Concat(dllFiles)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                var resolver = new PathAssemblyResolver(
+                    resolverPaths);
+
+                using var metadataContext =
+                    new MetadataLoadContext(resolver);
+
+                var assembly = metadataContext.LoadFromAssemblyPath(
+                    entryAssemblyPath);
+
+                var entryTypes = assembly
+                    .GetTypes()
+                    .Where(t =>
+                        string.Equals(
+                            t.Namespace,
+                            manifest.EntryType,
+                            StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (entryTypes.Count == 0)
+                {
+                    var availableTypes = string.Join(
+                        ", ",
+                        assembly.GetTypes()
+                            .Select(t => t.FullName));
+
+                    throw new ValidationFailedException(
+                        $"No types were found in namespace '{manifest.EntryType}'. " +
+                        $"Available types: {availableTypes}");
+                }
+
+                _logger.LogInformation(
+                    "Entry namespace validated: {EntryType}. Found {TypeCount} type(s).",
+                    manifest.EntryType,
+                    entryTypes.Count);
+
+                //
+                // VALIDATION SUCCESS
+                //
                 _logger.LogInformation(
                     "Validation completed successfully for TestSuiteId {TestSuiteId}",
                     testSuite.TestSuiteId);
             }
             catch (ValidationFailedException)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }

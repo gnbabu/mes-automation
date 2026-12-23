@@ -1,4 +1,5 @@
-﻿using Automation.Execution.Worker.Interfaces;
+﻿using Automation.Execution.Worker.Helpers;
+using Automation.Execution.Worker.Interfaces;
 using Automation.Execution.Worker.Models;
 using Automation.Execution.Worker.TestRunner;
 using Microsoft.Extensions.Options;
@@ -21,6 +22,8 @@ namespace Automation.Execution.Worker.Workers
 
         private readonly ExecutionRunScheduler _scheduler;
 
+        private readonly IOptions<TestRuntimeSettings> _runtimeSettings;
+
         private readonly SemaphoreSlim _concurrencyLimiter;
 
         public ImmediateExecutionWorker(
@@ -28,6 +31,7 @@ namespace Automation.Execution.Worker.Workers
             ILogger<ImmediateExecutionWorker> logger,
             IConfiguration configuration,
             IRabbitMqClient rabbitMqClient,
+            IOptions<TestRuntimeSettings> runtimeSettings,
             IOptions<RabbitMqOptions> rabbitMqOptions)
         {
             _serviceProvider =
@@ -47,6 +51,8 @@ namespace Automation.Execution.Worker.Workers
                     "TestExecution:MaxParallelRuns",
                     1);
 
+            _runtimeSettings = runtimeSettings;
+
             _scheduler =
                 new ExecutionRunScheduler(
                     maxParallelRuns);
@@ -60,6 +66,14 @@ namespace Automation.Execution.Worker.Workers
         protected override async Task ExecuteAsync(
             CancellationToken stoppingToken)
         {
+
+            //
+            // INITIALIZE RUNTIME DIRECTORIES
+            //
+            TestRuntimeDirectoryInitializer.Initialize(
+                _runtimeSettings,
+                _logger);
+
             var exchange =
                 _rabbitMqOptions.Exchange;
 
@@ -349,35 +363,50 @@ namespace Automation.Execution.Worker.Workers
             }
         }
 
+
         private async Task ProcessExecutionAsync(
-            Automation.Execution.Worker.Models.Execution execution,
-            CancellationToken cancellationToken)
+    Automation.Execution.Worker.Models.Execution execution,
+    CancellationToken cancellationToken)
         {
             using var scope =
                 _serviceProvider.CreateScope();
 
             var executionRepository =
                 scope.ServiceProvider
-                    .GetRequiredService<
-                        IExecutionRepository>();
+                    .GetRequiredService<IExecutionRepository>();
+
+            bool executionClaimed = false;
+
+            // ***** NEW: Track whether this is a Workflow Release.
+            bool isWorkflowRelease = false;
+
+            // ***** NEW: Resolve workflow before claiming execution.
+            // If SQL fails here, execution remains Queued.
+            // RabbitMQ can retry without losing the execution.
+            if (execution.ExecutionTypeId == ExecutionType.Release)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var workflow =
+                    await executionRepository.GetReleaseWorkflowAsync(
+                        execution.EntityId);
+
+                isWorkflowRelease =
+                    workflow?.IsEnabled == true;
+            }
 
             try
             {
-                cancellationToken
-                    .ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
 
                 /*
-                 * The database claim must atomically update:
+                 * Atomically claim:
                  *
-                 * Queued → In Progress
-                 *
-                 * and return false if another consumer already
-                 * claimed the execution.
+                 * Queued -> InProgress
                  */
                 var claimed =
-                    await executionRepository
-                        .TryMarkInProgressAsync(
-                            execution.ExecutionId);
+                    await executionRepository.TryMarkInProgressAsync(
+                        execution.ExecutionId);
 
                 if (!claimed)
                 {
@@ -388,15 +417,15 @@ namespace Automation.Execution.Worker.Workers
                     return;
                 }
 
+                executionClaimed = true;
+
                 await LogInformationAsync(
                     $"Execution started. " +
                     $"ExecutionId={execution.ExecutionId}, " +
                     $"Type={execution.ExecutionTypeId}, " +
                     $"EntityId={execution.EntityId}");
 
-                switch (
-                    (ExecutionType)
-                    execution.ExecutionTypeId)
+                switch ((ExecutionType)execution.ExecutionTypeId)
                 {
                     case ExecutionType.Release:
 
@@ -420,11 +449,11 @@ namespace Automation.Execution.Worker.Workers
 
                         await ProcessTestCaseAsync(
                             execution,
+                            execution.EntityId,
                             cancellationToken);
 
-                        await executionRepository
-                            .MarkCompletedAsync(
-                                execution.ExecutionId);
+                        await executionRepository.MarkCompletedAsync(
+                            execution.ExecutionId);
 
                         await LogInformationAsync(
                             $"Test Case execution completed. " +
@@ -438,38 +467,43 @@ namespace Automation.Execution.Worker.Workers
                             $"Unsupported ExecutionTypeId " +
                             $"{execution.ExecutionTypeId}.");
                 }
-
-                /*
-                 * Evaluate only after this execution has been
-                 * processed. This allows Test Case completion
-                 * to roll up to Test Suite and Release parents.
-                 *
-                 * The current repository method evaluates all
-                 * eligible parents. We can later narrow this to
-                 * a ParentExecutionId-specific method.
-                 */
-                await executionRepository
-                    .EvaluateParentExecutionsAsync();
             }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
             {
+                // ***** PRESERVED: Do not overwrite interrupted execution status.
                 throw;
             }
             catch (Exception ex)
             {
                 _logger.LogError(
                     ex,
-                    "Execution failed. " +
-                    "ExecutionId={ExecutionId}",
-                    execution.ExecutionId);
+                    "Execution processing failed. " +
+                    "ExecutionId={ExecutionId}, " +
+                    "ExecutionTypeId={ExecutionTypeId}",
+                    execution.ExecutionId,
+                    execution.ExecutionTypeId);
 
-                await executionRepository
-                    .MarkFailedAsync(
+                // ***** NEW: Preserve Workflow Release for reconciliation.
+                if (executionClaimed && isWorkflowRelease)
+                {
+                    await LogErrorAsync(
+                        $"Workflow Release initialization failed. " +
+                        $"ReleaseExecutionId={execution.ExecutionId}. " +
+                        "Execution remains InProgress for recovery.",
+                        ex);
+
+                    // ***** NEW: Do not mark Workflow Release Failed.
+                    // Reconciliation will resume the InProgress execution.
+                    return;
+                }
+
+                // ***** PRESERVED: Standard Execution and TestCase failures.
+                if (executionClaimed)
+                {
+                    await executionRepository.MarkFailedAsync(
                         execution.ExecutionId);
-
-                await executionRepository
-                    .EvaluateParentExecutionsAsync();
+                }
 
                 await LogErrorAsync(
                     $"Execution failed. " +
@@ -478,6 +512,34 @@ namespace Automation.Execution.Worker.Workers
 
                 throw;
             }
+            finally
+            {
+                if (
+                    executionClaimed &&
+                    execution.ExecutionTypeId == ExecutionType.TestCase
+                )
+                {
+                    try
+                    {
+                        await executionRepository
+                            .CompleteTestDataPoolReservationsAsync(
+                                execution.ExecutionId);
+
+                        _logger.LogInformation(
+                            "Test Data Pool reservations completed. " +
+                            "ExecutionId={ExecutionId}",
+                            execution.ExecutionId);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(
+                            ex,
+                            "Failed to complete Test Data Pool reservations. " +
+                            "ExecutionId={ExecutionId}",
+                            execution.ExecutionId);
+                    }
+                }
+            }
         }
 
         private async Task ProcessReleaseAsync(
@@ -485,63 +547,164 @@ namespace Automation.Execution.Worker.Workers
             IExecutionRepository executionRepository,
             CancellationToken cancellationToken)
         {
-            _logger.LogInformation(
-                "Processing Release Execution. " +
-                "ExecutionId={ExecutionId}, " +
-                "ReleaseId={EntityId}, " +
-                "IsExpanded={IsExpanded}",
-                execution.ExecutionId,
-                execution.EntityId,
-                execution.IsExpanded);
+            cancellationToken.ThrowIfCancellationRequested();
 
-            if (execution.IsExpanded)
+            await LogInformationAsync(
+                $"Processing Release execution. " +
+                $"ExecutionId={execution.ExecutionId}, " +
+                $"ReleaseId={execution.EntityId}");
+
+            var workflow =
+                await executionRepository.GetReleaseWorkflowAsync(
+                    execution.EntityId);
+
+            if (workflow?.IsEnabled == true)
             {
-                await LogInformationAsync(
-                    $"Release execution was already expanded. " +
-                    $"ExecutionId={execution.ExecutionId}");
+                await ProcessWorkflowReleaseAsync(
+                    execution,
+                    cancellationToken);
 
                 return;
             }
 
-            await LogInformationAsync(
-                $"Creating child Test Suite executions " +
-                $"for ReleaseId={execution.EntityId}");
-
-            /*
-             * This method now returns the created child
-             * ExecutionIds rather than only a count.
-             */
-            var childExecutionIds =
-                await executionRepository
-                    .CreateReleaseChildrenAsync(
-                        execution.ExecutionId);
-
-            await executionRepository
-                .MarkExpandedAsync(
+            if (!execution.IsExpanded)
+            {
+                await executionRepository.CreateReleaseChildrenAsync(
                     execution.ExecutionId);
 
-            if (childExecutionIds.Count == 0)
-            {
-                await LogInformationAsync(
-                    $"ReleaseId={execution.EntityId} contains " +
-                    "no active Test Suites. Marking execution complete.");
-
-                await executionRepository
-                    .MarkCompletedAsync(
-                        execution.ExecutionId);
-
-                return;
+                await executionRepository.MarkExpandedAsync(
+                    execution.ExecutionId);
             }
 
-            await PublishChildExecutionsAsync(
-                execution.ExecutionId,
-                childExecutionIds,
-                cancellationToken);
+            var testCases =
+                await executionRepository.GetExecutionTestCasesAsync(
+                    execution.ExecutionId);
+
+            if (testCases.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Release execution contains no Test Cases. " +
+                    $"ExecutionId={execution.ExecutionId}, " +
+                    $"ReleaseId={execution.EntityId}");
+            }
 
             await LogInformationAsync(
-                $"Created and published " +
-                $"{childExecutionIds.Count} Test Suite " +
-                $"execution(s) for ReleaseId={execution.EntityId}.");
+                $"Release Test Cases loaded. " +
+                $"ExecutionId={execution.ExecutionId}, " +
+                $"TestCaseCount={testCases.Count}");
+
+            foreach (var testCase in testCases)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var claimed =
+                    await executionRepository.TryMarkTestCaseInProgressAsync(
+                        testCase.ExecutionTestCaseId);
+
+                if (!claimed)
+                {
+                    await LogInformationAsync(
+                        $"Test Case already claimed or processed. " +
+                        $"ExecutionId={execution.ExecutionId}, " +
+                        $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}");
+
+                    continue;
+                }
+
+                try
+                {
+                    await ProcessTestCaseAsync(
+                        execution,
+                        testCase.TestCaseAssignmentId,
+                        cancellationToken,
+                        testCase.ExecutionTestCaseId);
+
+                    var completed =
+                        await executionRepository.CompleteExecutionTestCaseAsync(
+                            testCase.ExecutionTestCaseId,
+                            (int)ExecutionStatus.Completed);
+
+                    if (!completed)
+                    {
+                        throw new InvalidOperationException(
+                            $"Unable to mark Test Case Completed. " +
+                            $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}");
+                    }
+
+                    await LogInformationAsync(
+                        $"Release Test Case completed. " +
+                        $"ExecutionId={execution.ExecutionId}, " +
+                        $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}");
+                }
+                catch (OperationCanceledException)
+                    when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    await LogErrorAsync(
+                        $"Release Test Case failed. " +
+                        $"ExecutionId={execution.ExecutionId}, " +
+                        $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}",
+                        ex);
+
+                    var failed =
+                        await executionRepository.CompleteExecutionTestCaseAsync(
+                            testCase.ExecutionTestCaseId,
+                            (int)ExecutionStatus.Failed);
+
+                    if (!failed)
+                    {
+                        throw new InvalidOperationException(
+                            $"Unable to mark Test Case Failed. " +
+                            $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}",
+                            ex);
+                    }
+                }
+            }
+
+            var completion =
+                await executionRepository.EvaluateRootCompletionAsync(
+                    execution.ExecutionId);
+
+            await LogInformationAsync(
+                $"Release execution evaluated. " +
+                $"ExecutionId={execution.ExecutionId}, " +
+                $"IsFinalized={completion.IsFinalized}, " +
+                $"ExecutionStatusId={completion.ExecutionStatusId}");
+        }
+
+        private async Task ProcessWorkflowReleaseAsync(
+            Automation.Execution.Worker.Models.Execution execution,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            using var scope =
+                _serviceProvider.CreateScope();
+
+            var workflowExecutionService =
+                scope.ServiceProvider
+                    .GetRequiredService<IWorkflowExecutionService>();
+
+            await LogInformationAsync(
+                $"Starting Workflow Release execution. " +
+                $"ExecutionId={execution.ExecutionId}, " +
+                $"ReleaseId={execution.EntityId}");
+
+            var result =
+                await workflowExecutionService.ExecuteAsync(
+                    execution.ExecutionId,
+                    cancellationToken);
+
+            await LogInformationAsync(
+                $"Workflow Release execution processed. " +
+                $"ExecutionId={execution.ExecutionId}, " +
+                $"WorkflowState={result.WorkflowState}, " +
+                $"IsFinalized={result.IsFinalized}, " +
+                $"RequiresRecovery={result.RequiresRecovery}, " +
+                $"ExecutedTestCaseCount={result.ExecutedTestCaseCount}");
         }
 
         private async Task ProcessTestSuiteAsync(
@@ -549,108 +712,121 @@ namespace Automation.Execution.Worker.Workers
             IExecutionRepository executionRepository,
             CancellationToken cancellationToken)
         {
-            _logger.LogInformation(
-                "Processing Test Suite Execution. " +
-                "ExecutionId={ExecutionId}, " +
-                "TestSuiteId={EntityId}, " +
-                "IsExpanded={IsExpanded}",
-                execution.ExecutionId,
-                execution.EntityId,
-                execution.IsExpanded);
-
-            if (execution.IsExpanded)
-            {
-                await LogInformationAsync(
-                    $"Test Suite execution was already expanded. " +
-                    $"ExecutionId={execution.ExecutionId}");
-
-                return;
-            }
+            cancellationToken.ThrowIfCancellationRequested();
 
             await LogInformationAsync(
-                $"Creating child Test Case executions " +
-                $"for TestSuiteId={execution.EntityId}");
+                $"Processing Test Suite execution. " +
+                $"ExecutionId={execution.ExecutionId}, " +
+                $"TestSuiteId={execution.EntityId}");
 
-            /*
-             * This method now returns the created child
-             * ExecutionIds rather than only a count.
-             */
-            var childExecutionIds =
-                await executionRepository
-                    .CreateTestSuiteChildrenAsync(
-                        execution.ExecutionId);
-
-            await executionRepository
-                .MarkExpandedAsync(
+            if (!execution.IsExpanded)
+            {
+                await executionRepository.CreateTestSuiteChildrenAsync(
                     execution.ExecutionId);
 
-            if (childExecutionIds.Count == 0)
-            {
-                await LogInformationAsync(
-                    $"TestSuiteId={execution.EntityId} contains " +
-                    "no active Test Cases. Marking execution complete.");
-
-                await executionRepository
-                    .MarkCompletedAsync(
-                        execution.ExecutionId);
-
-                return;
+                await executionRepository.MarkExpandedAsync(
+                    execution.ExecutionId);
             }
 
-            await PublishChildExecutionsAsync(
-                execution.ExecutionId,
-                childExecutionIds,
-                cancellationToken);
+            var testCases =
+                await executionRepository.GetExecutionTestCasesAsync(
+                    execution.ExecutionId);
+
+            if (testCases.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Test Suite execution contains no Test Cases. " +
+                    $"ExecutionId={execution.ExecutionId}, " +
+                    $"TestSuiteId={execution.EntityId}");
+            }
+
+            foreach (var testCase in testCases)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var claimed =
+                    await executionRepository.TryMarkTestCaseInProgressAsync(
+                        testCase.ExecutionTestCaseId);
+
+                if (!claimed)
+                {
+                    await LogInformationAsync(
+                        $"Test Case already claimed or processed. " +
+                        $"ExecutionId={execution.ExecutionId}, " +
+                        $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}");
+
+                    continue;
+                }
+
+                try
+                {
+                    await ProcessTestCaseAsync(
+                        execution,
+                        testCase.TestCaseAssignmentId,
+                        cancellationToken,
+                        testCase.ExecutionTestCaseId);
+
+                    var completed =
+                        await executionRepository.CompleteExecutionTestCaseAsync(
+                            testCase.ExecutionTestCaseId,
+                            (int)ExecutionStatus.Completed);
+
+                    if (!completed)
+                    {
+                        throw new InvalidOperationException(
+                            $"Unable to mark Test Case Completed. " +
+                            $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}");
+                    }
+
+                    await LogInformationAsync(
+                        $"Test Case completed successfully. " +
+                        $"ExecutionId={execution.ExecutionId}, " +
+                        $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}");
+                }
+                catch (OperationCanceledException)
+                    when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    await LogErrorAsync(
+                        $"Test Case execution failed. " +
+                        $"ExecutionId={execution.ExecutionId}, " +
+                        $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}",
+                        ex);
+
+                    var failed =
+                        await executionRepository.CompleteExecutionTestCaseAsync(
+                            testCase.ExecutionTestCaseId,
+                            (int)ExecutionStatus.Failed);
+
+                    if (!failed)
+                    {
+                        throw new InvalidOperationException(
+                            $"Unable to mark Test Case Failed. " +
+                            $"ExecutionTestCaseId={testCase.ExecutionTestCaseId}",
+                            ex);
+                    }
+                }
+            }
+
+            var completion =
+                await executionRepository.EvaluateRootCompletionAsync(
+                    execution.ExecutionId);
 
             await LogInformationAsync(
-                $"Created and published " +
-                $"{childExecutionIds.Count} Test Case " +
-                $"execution(s) for TestSuiteId={execution.EntityId}.");
-        }
-
-        private async Task PublishChildExecutionsAsync(
-            int parentExecutionId,
-            IReadOnlyList<int> childExecutionIds,
-            CancellationToken cancellationToken)
-        {
-            foreach (
-                var childExecutionId in childExecutionIds)
-            {
-                cancellationToken
-                    .ThrowIfCancellationRequested();
-
-                var messageId =
-                    Guid.NewGuid();
-
-                await RabbitMQPublisher
-                    .PublishExecutionQueuedAsync(
-                        _rabbitMqClient,
-                        _rabbitMqOptions.Exchange,
-                        _rabbitMqOptions.ExecutionRoutingKey,
-                        new ExecutionQueuedMessage
-                        {
-                            MessageId =
-                                messageId,
-
-                            ExecutionId =
-                                childExecutionId,
-
-                            CreatedDateTime =
-                                DateTime.UtcNow
-                        },
-                        cancellationToken);
-
-                await LogInformationAsync(
-                    $"Published child execution to RabbitMQ. " +
-                    $"ParentExecutionId={parentExecutionId}, " +
-                    $"ExecutionId={childExecutionId}, " +
-                    $"MessageId={messageId}");
-            }
+                $"Test Suite execution evaluated. " +
+                $"ExecutionId={execution.ExecutionId}, " +
+                $"IsFinalized={completion.IsFinalized}, " +
+                $"ExecutionStatusId={completion.ExecutionStatusId}");
         }
 
         private async Task ProcessTestCaseAsync(
             Automation.Execution.Worker.Models.Execution execution,
-            CancellationToken cancellationToken)
+            int testCaseAssignmentId,
+            CancellationToken cancellationToken,
+            int? executionTestCaseId = null)
         {
             using var scope =
                 _serviceProvider.CreateScope();
@@ -676,7 +852,7 @@ namespace Automation.Execution.Worker.Workers
                 await LogInformationAsync(
                     $"Loading Test Case execution metadata. " +
                     $"ExecutionId={execution.ExecutionId}, " +
-                    $"TestCaseAssignmentId={execution.EntityId}");
+                    $"TestCaseAssignmentId={testCaseAssignmentId}");
 
                 /*
                  * Test Case Execution.EntityId contains
@@ -685,7 +861,7 @@ namespace Automation.Execution.Worker.Workers
                 testCaseData =
                     await executionRepository
                         .GetTestCaseExecutionDataAsync(
-                            execution.EntityId);
+                            testCaseAssignmentId);
 
                 await LogInformationAsync(
                     $"Execution metadata loaded. " +
@@ -697,7 +873,7 @@ namespace Automation.Execution.Worker.Workers
                 await LogErrorAsync(
                     $"Failed to load Test Case metadata. " +
                     $"ExecutionId={execution.ExecutionId}, " +
-                    $"TestCaseAssignmentId={execution.EntityId}",
+                    $"TestCaseAssignmentId={testCaseAssignmentId}, ",
                     ex);
 
                 throw;
@@ -743,20 +919,10 @@ namespace Automation.Execution.Worker.Workers
                     "does not have an EntryMethod.");
             }
 
-            if (
-                string.IsNullOrWhiteSpace(
-                    testCaseData.EntryMethod)
-            )
-            {
-                throw new InvalidOperationException(
-                    $"TestCaseId={testCaseData.TestCaseId} " +
-                    "does not have an EntryMethod.");
-            }
-
             await LogInformationAsync(
                 $"Executing Test Case. " +
                 $"ExecutionId={execution.ExecutionId}, " +
-                $"TestCaseAssignmentId={execution.EntityId}, " +
+                $"TestCaseAssignmentId={testCaseAssignmentId}, " +
                 $"TestCaseId={testCaseData.TestCaseId}, " +
                 $"EntryAssembly={testCaseData.EntryAssembly}, " +
                 $"EntryClass={testCaseData.EntryClass}, " +
@@ -793,15 +959,18 @@ namespace Automation.Execution.Worker.Workers
                             ExecutionId =
                                 execution.ExecutionId,
 
+                            ExecutionTestCaseId = executionTestCaseId,
+
                             TestCaseAssignmentId =
-                                execution.EntityId,
+                                testCaseAssignmentId,
 
                             UseLoginAliases = true,
 
                             AccessToken =
                                 tokenGenerator
                                     .GenerateTestRunnerToken()
-                        });
+                        },
+                        cancellationToken);
             }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
@@ -911,7 +1080,8 @@ namespace Automation.Execution.Worker.Workers
                 await executionRepository
                     .SaveExecutionResultAsync(
                         execution.ExecutionId,
-                        executionResult);
+                        executionResult,
+                        executionTestCaseId);
 
                 await LogInformationAsync(
                     $"Execution result saved. " +

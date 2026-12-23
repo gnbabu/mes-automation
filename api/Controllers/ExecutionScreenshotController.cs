@@ -82,22 +82,6 @@ namespace AutomationAPI.Controllers
                 logger;
         }
 
-        /*
-         * POST:
-         *
-         * api/ExecutionScreenshot
-         *
-         * Content-Type:
-         * multipart/form-data
-         *
-         * Form fields:
-         *
-         * ExecutionId
-         * TestCaseAssignmentId
-         * TestCaseExecutionLogId (optional)
-         * Caption (optional)
-         * File
-         */
         [HttpPost]
         [RequestSizeLimit(MaximumFileSizeBytes)]
         public async Task<IActionResult> Upload(
@@ -119,6 +103,20 @@ namespace AutomationAPI.Controllers
             {
                 return BadRequest(
                     "TestCaseAssignmentId must be valid.");
+            }
+
+            if (request.ExecutionTestCaseId.HasValue &&
+                request.ExecutionTestCaseId.Value <= 0)
+            {
+                return BadRequest(
+                    "ExecutionTestCaseId must be greater than zero.");
+            }
+
+            if (request.WorkflowLeaseToken.HasValue &&
+                request.WorkflowLeaseToken.Value == Guid.Empty)
+            {
+                return BadRequest(
+                    "WorkflowLeaseToken is invalid.");
             }
 
             if (request.File == null || request.File.Length <= 0)
@@ -152,11 +150,21 @@ namespace AutomationAPI.Controllers
 
             try
             {
-                /*
-                 * Calculate SHA-256 before uploading.
-                 *
-                 * The hash is stored with Document metadata.
-                 */
+                var isValidExecutionContext =
+                    await _executionScreenshotRepository
+                        .ValidateExecutionContextAsync(
+                            request.ExecutionId,
+                            request.TestCaseAssignmentId,
+                            request.ExecutionTestCaseId,
+                            request.WorkflowLeaseToken,
+                            request.TestCaseExecutionLogId);
+
+                if (!isValidExecutionContext)
+                {
+                    return Conflict(
+                        "Execution context is invalid or workflow ownership has expired.");
+                }
+
                 string sha256Hash;
 
                 using (var sha256 = SHA256.Create())
@@ -195,9 +203,15 @@ namespace AutomationAPI.Controllers
                         "is not configured.");
                 }
 
+                var executionTestCaseFolder =
+                    request.ExecutionTestCaseId.HasValue
+                        ? request.ExecutionTestCaseId.Value.ToString()
+                        : "standalone";
+
                 var objectKey =
                     $"{screenshotPrefix.Trim('/')}/" +
                     $"{request.ExecutionId}/" +
+                    $"{executionTestCaseFolder}/" +
                     $"{request.TestCaseAssignmentId}/" +
                     fileName;
 
@@ -299,14 +313,6 @@ namespace AutomationAPI.Controllers
                             Guid.Empty
                     });
 
-                /*
-                 * Link:
-                 *
-                 * Execution
-                 * TestCaseAssignment
-                 * Optional execution log
-                 * Document/storage object
-                 */
                 var executionScreenshotId =
                     await _executionScreenshotRepository.InsertAsync(
                         new ExecutionScreenshot
@@ -314,8 +320,14 @@ namespace AutomationAPI.Controllers
                             ExecutionId =
                                 request.ExecutionId,
 
+                            ExecutionTestCaseId =
+                                request.ExecutionTestCaseId,
+
                             TestCaseAssignmentId =
                                 request.TestCaseAssignmentId,
+
+                            WorkflowLeaseToken =
+                                request.WorkflowLeaseToken,
 
                             TestCaseExecutionLogId =
                                 request.TestCaseExecutionLogId,

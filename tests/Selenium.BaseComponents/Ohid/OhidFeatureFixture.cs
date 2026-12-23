@@ -40,7 +40,7 @@ namespace Selenium.BaseComponents.Ohid
                     LogMessage = message,
                     LogLevel = TestCaseLogLevel.Info,
                     ExecutionStatus =
-                        ExecutionStatus.Running
+                        ExecutionStatus.InProgress
                 });
         }
     }

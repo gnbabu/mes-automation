@@ -1,0 +1,280 @@
+.pool-grid-container {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.pool-grid-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.pool-grid-header h6 {
+  color: #334155;
+}
+
+.pool-grid-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pool-btn,
+.pool-btn-primary {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pool-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+}
+
+.pool-btn:hover {
+  background: #f8fafc;
+}
+
+.pool-btn-primary {
+  border: 1px solid #6c3483;
+  background: #6c3483;
+  color: #ffffff;
+}
+
+.pool-btn-primary:hover {
+  background: #592a6c;
+}
+
+.pool-btn:disabled,
+.pool-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pool-grid-search {
+  max-width: 420px;
+  margin-bottom: 14px;
+}
+
+.pool-grid-search .input-group-text {
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.pool-grid-table {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.pool-grid-table table {
+  min-width: max-content;
+}
+
+.pool-grid-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 11px 12px;
+  white-space: nowrap;
+}
+
+.pool-grid-table td {
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.row-number {
+  color: #64748b;
+  width: 40px;
+}
+
+.pool-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 50px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pool-status.available {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pool-status.reserved {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.pool-status.consumed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.record-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.record-actions button {
+  border: none;
+  background: transparent;
+  color: #6c3483;
+  font-size: 1rem;
+}
+
+.record-actions button.delete-action {
+  color: #b91c1c;
+}
+
+.record-actions button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pool-grid-empty {
+  padding: 30px 20px;
+  text-align: center;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.pool-grid-empty i {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 1.8rem;
+  color: #94a3b8;
+}
+
+.pool-grid-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+
+.pool-record-editor {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid #d6c3e6;
+  border-radius: 10px;
+  background: #faf7ff;
+}
+
+.pool-editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.pool-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(220px, 1fr)
+  );
+  gap: 14px;
+}
+
+.pool-editor-field .form-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.pool-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 576px) {
+  .pool-grid-pagination {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pool-grid-search {
+    max-width: 100%;
+  }
+
+  .pool-editor-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =====================================================
+   Reset All Button
+===================================================== */
+
+.pool-btn-reset {
+  min-height: 36px;
+  padding: 6px 12px;
+
+  border: 1px solid #d97706;
+  border-radius: 7px;
+
+  background: #fffbeb;
+  color: #92400e;
+
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pool-btn-reset:hover:not(:disabled) {
+  background: #fef3c7;
+  border-color: #b45309;
+}
+
+.pool-btn-reset:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =====================================================
+   Individual Reset Button
+===================================================== */
+
+.record-actions button.reset-action {
+  color: #d97706;
+}
+
+.record-actions button.reset-action:hover:not(:disabled) {
+  color: #92400e;
+}
+
+.record-actions button.reset-action:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

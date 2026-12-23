@@ -4,7 +4,7 @@ using Selenium.BaseComponents.Pages;
 using SeleniumExtensions.Extensions;
 using Selenium.BaseComponents.Utilities;
 using OpenQA.Selenium;
-using TC.ProviderDataEntry.Models;
+using TestDataModels;
 using SeleniumExtensions.Configurations;
 using Selenium.BaseComponents.Data;
 
@@ -55,7 +55,7 @@ namespace TC.ProviderDataEntry.Pages.Registration
         {
             get
             {
-                return webDriver.CreateSmartElement(By.XPath($"//a[@title='Provider Search']")).Element;
+                return webDriver.CreateSmartElement(By.XPath("//nav[@aria-label='Left Sidebar Menu']//a[normalize-space()='Provider Search']")).Element;
             }
         }
 

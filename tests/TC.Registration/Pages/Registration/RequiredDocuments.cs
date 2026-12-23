@@ -3,7 +3,7 @@ using Selenium.BaseComponents.Pages;
 using SeleniumExtensions.Extensions;
 using Selenium.BaseComponents.Utilities;
 using OpenQA.Selenium;
-using TC.ProviderDataEntry.Models;
+using TestDataModels;
 using SeleniumExtensions.Configurations;
 
 namespace TC.ProviderDataEntry.Pages.Registration
@@ -35,6 +35,22 @@ namespace TC.ProviderDataEntry.Pages.Registration
 
         #region Required Documents
 
+        public bool isRequiredMessageAppear
+        {
+            get
+            {
+                return Selenium.BaseComponents.Utilities.PageHelper.IsElementExist(webDriver, By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired"));
+            }
+        }
+
+
+        public IWebElement RequiredMessage
+        {
+            get
+            {
+                return webDriver.CreateSmartElement(By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired")).Element;
+            }
+        }
         public IWebElement? RegistrationTitle
         {
             get
@@ -86,7 +102,7 @@ namespace TC.ProviderDataEntry.Pages.Registration
         public void SetRequiredDocument(RequiredDocumentsDTO document)
         {
             if (!string.IsNullOrEmpty(document.FilePath))
-                FileUpload.Set(document.FilePath, true);
+                FileUpload.Set(TC.ProviderDataEntry.Utilities.Helper.ResolveTestFile(document.FilePath), true);
 
             if (!string.IsNullOrEmpty(document.Name))
                 FileName.Set(document.Name, true);

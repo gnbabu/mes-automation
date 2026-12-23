@@ -12,7 +12,14 @@ namespace AutomationAPI.Repositories.TestRunner
     // one shared instance for the process lifetime is the documented, supported usage.
     public static class NUnitEngineHelper
     {
-        private static readonly Lazy<ITestEngine> _engine = new(() => TestEngineActivator.CreateInstance());
+        private static readonly Lazy<ITestEngine> _engine = new(() =>
+        {
+            var engine = TestEngineActivator.CreateInstance();
+
+            engine.InternalTraceLevel = InternalTraceLevel.Off;
+
+            return engine;
+        });
 
         public static ITestEngine Engine => _engine.Value;
 
@@ -32,17 +39,75 @@ namespace AutomationAPI.Repositories.TestRunner
         // spawning a process just to explore.
         public static XmlNode Explore(string dllPath)
         {
-            var lastWriteUtc = File.GetLastWriteTimeUtc(dllPath);
+            var lastWriteUtc =
+                File.GetLastWriteTimeUtc(dllPath);
 
-            if (_exploreCache.TryGetValue(dllPath, out var cached) && cached.LastWriteUtc == lastWriteUtc)
+            if (_exploreCache.TryGetValue(
+                dllPath,
+                out var cached)
+                &&
+                cached.LastWriteUtc == lastWriteUtc)
+            {
                 return cached.Xml;
+            }
 
             var package = new TestPackage(dllPath);
-            package.AddSetting(EnginePackageSettings.ProcessModel, "InProcess");
+
+            package.AddSetting(
+                EnginePackageSettings.ProcessModel,
+                "InProcess");
+
             using var runner = Engine.GetRunner(package);
+
             var xml = runner.Explore(TestFilter.Empty);
 
-            _exploreCache[dllPath] = (lastWriteUtc, xml);
+            var assemblyNode = xml.SelectSingleNode(
+                "//test-suite[@type='Assembly']");
+
+            var runState =
+                assemblyNode?.Attributes?["runstate"]?.Value;
+
+            var testCaseCount =
+                assemblyNode?.Attributes?["testcasecount"]?.Value;
+
+            var skipReason =
+                assemblyNode?
+                    .SelectSingleNode(
+                        "properties/property[@name='_SKIPREASON']")
+                    ?.Attributes?["value"]?.Value;
+
+            /*
+             * Do not cache failed discovery results.
+             */
+            if (string.Equals(
+                runState,
+                "NotRunnable",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                Console.WriteLine(
+                    $"NUnit discovery not runnable: {dllPath}");
+
+                Console.WriteLine(
+                    $"Reason: {skipReason}");
+
+                return xml;
+            }
+
+            /*
+             * Cache successful discovery results.
+             *
+             * Assemblies containing no tests can still
+             * return zero test cases without a load failure.
+             */
+            _exploreCache[dllPath] = (
+                lastWriteUtc,
+                xml);
+
+            Console.WriteLine(
+                $"NUnit discovery completed: " +
+                $"{Path.GetFileName(dllPath)}, " +
+                $"TestCases={testCaseCount}");
+
             return xml;
         }
 
@@ -133,6 +198,22 @@ namespace AutomationAPI.Repositories.TestRunner
             var runstate = assemblyNode?.Attributes?["runstate"]?.Value;
             var label = assemblyNode?.Attributes?["label"]?.Value;
             return runstate == "NotRunnable" || label == "Invalid";
+        }
+
+        public static List<string> GetRequiredLogins(XmlNode testCaseNode)
+        {
+            if (testCaseNode == null)
+                return new List<string>();
+
+            return testCaseNode
+                .SelectNodes("./properties/property[@name='RequiredLogin']")?
+                .Cast<XmlNode>()
+                .Select(node => node.Attributes?["value"]?.Value)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(value => value!.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList()
+                ?? new List<string>();
         }
     }
 }

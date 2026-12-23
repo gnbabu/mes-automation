@@ -1,0 +1,261 @@
+<div class="pool-grid-container">
+
+    <!-- Header -->
+    <div class="pool-grid-header">
+
+        <div>
+            <h6 class="mb-1 fw-bold">
+                <i class="bi bi-table me-2"></i>
+                Manage Pool Records
+            </h6>
+
+            <div class="small text-muted">
+                {{ totalRecords }} records
+            </div>
+        </div>
+
+        <div class="pool-grid-actions">
+
+            <button type="button" class="pool-btn" (click)="loadRecords()" [disabled]="loading">
+                <i class="bi bi-arrow-clockwise me-1"></i>
+                Refresh
+            </button>
+
+            <button type="button" class="pool-btn-primary" *ngIf="canCreate" (click)="addRecord()">
+                <i class="bi bi-plus-lg me-1"></i>
+                Add Record
+            </button>
+
+            <!-- Reset All Records -->
+            <button type="button" class="pool-btn-reset" *ngIf="canReset" [disabled]="
+    resettingAll ||
+    resettingRecordId !== null ||
+    saving ||
+    loading ||
+    totalRecords === 0
+  " (click)="resetAllRecords()">
+
+                <i class="bi bi-arrow-counterclockwise me-1" *ngIf="!resettingAll">
+                </i>
+
+                <span class="spinner-border spinner-border-sm me-1" *ngIf="resettingAll">
+                </span>
+
+                {{ resettingAll ? 'Resetting...' : 'Reset All to Available' }}
+
+            </button>
+
+        </div>
+    </div>
+
+    <!-- Search -->
+    <div class="pool-grid-search">
+
+        <div class="input-group">
+
+            <span class="input-group-text">
+                <i class="bi bi-search"></i>
+            </span>
+
+            <input type="text" class="form-control" placeholder="Search by record key..." [(ngModel)]="search"
+                (keyup.enter)="onSearch()" />
+
+            <button type="button" class="pool-btn" (click)="onSearch()">
+                Search
+            </button>
+
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="text-muted small my-3" *ngIf="loading">
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        Loading records...
+    </div>
+
+    <!-- Error -->
+    <div class="alert alert-danger py-2" *ngIf="error" role="alert">
+        {{ error }}
+    </div>
+
+    <!-- Records Grid -->
+    <div class="table-responsive pool-grid-table" *ngIf="!loading && records.length > 0">
+
+        <table class="table table-sm align-middle mb-0">
+
+            <thead>
+                <tr>
+                    <th>#</th>
+
+                    <th *ngFor="let field of fields">
+                        {{ field }}
+                    </th>
+
+                    <th>Status</th>
+
+                    <th class="text-end">
+                        Actions
+                    </th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr *ngFor="
+            let record of records;
+            let i = index;
+            trackBy: trackByRecordId
+          ">
+
+                    <td class="row-number">
+                        {{ (pageNumber - 1) * pageSize + i + 1 }}
+                    </td>
+
+                    <td *ngFor="let field of fields">
+                        {{ getFieldValue(record, field) }}
+                    </td>
+
+                    <td>
+                        <span class="pool-status" [ngClass]="{
+                available: record.status === 'Available',
+                reserved: record.status === 'Reserved',
+                consumed: record.status === 'Consumed'
+              }">
+                            {{ record.status }}
+                        </span>
+                    </td>
+
+                    <td class="text-end">
+
+                        <div class="record-actions">
+
+                            <button type="button" title="Edit record" *ngIf="canEdit"
+                                [disabled]="record.status !== 'Available'" (click)="editRecord(record)">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+
+                            <button type="button" title="Delete record" class="delete-action" *ngIf="canDelete"
+                                [disabled]="record.status !== 'Available'" (click)="deleteRecord(record)">
+                                <i class="bi bi-trash"></i>
+                            </button>
+
+                            <!-- Reset Individual Record -->
+                            <button type="button" class="reset-action" title="Reset record to Available"
+                                *ngIf="canReset && record.status !== 'Available'" [disabled]="
+    resettingAll ||
+    resettingRecordId !== null ||
+    saving ||
+    !record.isActive
+  " (click)="resetRecord(record)">
+
+                                <i class="bi bi-arrow-counterclockwise"
+                                    *ngIf="resettingRecordId !== record.testDataPoolRecordId">
+                                </i>
+
+                                <span class="spinner-border spinner-border-sm"
+                                    *ngIf="resettingRecordId === record.testDataPoolRecordId">
+                                </span>
+
+                            </button>
+
+                            <span
+                                class="small text-muted"
+                                *ngIf="!canEdit && !canDelete && !canReset">
+                                View only
+                            </span>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+            </tbody>
+        </table>
+
+    </div>
+
+    <!-- Empty State -->
+    <div class="pool-grid-empty" *ngIf="!loading && !error && records.length === 0">
+
+        <i class="bi bi-inbox"></i>
+
+        <div>
+            No pool records found.
+        </div>
+
+    </div>
+
+    <!-- Pagination -->
+    <div class="pool-grid-pagination" *ngIf="totalRecords > 0">
+
+        <span>
+            Page {{ pageNumber }} of {{ totalPages }}
+        </span>
+
+        <div class="d-flex gap-2">
+
+            <button type="button" class="pool-btn" [disabled]="pageNumber <= 1 || loading" (click)="previousPage()">
+                Previous
+            </button>
+
+            <button type="button" class="pool-btn" [disabled]="pageNumber >= totalPages || loading"
+                (click)="nextPage()">
+                Next
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- Add / Edit Record -->
+    <div class="pool-record-editor" *ngIf="editorOpen">
+
+        <div class="pool-editor-header">
+
+            <h6 class="mb-0 fw-bold">
+                {{ editingRecord ? 'Edit Record' : 'Add Record' }}
+            </h6>
+
+            <button type="button" class="btn-close" aria-label="Close record editor" [disabled]="saving"
+                (click)="cancelEdit()">
+            </button>
+
+        </div>
+
+        <!-- Dynamic Fields -->
+        <div class="pool-editor-fields">
+
+            <div class="pool-editor-field" *ngFor="let field of fields">
+
+                <label class="form-label" [for]="'pool-field-' + field">
+                    {{ field }}
+                </label>
+
+                <input type="text" class="form-control" [id]="'pool-field-' + field" [(ngModel)]="formValues[field]"
+                    [readonly]="
+            !!editingRecord &&
+            field === pool.status?.recordKeyField
+          " />
+
+            </div>
+
+        </div>
+
+        <!-- Editor Actions -->
+        <div class="pool-editor-footer">
+
+            <button type="button" class="pool-btn" [disabled]="saving" (click)="cancelEdit()">
+                Cancel
+            </button>
+
+            <button type="button" class="pool-btn-primary" [disabled]="saving" (click)="saveRecord()">
+                <i class="bi bi-save me-1"></i>
+                {{ saving ? 'Saving...' : 'Save Record' }}
+            </button>
+
+        </div>
+
+    </div>
+
+</div>

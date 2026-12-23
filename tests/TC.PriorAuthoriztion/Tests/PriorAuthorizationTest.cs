@@ -55,7 +55,7 @@ namespace TC.PriorAuthoriztion.Tests
             TestCaseLogLevel logLevel =
                 TestCaseLogLevel.Info,
             ExecutionStatus executionStatus =
-                ExecutionStatus.Running)
+                ExecutionStatus.InProgress)
         {
             _testCaseExecutionLog.StepName =
                 stepName;
@@ -116,7 +116,7 @@ namespace TC.PriorAuthoriztion.Tests
                         TestCaseLogLevel.Info,
 
                     ExecutionStatus =
-                        ExecutionStatus.Running
+                        ExecutionStatus.InProgress
                 };
             _screenshots = new Screeshots { TestCaseAssignmentId = TestCaseAssignmentId, screenShot = new List<byte[]>() };
 
@@ -226,7 +226,7 @@ namespace TC.PriorAuthoriztion.Tests
                         TestCaseLogLevel.Info,
 
                     ExecutionStatus =
-                        ExecutionStatus.Running
+                        ExecutionStatus.InProgress
                 };
             _screenshots = new Screeshots { TestCaseAssignmentId = TestCaseAssignmentId, screenShot = new List<byte[]>() };
 

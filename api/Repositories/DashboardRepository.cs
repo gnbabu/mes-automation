@@ -440,9 +440,7 @@ namespace AutomationAPI.Repositories
                 });
         }
 
-        public async Task<IEnumerable<DashboardRelease>>
-            GetReleasesByEnvironmentAsync(
-                int environmentId)
+        public async Task<IEnumerable<DashboardRelease>> GetReleasesByEnvironmentAsync(int environmentId)
         {
             var parameters = new[]
             {
@@ -469,7 +467,5 @@ namespace AutomationAPI.Repositories
                         reader.GetNullableString("ReleaseLifecycle")
                 });
         }
-
-
     }
 }

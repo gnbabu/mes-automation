@@ -6,102 +6,102 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Xml.Linq;
-using TC.ProviderDataEntry.Models;
+using TestDataModels;
 using System.Net.NetworkInformation;
 
 namespace TC.ProviderDataEntry.Utilities
 {
     public static class DataRepository
     {
-        public static TC.ProviderDataEntry.Models.Registration GetRegistrationData()
+        public static ProviderRegistration GetRegistrationData()
         {
             DataSet ds = ExcelReader.GetExcelFileAsDataSet("C:\\Projects\\RegistationTestData.xlsx", true);
 
-            TC.ProviderDataEntry.Models.Registration registration = new TC.ProviderDataEntry.Models.Registration();
+            ProviderRegistration registration = new ProviderRegistration();
 
-            var properties = typeof(TC.ProviderDataEntry.Models.Registration).GetProperties();
+            var properties = typeof(ProviderRegistration).GetProperties();
             foreach (var propertyInfo in properties)
             {
                 string key = propertyInfo.Name;
                 DataTable dt = ds.Tables[key];
 
                 if (key.Equals("NewProviderDTO"))
-                    registration.NewProviderDTO = Mapper.BindData<NewProviderDTO>(dt);
+                    registration.NewProvider = Mapper.BindData<NewProviderDTO>(dt);
 
                 if (key.Equals("ProviderContactInfo"))
-                    registration.ProviderContactInfo = Mapper.BindData<ProviderContactInfo>(dt);
+                    registration.PrimaryContact = Mapper.BindData<ProviderContactInfo>(dt);
 
                 if (key.Equals("PrimaryAddressServiceDTO"))
-                    registration.PrimaryAddressServiceDTO = Mapper.BindData<PrimaryAddressServiceDTO>(dt);
+                    registration.PrimaryServiceAddress = Mapper.BindData<PrimaryAddressServiceDTO>(dt);
 
                 if (key.Equals("BillingAndPaymentAddressDTO"))
-                    registration.BillingAndPaymentAddressDTO = Mapper.BindData<BillingAndPaymentAddressDTO>(dt);
+                    registration.BillingAndPaymentAddress = Mapper.BindData<BillingAndPaymentAddressDTO>(dt);
 
                 if (key.Equals("OtherServiceLocationsDTO"))
-                    registration.OtherServiceLocationsDTO = Mapper.BindData<OtherServiceLocationsDTO>(dt);
+                    registration.OtherServiceLocations = Mapper.BindData<OtherServiceLocationsDTO>(dt);
 
                 if (key.Equals("Adress1099"))
-                    registration.Adress1099 = Mapper.BindData<Adress1099>(dt);
+                    registration.Address1099 = Mapper.BindData<Adress1099>(dt);
 
                 if (key.Equals("HomeOfficeAddressDTO"))
-                    registration.HomeOfficeAddressDTO = Mapper.BindData<HomeOfficeAddressDTO>(dt);
+                    registration.HomeOfficeAddress = Mapper.BindData<HomeOfficeAddressDTO>(dt);
 
                 if (key.Equals("SpecialitiesDTO"))
-                    registration.SpecialitiesDTO = Mapper.BindData<SpecialitiesDTO>(dt);
+                    registration.Specialties = Mapper.BindData<SpecialitiesDTO>(dt);
 
                 if (key.Equals("TaxonomiesDTO"))
-                    registration.TaxonomiesDTO = Mapper.BindData<TaxonomiesDTO>(dt);
+                    registration.Taxonomies = Mapper.BindData<TaxonomiesDTO>(dt);
 
                 if (key.Equals("ProfessionalLicenses"))
                     registration.ProfessionalLicenses = Mapper.BindData<ProfessionalLicenses>(dt);
 
                 if (key.Equals("BoardCertificateDTO"))
-                    registration.BoardCertificateDTO = Mapper.BindData<BoardCertificateDTO>(dt);
+                    registration.BoardCertification = Mapper.BindData<BoardCertificateDTO>(dt);
 
                 if (key.Equals("CorrespondenceAddressDTO"))
-                    registration.CorrespondenceAddressDTO = Mapper.BindData<CorrespondenceAddressDTO>(dt);
+                    registration.CorrespondenceAddress = Mapper.BindData<CorrespondenceAddressDTO>(dt);
 
                 if (key.Equals("CLIACertificationsDTO"))
-                    registration.CLIACertificationsDTO = Mapper.BindData<CLIACertificationsDTO>(dt);
+                    registration.CLIACertifications = Mapper.BindData<CLIACertificationsDTO>(dt);
 
                 if (key.Equals("MediCareNumberDTO"))
-                    registration.MediCareNumberDTO = Mapper.BindData<MediCareNumberDTO>(dt);
+                    registration.MedicareNumber = Mapper.BindData<MediCareNumberDTO>(dt);
 
                 if (key.Equals("GroupFacilityHospital"))
-                    registration.GroupFacilityHospital = Mapper.BindData<GroupFacilityHospital>(dt);
+                    registration.GroupFacilityHospitalAffiliations = Mapper.BindData<GroupFacilityHospital>(dt);
 
                 if (key.Equals("MCPAffiliationDTO"))
-                    registration.MCPAffiliationDTO = Mapper.BindData<MCPAffiliationDTO>(dt);
+                    registration.MCPAffiliation = Mapper.BindData<MCPAffiliationDTO>(dt);
 
                 if (key.Equals("StateCDSNumberDTO"))
-                    registration.StateCDSNumberDTO = Mapper.BindData<StateCDSNumberDTO>(dt);
+                    registration.StateCDSNumber = Mapper.BindData<StateCDSNumberDTO>(dt);
 
                 if (key.Equals("FederalDEARegistrationDTO"))
-                    registration.FederalDEARegistrationDTO = Mapper.BindData<FederalDEARegistrationDTO>(dt);
+                    registration.FederalDEARegistration = Mapper.BindData<FederalDEARegistrationDTO>(dt);
 
                 if (key.Equals("ProfessionalLiabilityInsurance"))
                     registration.ProfessionalLiabilityInsurance = Mapper.BindData<ProfessionalLiabilityInsurance>(dt);
 
                 if (key.Equals("EducationDTO"))
-                    registration.EducationDTO = Mapper.BindData<EducationDTO>(dt);
+                    registration.Education = Mapper.BindData<EducationDTO>(dt);
 
                 if (key.Equals("MalPracticeClaimsHistoryDTO"))
-                    registration.MalPracticeClaimsHistoryDTO = Mapper.BindData<MalPracticeClaimsHistoryDTO>(dt);
+                    registration.MalpracticeClaimsHistory = Mapper.BindData<MalPracticeClaimsHistoryDTO>(dt);
 
                 if (key.Equals("WorkHistoryDTO"))
-                    registration.WorkHistoryDTO = Mapper.BindData<WorkHistoryDTO>(dt);
+                    registration.WorkHistory = Mapper.BindData<WorkHistoryDTO>(dt);
 
                 if (key.Equals("W9FormDTO"))
-                    registration.W9FormDTO = Mapper.BindData<W9FormDTO>(dt);
+                    registration.W9Form = Mapper.BindData<W9FormDTO>(dt);
 
                 if (key.Equals("EFTBankingDTO"))
-                    registration.EFTBankingDTO = Mapper.BindData<EFTBankingDTO>(dt);
+                    registration.EFTBanking = Mapper.BindData<EFTBankingDTO>(dt);
 
                 if (key.Equals("RequiredDocumentsDTO"))
-                    registration.RequiredDocumentsDTO = Mapper.BindData<RequiredDocumentsDTO>(dt);
+                    registration.RequiredDocuments = Mapper.BindData<RequiredDocumentsDTO>(dt);
 
                 if (key.Equals("AgreementsDTO"))
-                    registration.AgreementsDTO = Mapper.BindData<AgreementsDTO>(dt);
+                    registration.Agreements = Mapper.BindData<AgreementsDTO>(dt);
             }
 
             return registration;
@@ -115,7 +115,7 @@ namespace TC.ProviderDataEntry.Utilities
 
             if (automationDatas != null && automationDatas.Count() > 0 && flowName.Equals("Registration"))
             {
-               TC.ProviderDataEntry.Models.Registration registration = new Models.Registration();
+               ProviderRegistration registration = new ProviderRegistration();
 
                 foreach (AutomationData data in automationDatas)
                 {
@@ -124,82 +124,82 @@ namespace TC.ProviderDataEntry.Utilities
 
 
                     if (key.Equals("NewProviderDTO"))
-                        registration.NewProviderDTO = Mapper.BindData<NewProviderDTO>(dt);
+                        registration.NewProvider = Mapper.BindData<NewProviderDTO>(dt);
 
                     if (key.Equals("ProviderContactInfo"))
-                        registration.ProviderContactInfo = Mapper.BindData<ProviderContactInfo>(dt);
+                        registration.PrimaryContact = Mapper.BindData<ProviderContactInfo>(dt);
 
                     if (key.Equals("PrimaryAddressServiceDTO"))
-                        registration.PrimaryAddressServiceDTO = Mapper.BindData<PrimaryAddressServiceDTO>(dt);
+                        registration.PrimaryServiceAddress = Mapper.BindData<PrimaryAddressServiceDTO>(dt);
 
                     if (key.Equals("BillingAndPaymentAddressDTO"))
-                        registration.BillingAndPaymentAddressDTO = Mapper.BindData<BillingAndPaymentAddressDTO>(dt);
+                        registration.BillingAndPaymentAddress = Mapper.BindData<BillingAndPaymentAddressDTO>(dt);
 
                     if (key.Equals("OtherServiceLocationsDTO"))
-                        registration.OtherServiceLocationsDTO = Mapper.BindData<OtherServiceLocationsDTO>(dt);
+                        registration.OtherServiceLocations = Mapper.BindData<OtherServiceLocationsDTO>(dt);
 
                     if (key.Equals("Adress1099"))
-                        registration.Adress1099 = Mapper.BindData<Adress1099>(dt);
+                        registration.Address1099 = Mapper.BindData<Adress1099>(dt);
 
                     if (key.Equals("HomeOfficeAddressDTO"))
-                        registration.HomeOfficeAddressDTO = Mapper.BindData<HomeOfficeAddressDTO>(dt);
+                        registration.HomeOfficeAddress = Mapper.BindData<HomeOfficeAddressDTO>(dt);
 
                     if (key.Equals("SpecialitiesDTO"))
-                        registration.SpecialitiesDTO = Mapper.BindData<SpecialitiesDTO>(dt);
+                        registration.Specialties = Mapper.BindData<SpecialitiesDTO>(dt);
 
                     if (key.Equals("TaxonomiesDTO"))
-                        registration.TaxonomiesDTO = Mapper.BindData<TaxonomiesDTO>(dt);
+                        registration.Taxonomies = Mapper.BindData<TaxonomiesDTO>(dt);
 
                     if (key.Equals("ProfessionalLicenses"))
                         registration.ProfessionalLicenses = Mapper.BindData<ProfessionalLicenses>(dt);
 
                     if (key.Equals("BoardCertificateDTO"))
-                        registration.BoardCertificateDTO = Mapper.BindData<BoardCertificateDTO>(dt);
+                        registration.BoardCertification = Mapper.BindData<BoardCertificateDTO>(dt);
 
                     if (key.Equals("CorrespondenceAddressDTO"))
-                        registration.CorrespondenceAddressDTO = Mapper.BindData<CorrespondenceAddressDTO>(dt);
+                        registration.CorrespondenceAddress = Mapper.BindData<CorrespondenceAddressDTO>(dt);
 
                     if (key.Equals("CLIACertificationsDTO"))
-                        registration.CLIACertificationsDTO = Mapper.BindData<CLIACertificationsDTO>(dt);
+                        registration.CLIACertifications = Mapper.BindData<CLIACertificationsDTO>(dt);
 
                     if (key.Equals("MediCareNumberDTO"))
-                        registration.MediCareNumberDTO = Mapper.BindData<MediCareNumberDTO>(dt);
+                        registration.MedicareNumber = Mapper.BindData<MediCareNumberDTO>(dt);
 
                     if (key.Equals("GroupFacilityHospital"))
-                        registration.GroupFacilityHospital = Mapper.BindData<GroupFacilityHospital>(dt);
+                        registration.GroupFacilityHospitalAffiliations = Mapper.BindData<GroupFacilityHospital>(dt);
 
                     if (key.Equals("MCPAffiliationDTO"))
-                        registration.MCPAffiliationDTO = Mapper.BindData<MCPAffiliationDTO>(dt);
+                        registration.MCPAffiliation = Mapper.BindData<MCPAffiliationDTO>(dt);
 
                     if (key.Equals("StateCDSNumberDTO"))
-                        registration.StateCDSNumberDTO = Mapper.BindData<StateCDSNumberDTO>(dt);
+                        registration.StateCDSNumber = Mapper.BindData<StateCDSNumberDTO>(dt);
 
                     if (key.Equals("FederalDEARegistrationDTO"))
-                        registration.FederalDEARegistrationDTO = Mapper.BindData<FederalDEARegistrationDTO>(dt);
+                        registration.FederalDEARegistration = Mapper.BindData<FederalDEARegistrationDTO>(dt);
 
                     if (key.Equals("ProfessionalLiabilityInsurance"))
                         registration.ProfessionalLiabilityInsurance = Mapper.BindData<ProfessionalLiabilityInsurance>(dt);
 
                     if (key.Equals("EducationDTO"))
-                        registration.EducationDTO = Mapper.BindData<EducationDTO>(dt);
+                        registration.Education = Mapper.BindData<EducationDTO>(dt);
 
                     if (key.Equals("MalPracticeClaimsHistoryDTO"))
-                        registration.MalPracticeClaimsHistoryDTO = Mapper.BindData<MalPracticeClaimsHistoryDTO>(dt);
+                        registration.MalpracticeClaimsHistory = Mapper.BindData<MalPracticeClaimsHistoryDTO>(dt);
 
                     if (key.Equals("WorkHistoryDTO"))
-                        registration.WorkHistoryDTO = Mapper.BindData<WorkHistoryDTO>(dt);
+                        registration.WorkHistory = Mapper.BindData<WorkHistoryDTO>(dt);
 
                     if (key.Equals("W9FormDTO"))
-                        registration.W9FormDTO = Mapper.BindData<W9FormDTO>(dt);
+                        registration.W9Form = Mapper.BindData<W9FormDTO>(dt);
 
                     if (key.Equals("EFTBankingDTO"))
-                        registration.EFTBankingDTO = Mapper.BindData<EFTBankingDTO>(dt);
+                        registration.EFTBanking = Mapper.BindData<EFTBankingDTO>(dt);
 
                     if (key.Equals("RequiredDocumentsDTO"))
-                        registration.RequiredDocumentsDTO = Mapper.BindData<RequiredDocumentsDTO>(dt);
+                        registration.RequiredDocuments = Mapper.BindData<RequiredDocumentsDTO>(dt);
 
                     if (key.Equals("AgreementsDTO"))
-                        registration.AgreementsDTO = Mapper.BindData<AgreementsDTO>(dt);
+                        registration.Agreements = Mapper.BindData<AgreementsDTO>(dt);
                 }
 
                 return registration;

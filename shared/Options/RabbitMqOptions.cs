@@ -100,6 +100,8 @@ namespace Shared.Options
         public string? ExecutionRoutingKey { get; set; }
         public string? ScheduleRoutingKey { get; set; }
 
+        public string WorkflowReportRoutingKey { get; set; } = "automation.workflow.report.requested";
+
     }
 
 

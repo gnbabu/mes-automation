@@ -17,9 +17,10 @@ namespace AutomationAPI.Repositories
             _db = db;
         }
 
-        public async Task<long> AddAsync(
-            TestCaseExecutionLog log)
+        public async Task<long> AddAsync(TestCaseExecutionLog log)
         {
+            ArgumentNullException.ThrowIfNull(log);
+
             var parameters = new[]
             {
                 new SqlParameter(
@@ -27,8 +28,18 @@ namespace AutomationAPI.Repositories
                     log.ExecutionId),
 
                 new SqlParameter(
+                    "@ExecutionTestCaseId",
+                    (object?)log.ExecutionTestCaseId
+                        ?? DBNull.Value),
+
+                new SqlParameter(
                     "@TestCaseAssignmentId",
                     log.TestCaseAssignmentId),
+
+                new SqlParameter(
+                    "@WorkflowLeaseToken",
+                    (object?)log.WorkflowLeaseToken
+                        ?? DBNull.Value),
 
                 new SqlParameter(
                     "@StepName",
@@ -49,12 +60,12 @@ namespace AutomationAPI.Repositories
                 new SqlParameter(
                     "@ScreenshotId",
                     (object?)log.ScreenshotId
-                    ?? DBNull.Value),
+                        ?? DBNull.Value),
 
                 new SqlParameter(
                     "@ErrorStackTrace",
                     (object?)log.ErrorStackTrace
-                    ?? DBNull.Value)
+                        ?? DBNull.Value)
             };
 
             return await _db.ExecuteScalarAsync<long>(
@@ -132,6 +143,13 @@ namespace AutomationAPI.Repositories
                     reader.GetInt32(
                         reader.GetOrdinal(
                             "ExecutionId")),
+
+                ExecutionTestCaseId =
+                    reader.IsDBNull(
+                        reader.GetOrdinal("ExecutionTestCaseId"))
+                        ? null
+                        : reader.GetInt32(
+                            reader.GetOrdinal("ExecutionTestCaseId")),
 
                 TestCaseAssignmentId =
                     reader.GetInt32(

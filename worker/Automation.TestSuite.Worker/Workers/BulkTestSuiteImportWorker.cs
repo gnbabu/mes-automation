@@ -785,6 +785,10 @@ namespace Automation.TestSuite.Worker.Workers
                 scope.ServiceProvider
                     .GetRequiredService<IS3Storage>();
 
+            var localStorage =
+                scope.ServiceProvider
+                    .GetRequiredService<ILocalStorage>();
+
             var documentRepository =
                 scope.ServiceProvider
                     .GetRequiredService<IDocumentRepository>();
@@ -820,12 +824,12 @@ namespace Automation.TestSuite.Worker.Workers
                 $"{package.FileName}.");
 
 
-
             var documentId =
                 await UploadPackageAsync(
                     package,
                     userGuid,
                     s3Storage,
+                    localStorage,
                     documentRepository,
                     stoppingToken);
 
@@ -941,6 +945,7 @@ namespace Automation.TestSuite.Worker.Workers
             BulkTestSuitePackage package,
             Guid userGuid,
             IS3Storage s3Storage,
+            ILocalStorage localStorage,
             IDocumentRepository documentRepository,
             CancellationToken stoppingToken)
         {
@@ -952,21 +957,21 @@ namespace Automation.TestSuite.Worker.Workers
             if (!File.Exists(zipPath))
             {
                 throw new FileNotFoundException(
-                    $"Bulk TestSuite ZIP was not found: " +
-                    $"{package.FileName}",
+                    $"Bulk TestSuite ZIP was not found: {package.FileName}",
                     zipPath);
             }
 
+            /*
+             * Calculate SHA-256.
+             */
             string sha256Hash;
 
-            using (var sha256 =
-                   SHA256.Create())
-            await using (var hashStream =
-                         new FileStream(
-                             zipPath,
-                             FileMode.Open,
-                             FileAccess.Read,
-                             FileShare.Read))
+            using (var sha256 = SHA256.Create())
+            await using (var hashStream = new FileStream(
+                zipPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read))
             {
                 var hashBytes =
                     await sha256.ComputeHashAsync(
@@ -974,82 +979,130 @@ namespace Automation.TestSuite.Worker.Workers
                         stoppingToken);
 
                 sha256Hash =
-                    Convert.ToHexString(
-                        hashBytes);
+                    Convert.ToHexString(hashBytes);
             }
 
+            /*
+             * Build storage key.
+             */
             var prefix =
-                (_s3Options.SubBucketNameIncomingTestSuite
-                 ?? string.Empty)
-                .Trim('/');
+                _s3Options.SubBucketNameIncomingTestSuite;
+
+            if (string.IsNullOrWhiteSpace(prefix))
+            {
+                throw new InvalidOperationException(
+                    "S3:SubBucketNameIncomingTestSuite is not configured.");
+            }
+
+            var fileName =
+                $"{Guid.NewGuid():N}_{Path.GetFileName(package.FileName)}";
 
             var objectKey =
-                string.IsNullOrEmpty(prefix)
-                    ? $"{Guid.NewGuid():N}_{package.FileName}"
-                    : $"{prefix}/{Guid.NewGuid():N}_{package.FileName}";
+                $"{prefix.Trim('/')}/{fileName}";
 
             var fileInfo =
-                new FileInfo(
-                    zipPath);
+                new FileInfo(zipPath);
 
-            var metadata =
-                new Dictionary<string, string>(
-                    StringComparer.OrdinalIgnoreCase)
+            /*
+             * Select storage provider.
+             */
+            string storagePath;
+            string storageProvider;
+            string bucketName;
+
+            await using (var uploadStream = new FileStream(
+                zipPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read))
+            {
+                if (_s3Options.Enabled)
                 {
-                    ["x-amz-meta-testsuite-name"] =
-                        package.TestSuiteName,
+                    /*
+                     * AWS S3 storage.
+                     */
+                    if (string.IsNullOrWhiteSpace(_s3Options.BucketName))
+                    {
+                        throw new InvalidOperationException(
+                            "S3:BucketName is not configured.");
+                    }
 
-                    ["x-amz-meta-version"] =
-                        package.Version,
+                    var metadata =
+                        new Dictionary<string, string>(
+                            StringComparer.OrdinalIgnoreCase)
+                        {
+                            ["x-amz-meta-testsuite-name"] =
+                                package.TestSuiteName,
 
-                    ["x-amz-meta-original-file-name"] =
+                            ["x-amz-meta-version"] =
+                                package.Version,
+
+                            ["x-amz-meta-original-file-name"] =
+                                package.FileName,
+
+                            ["x-amz-meta-content-sha256"] =
+                                sha256Hash,
+
+                            ["x-amz-meta-uploaded-by"] =
+                                userGuid.ToString(),
+
+                            ["x-amz-meta-uploaded-on"] =
+                                DateTime.UtcNow.ToString("O")
+                        };
+
+                    storagePath =
+                        await s3Storage.UploadStreamAsync(
+                            uploadStream,
+                            objectKey,
+                            "application/zip",
+                            metadata,
+                            stoppingToken);
+
+                    storageProvider = "S3";
+                    bucketName = _s3Options.BucketName;
+
+                    _logger.LogInformation(
+                        "Bulk TestSuite uploaded to S3. " +
+                        "FileName={FileName}, ObjectKey={ObjectKey}",
                         package.FileName,
+                        storagePath);
+                }
+                else
+                {
+                    /*
+                     * Local filesystem storage.
+                     */
+                    storagePath =
+                        await localStorage.UploadStreamAsync(
+                            uploadStream,
+                            objectKey,
+                            stoppingToken);
 
-                    ["x-amz-meta-content-sha256"] =
-                        sha256Hash,
+                    storageProvider = "Local";
+                    bucketName = "Local";
 
-                    ["x-amz-meta-uploaded-by"] =
-                        userGuid.ToString(),
+                    _logger.LogInformation(
+                        "Bulk TestSuite uploaded to local storage. " +
+                        "FileName={FileName}, StoragePath={StoragePath}",
+                        package.FileName,
+                        storagePath);
+                }
+            }
 
-                    ["x-amz-meta-uploaded-on"] =
-                        DateTime.UtcNow.ToString("O")
-                };
-
-            await using var uploadStream =
-                new FileStream(
-                    zipPath,
-                    FileMode.Open,
-                    FileAccess.Read,
-                    FileShare.Read);
-
-            var storagePath =
-                await s3Storage.UploadStreamAsync(
-                    uploadStream,
-                    objectKey,
-                    "application/zip",
-                    metadata,
-                    stoppingToken);
-
-            _logger.LogInformation(
-                "Bulk TestSuite uploaded to S3. " +
-                "FileName={FileName}, ObjectKey={ObjectKey}",
-                package.FileName,
-                storagePath);
-
+            /*
+             * Insert Document metadata.
+             */
             var documentId =
                 await documentRepository.InsertAsync(
                     new CreateDocumentRequest
                     {
                         DocumentTypeId = 1,
-                        OriginalFileName =
-                            package.FileName.Trim(),
+                        OriginalFileName = package.FileName.Trim(),
                         ContentTypeId = 1,
                         FileExtension = ".zip",
                         FileSizeBytes = fileInfo.Length,
-                        StorageProvider = "S3",
-                        BucketName =
-                            _s3Options.BucketName
-                            ?? string.Empty,
+                        StorageProvider = storageProvider,
+                        BucketName = bucketName,
                         StoragePath = storagePath,
                         VersionId = null,
                         Sha256Hash = sha256Hash,
@@ -1116,15 +1169,15 @@ namespace Automation.TestSuite.Worker.Workers
                     "be greater than zero.");
             }
 
-            if (string.IsNullOrWhiteSpace(
-                    _s3Options.BucketName))
+            if (_s3Options.Enabled &&
+                string.IsNullOrWhiteSpace(_s3Options.BucketName))
             {
                 throw new InvalidOperationException(
-                    "S3:BucketName is required for bulk TestSuite imports.");
+                    "S3:BucketName is required when S3 is enabled.");
             }
 
             if (string.IsNullOrWhiteSpace(
-                    _s3Options.SubBucketNameIncomingTestSuite))
+                _s3Options.SubBucketNameIncomingTestSuite))
             {
                 throw new InvalidOperationException(
                     "S3:SubBucketNameIncomingTestSuite is required " +

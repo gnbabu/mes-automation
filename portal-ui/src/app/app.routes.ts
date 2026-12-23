@@ -125,7 +125,7 @@ export const routes: Routes = [
         path: 'test-data-management',
         loadComponent: () =>
           import(
-            './pages/test-data-management-v2/test-data-management-v2.component'
+            './pages/test-data-management/test-data-management.component'
           ).then(
             m =>
               m.TestDataManagementV2Component

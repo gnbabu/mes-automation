@@ -1,14 +1,15 @@
-﻿using TC.ProviderDataEntry.Models;
+﻿using TestDataModels;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Support.UI;
 using Selenium.BaseComponents.Pages;
 using SeleniumExtensions.Configurations;
 using SeleniumExtensions.Extensions;
 using Selenium.BaseComponents.Utilities;
+using BasePageHelper = Selenium.BaseComponents.Utilities.PageHelper;
 
 namespace TC.ProviderDataEntry.Pages.Registration
 {
-    public class ProfessionalLicense :BasePage
+    public class ProfessionalLicense : BasePage
     {
         IWebDriver webDriver;
         string RegID;
@@ -33,6 +34,22 @@ namespace TC.ProviderDataEntry.Pages.Registration
 
         #region Professional License
 
+        public bool isRequiredMessageAppear
+        {
+            get
+            {
+                return BasePageHelper.IsElementExist(webDriver, By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired"));
+            }
+        }
+
+
+        public IWebElement RequiredMessage
+        {
+            get
+            {
+                return webDriver.CreateSmartElement(By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired")).Element;
+            }
+        }
         public IWebElement? RegistrationTitle
         {
             get
@@ -63,6 +80,14 @@ namespace TC.ProviderDataEntry.Pages.Registration
                 return webDriver.CreateSmartElement(By.Id($"ctl00_MainContent_ucLicenses_{RegID}_ddlBoardName")).Element;
             }
         }
+        public IWebElement LicenseStatus
+        {
+            get
+            {
+                return webDriver.CreateSmartElement(By.Id($"ctl00_MainContent_ucLicenses_{RegID}_ddlLicenseStatus")).Element;
+            }
+        }
+
 
         public IWebElement LicenseNumber
         {
@@ -178,7 +203,12 @@ namespace TC.ProviderDataEntry.Pages.Registration
         }
         #endregion
         #region Functions
-        public void SelectPickListvalue(IWebElement element,String item)
+        public void SelectPickListvalue(IWebElement element, String item)
+        {
+            SelectElement dropDownElement = new SelectElement(element);
+            dropDownElement.SelectByText(item);
+        }
+        public void SelectLicenseBoardvalue(IWebElement element, String item)
         {
             SelectElement dropDownElement = new SelectElement(element);
             dropDownElement.SelectByText(item);
@@ -191,18 +221,55 @@ namespace TC.ProviderDataEntry.Pages.Registration
             if (!string.IsNullOrEmpty(info.State))
                 SelectPickListvalue(LicenseState, info.State);
 
-            if (!string.IsNullOrEmpty(info.LicenseNumber))
-                LicenseNumber.Set(info.LicenseNumber, true);
-
-            if (!string.IsNullOrEmpty(info.EffectiveDate))
-                LicenseEffectiveDate.Set(info.EffectiveDate, true);
-
-            if (!string.IsNullOrEmpty(info.ExpirationDate))
-                LicenseExpirationDate.Set(info.ExpirationDate);
-
             if (!string.IsNullOrEmpty(info.LicenseBoardName))
                 SelectPickListvalue(LicenseBoard, info.LicenseBoardName);
 
+
+            if (!string.IsNullOrEmpty(info.LicenseNumber))
+                LicenseNumber.Set(info.LicenseNumber, true);
+
+            Thread.Sleep(4000);
+
+            if (!string.IsNullOrEmpty(info.EffectiveDate))
+            {
+                Thread.Sleep(2000);
+                //  LicenseEffectiveDate.Set(info.EffectiveDate, true);
+                var dob = LicenseEffectiveDate;
+                dob.Click();
+                Thread.Sleep(2000);
+
+                dob = LicenseEffectiveDate;
+                dob.Click();
+                dob.Clear();
+                Thread.Sleep(2000);
+                dob.SendKeys(info.EffectiveDate);
+                Thread.Sleep(1000);
+                dob.SendKeys(Keys.Tab);
+                Thread.Sleep(2000);
+            }
+
+            Thread.Sleep(3000);
+
+            if (!string.IsNullOrEmpty(info.ExpirationDate))
+            {
+                Thread.Sleep(2000);
+                //LicenseExpirationDate.Set(info.ExpirationDate);
+                var dob = LicenseExpirationDate;
+
+                dob.Click();
+                Thread.Sleep(2000);
+                dob = LicenseExpirationDate;
+                dob.Click();
+                dob.Clear(); Thread.Sleep(2000);
+                dob.SendKeys(info.ExpirationDate); Thread.Sleep(2000);
+                dob.SendKeys(Keys.Tab);
+                Thread.Sleep(2000);
+            }
+
+            Thread.Sleep(3000);
+
+            if (!string.IsNullOrEmpty(info.LicenseStatus))
+                SelectPickListvalue(LicenseStatus, info.LicenseStatus);
         }
         #endregion
     }

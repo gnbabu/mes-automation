@@ -9,10 +9,15 @@ using Serilog;
 using Shared.Helpers;
 
 var environmentName =
-    Environment.GetEnvironmentVariable("EnvironmentName")
-    ?? "DEV";
+    Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+    ?? "Production";
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Services.AddWindowsService(options =>
+{
+    options.ServiceName = "Automation Cleanup Worker Service";
+});
 
 builder.Configuration
     .SetBasePath(AppContext.BaseDirectory)
@@ -26,13 +31,7 @@ builder.Configuration
         reloadOnChange: true)
     .AddEnvironmentVariables();
 
-//
-// Logging
-//
-
-var logPath =
-    builder.Configuration["Logging:Serilog"]
-    ?? @"C:\Automation\Logs\CleanupWorker-.txt";
+var logPath = builder.Configuration["Serilog:LogPath"];
 
 var logDirectory =
     Path.GetDirectoryName(logPath);

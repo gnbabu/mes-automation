@@ -286,13 +286,8 @@
             Select Users *
           </label>
 
-          <app-multiselect-dropdown
-            name="selectedUsers"
-            [options]="users"
-            bindValue="userId"
-            [textAccessor]="userDisplayName"
-            placeholder="Select Users"
-            [(ngModel)]="selectedUserIds"
+          <app-multiselect-dropdown name="selectedUsers" [options]="users" bindValue="userId"
+            [textAccessor]="userDisplayName" placeholder="Select Users" [(ngModel)]="selectedUserIds"
             [disabled]="!selectedRelease || !permission?.canCreate">
           </app-multiselect-dropdown>
 
@@ -492,6 +487,7 @@
     </div>
 
     <!-- CURRENT ASSIGNMENTS -->
+
     <div class="panel-card current-assignments-card">
 
       <div class="panel-header">
@@ -499,8 +495,105 @@
         <span>Current Assignments</span>
       </div>
 
-      <app-data-grid [columns]="assignmentColumns" [data]="currentAssignments" [pagingEnabled]="true" [pageSize]="10"
-        [sortingMode]="'client'">
+      <div class="assignment-grid-filters">
+
+        <div class="row g-3 align-items-end">
+
+          <!-- SEARCH -->
+
+          <div class="col-xl-5 col-lg-5 col-md-6">
+
+            <div class="assignment-filter-field">
+
+              <label class="filter-label">
+                Search Assignments
+              </label>
+
+              <input type="text" class="form-control" placeholder="Search Assignment ID, Test Case, User..."
+                [(ngModel)]="assignmentSearchText" />
+
+            </div>
+
+          </div>
+
+          <!-- ASSIGNED USER -->
+
+          <div class="col-xl-3 col-lg-3 col-md-6">
+
+            <div class="assignment-filter-field">
+
+              <label class="filter-label">
+                Assigned User
+              </label>
+
+              <app-dropdown [options]="assignmentUserOptions" valueAccessor="userId" textAccessor="userName"
+                placeholder="All Users" [(selected)]="selectedAssignmentUser"
+                (selectionChange)="onAssignmentUserChange($event)">
+              </app-dropdown>
+
+            </div>
+
+          </div>
+
+          <!-- STATUS -->
+
+          <div class="col-xl-2 col-lg-2 col-md-6">
+
+            <div class="assignment-filter-field">
+
+              <label class="filter-label">
+                Status
+              </label>
+
+              <app-dropdown [options]="assignmentStatusOptions" valueAccessor="statusName" textAccessor="statusName"
+                placeholder="All Statuses" [(selected)]="selectedAssignmentStatusOption"
+                (selectionChange)="onAssignmentStatusChange($event)">
+              </app-dropdown>
+
+            </div>
+
+          </div>
+
+          <!-- CLEAR -->
+
+          <div class="col-xl-2 col-lg-2 col-md-6">
+
+            <div class="assignment-filter-field">
+
+              <label class="filter-label">
+                &nbsp;
+              </label>
+
+              <button type="button" class="btn btn-outline-secondary assignment-clear-btn"
+                (click)="clearAssignmentFilters()">
+
+                <i class="bi bi-x-circle me-1"></i>
+                Clear
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="text-muted small mt-3">
+
+          Showing
+          {{ filteredCurrentAssignments.length }}
+          of
+          {{ currentAssignments.length }}
+          assignments
+
+        </div>
+
+      </div>
+
+      <!-- GRID -->
+
+      <app-data-grid [columns]="assignmentColumns" [data]="filteredCurrentAssignments" [pagingEnabled]="true"
+        [pageSize]="10" [sortingMode]="'client'">
       </app-data-grid>
 
     </div>
@@ -538,4 +631,9 @@
 
   </div>
 
+</ng-template>
+<ng-template #assignmentIdTemplate let-row>
+  <span class="fw-bold text-primary">
+    TC-{{ row.testCaseAssignmentId }}
+  </span>
 </ng-template>

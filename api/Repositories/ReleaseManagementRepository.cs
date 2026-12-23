@@ -4,6 +4,7 @@ using AutomationAPI.Repositories.Models;
 using AutomationAPI.Repositories.SQL;
 
 using Microsoft.Data.SqlClient;
+using System.Text.Json;
 
 namespace AutomationAPI.Repositories
 {
@@ -392,7 +393,19 @@ namespace AutomationAPI.Repositories
                     parameters,
                     MapRelease);
 
-            return releases.FirstOrDefault();
+            var release = releases.FirstOrDefault();
+
+            if (release == null)
+            {
+                return null;
+            }
+
+            release.Workflow = await GetWorkflowAsync(releaseId);
+
+            release.WorkflowEnabled =
+                release.Workflow?.IsEnabled ?? false;
+
+            return release;
         }
 
         private static ReleaseModel MapRelease(
@@ -439,6 +452,10 @@ namespace AutomationAPI.Repositories
                     reader.GetNullableString(
                         "SignOffStatus") ??
                     "Pending",
+
+                WorkflowEnabled =
+                    reader.GetBoolean(
+                        reader.GetOrdinal("WorkflowEnabled")),
 
                 HeaderColorStart =
                     reader.GetNullableString(
@@ -543,149 +560,193 @@ namespace AutomationAPI.Repositories
         public async Task<int> CreateReleaseAsync(
             ReleaseRequest request)
         {
-            var parameters = new[]
-            {
-                new SqlParameter(
-                    "@ReleaseName",
-                    request.ReleaseName),
+            return await _db.ExecuteInTransactionAsync(
+                async (connection, transaction) =>
+                {
+                    var parameters = new[]
+                    {
+                    new SqlParameter(
+                        "@ReleaseName",
+                        request.ReleaseName),
 
-                new SqlParameter(
-                    "@Version",
-                    request.Version),
+                    new SqlParameter(
+                        "@Version",
+                        request.Version),
 
-                new SqlParameter(
-                    "@EnvironmentId",
-                    (object?)request.EnvironmentId ??
-                    DBNull.Value),
+                    new SqlParameter(
+                        "@EnvironmentId",
+                        (object?)request.EnvironmentId ??
+                        DBNull.Value),
 
-                new SqlParameter(
-                    "@Description",
-                    (object?)request.Description ??
-                    DBNull.Value),
+                    new SqlParameter(
+                        "@Description",
+                        (object?)request.Description ??
+                        DBNull.Value),
 
-                new SqlParameter(
-                    "@HeaderColorStart",
-                    (object?)request.HeaderColorStart ??
-                    DBNull.Value),
+                    new SqlParameter(
+                        "@HeaderColorStart",
+                        (object?)request.HeaderColorStart ??
+                        DBNull.Value),
 
-                new SqlParameter(
-                    "@HeaderColorEnd",
-                    (object?)request.HeaderColorEnd ??
-                    DBNull.Value),
+                    new SqlParameter(
+                        "@HeaderColorEnd",
+                        (object?)request.HeaderColorEnd ??
+                        DBNull.Value),
 
-                new SqlParameter(
-                    "@CreatedBy",
-                    (object?)request.CreatedBy ??
-                    DBNull.Value)
-            };
+                    new SqlParameter(
+                        "@CreatedBy",
+                        request.CreatedBy == Guid.Empty
+                            ? DBNull.Value
+                            : request.CreatedBy)
+                        };
 
-            var releaseId =
-                await _db.ExecuteScalarAsync<int>(
-                    SqlDbConstants.ReleaseManagementReleaseInsert,
-                    parameters);
+                    int releaseId =
+                        await _db.ExecuteScalarAsync<int>(
+                            SqlDbConstants.ReleaseManagementReleaseInsert,
+                            parameters,
+                            connection,
+                            transaction);
 
-            await AddTestSuitesAsync(
-                releaseId,
-                request.TestSuiteIds ?? [],
-                request.CreatedBy);
+                    foreach (var testSuiteId in
+                        (request.TestSuiteIds ?? new()).Distinct())
+                    {
+                        await _db.ExecuteNonQueryAsync(
+                            SqlDbConstants.ReleaseTestSuiteAdd,
+                            new[]
+                            {
+                        new SqlParameter("@ReleaseId", releaseId),
+                        new SqlParameter("@TestSuiteId", testSuiteId),
+                        new SqlParameter("@AddedBy", request.CreatedBy)
+                            },
+                            connection,
+                            transaction);
+                    }
 
-            await AddTestCasesAsync(
-                releaseId,
-                request.TestCaseIds ?? [],
-                request.CreatedBy);
+                    foreach (var testCaseId in
+                        (request.TestCaseIds ?? new()).Distinct())
+                    {
+                        await _db.ExecuteNonQueryAsync(
+                            SqlDbConstants.ReleaseTestCaseAdd,
+                            new[]
+                            {
+                        new SqlParameter("@ReleaseId", releaseId),
+                        new SqlParameter("@TestCaseId", testCaseId),
+                        new SqlParameter("@AddedBy", request.CreatedBy)
+                            },
+                            connection,
+                            transaction);
+                    }
 
-            return releaseId;
+                    if (request.Workflow != null)
+                    {
+                        await SaveWorkflowAsync(
+                            releaseId,
+                            request.Workflow,
+                            request.CreatedBy,
+                            connection,
+                            transaction);
+                    }
+
+                    return releaseId;
+                });
         }
 
         public async Task UpdateReleaseAsync(
             int releaseId,
             ReleaseRequest request)
         {
-            var parameters = new[]
-            {
-                new SqlParameter(
-                    "@ReleaseId",
-                    releaseId),
-
-                new SqlParameter(
-                    "@ReleaseName",
-                    request.ReleaseName),
-
-                new SqlParameter(
-                    "@Version",
-                    request.Version),
-
-                new SqlParameter(
-                    "@EnvironmentId",
-                    request.EnvironmentId),
-
-                new SqlParameter(
-                    "@Description",
-                    (object?)request.Description ??
-                    DBNull.Value),
-
-                new SqlParameter(
-                    "@HeaderColorStart",
-                    (object?)request.HeaderColorStart ??
-                    DBNull.Value),
-
-                new SqlParameter(
-                    "@HeaderColorEnd",
-                    (object?)request.HeaderColorEnd ??
-                    DBNull.Value),
-
-                new SqlParameter(
-                    "@ModifiedBy",
-                    (object?)request.ModifiedBy ??
-                    DBNull.Value)
-            };
-
-            //
-            // Update release information
-            //
-
-            await _db.ExecuteNonQueryAsync(
-                SqlDbConstants.ReleaseManagementReleaseUpdate,
-                parameters);
-
-            var mgmParameters = new[]
-            {
-                new SqlParameter(
-                    "@ReleaseId",
-                    releaseId)
-            };
-
-            await _db.ExecuteNonQueryAsync(
-                SqlDbConstants.ReleaseManagementDelete,
-                mgmParameters);
-
-            //
-            // Add selected test suites
-            //
-
-            if (request.TestSuiteIds != null)
-            {
-                foreach (var testSuiteId in
-                    request.TestSuiteIds.Distinct())
+            await _db.ExecuteInTransactionAsync(
+                async (connection, transaction) =>
                 {
-                    await AddTestSuiteAsync(
-                        releaseId,
-                        testSuiteId,
-                        request.ModifiedBy);
-                }
-            }
+                    var parameters = new[]
+                    {
+                        new SqlParameter("@ReleaseId", releaseId),
+                        new SqlParameter("@ReleaseName", request.ReleaseName),
+                        new SqlParameter("@Version", request.Version),
+                        new SqlParameter(
+                            "@EnvironmentId",
+                            (object?)request.EnvironmentId ?? DBNull.Value),
+                        new SqlParameter(
+                            "@Description",
+                            (object?)request.Description ?? DBNull.Value),
+                        new SqlParameter(
+                            "@HeaderColorStart",
+                            (object?)request.HeaderColorStart ?? DBNull.Value),
+                        new SqlParameter(
+                            "@HeaderColorEnd",
+                            (object?)request.HeaderColorEnd ?? DBNull.Value),
+                        new SqlParameter(
+                            "@ModifiedBy",
+                            request.ModifiedBy == Guid.Empty
+                                ? DBNull.Value
+                                : request.ModifiedBy)
+                    };
 
-            //
-            // Add selected test cases
-            //
+                    await _db.ExecuteNonQueryAsync(
+                        SqlDbConstants.ReleaseManagementReleaseUpdate,
+                        parameters,
+                        connection,
+                        transaction);
 
-            if (request.TestCaseIds?.Any() == true)
-            {
-                await AddTestCasesAsync(
-                    releaseId,
-                    request.TestCaseIds,
-                    request.ModifiedBy);
-            }
+                    // Remove existing release composition
+
+                    await _db.ExecuteNonQueryAsync(
+                        SqlDbConstants.ReleaseManagementDelete,
+                        new[]
+                        {
+                    new SqlParameter("@ReleaseId", releaseId)
+                        },
+                        connection,
+                        transaction);
+
+                    // Re-add selected test suites
+
+                    foreach (var testSuiteId in
+                        (request.TestSuiteIds ?? new()).Distinct())
+                    {
+                        await _db.ExecuteNonQueryAsync(
+                            SqlDbConstants.ReleaseTestSuiteAdd,
+                            new[]
+                            {
+                                new SqlParameter("@ReleaseId", releaseId),
+                                new SqlParameter("@TestSuiteId", testSuiteId),
+                                new SqlParameter("@AddedBy", request.ModifiedBy)
+                            },
+                            connection,
+                            transaction);
+                    }
+
+                    // Re-add selected test cases
+
+                    foreach (var testCaseId in
+                        (request.TestCaseIds ?? new()).Distinct())
+                    {
+                        await _db.ExecuteNonQueryAsync(
+                            SqlDbConstants.ReleaseTestCaseAdd,
+                            new[]
+                            {
+                                new SqlParameter("@ReleaseId", releaseId),
+                                new SqlParameter("@TestCaseId", testCaseId),
+                                new SqlParameter("@AddedBy", request.ModifiedBy)
+                            },
+                            connection,
+                            transaction);
+                    }
+
+                    // Save workflow configuration
+
+                    if (request.Workflow != null)
+                    {
+                        await SaveWorkflowAsync(
+                            releaseId,
+                            request.Workflow,
+                            request.ModifiedBy,
+                            connection,
+                            transaction);
+                    }
+
+                    return true;
+                });
         }
 
         public async Task ToggleStatusAsync(
@@ -731,6 +792,169 @@ namespace AutomationAPI.Repositories
             await _db.ExecuteNonQueryAsync(
                 SqlDbConstants.ReleaseManagementReleaseDelete,
                 parameters);
+        }
+
+        private async Task SaveWorkflowAsync(
+            int releaseId,
+            ReleaseWorkflowDto workflow,
+            Guid modifiedBy,
+            SqlConnection connection,
+            SqlTransaction transaction)
+        {
+            var workflowJson = JsonSerializer.Serialize(
+                workflow,
+                new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                });
+
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@ReleaseId",
+                    releaseId),
+
+                new SqlParameter(
+                    "@WorkflowJson",
+                    System.Data.SqlDbType.NVarChar,
+                    -1)
+                {
+                    Value = workflowJson
+                },
+
+                new SqlParameter(
+                    "@ModifiedBy",
+                    modifiedBy == Guid.Empty
+                        ? DBNull.Value
+                        : modifiedBy)
+            };
+
+            await _db.ExecuteNonQueryAsync(
+                SqlDbConstants.ReleaseWorkflowSave,
+                parameters,
+                connection,
+                transaction);
+        }
+
+        private async Task<ReleaseWorkflowDto?> GetWorkflowAsync(
+            int releaseId)
+        {
+            ReleaseWorkflowDto? workflow = null;
+
+            var steps = new Dictionary<int, ReleaseWorkflowStepDto>();
+
+            var parameters = new[]
+            {
+                new SqlParameter("@ReleaseId", releaseId)
+            };
+
+            await _db.ExecuteMultipleReaderAsync(
+                SqlDbConstants.ReleaseWorkflowGetByReleaseId,
+                parameters,
+                async reader =>
+                {
+                    // Result Set 1: Workflow
+
+                    if (await reader.ReadAsync())
+                    {
+                        workflow = new ReleaseWorkflowDto
+                        {
+                            IsEnabled = reader.GetBoolean(
+                                reader.GetOrdinal("IsEnabled"))
+                        };
+                    }
+
+                    // Result Set 2: Workflow steps
+
+                    if (!await reader.NextResultAsync())
+                        return;
+
+                    while (await reader.ReadAsync())
+                    {
+                        int stepId = reader.GetInt32(
+                            reader.GetOrdinal("StepId"));
+
+                        if (!steps.TryGetValue(stepId, out var step))
+                        {
+                            step = new ReleaseWorkflowStepDto
+                            {
+                                StepId = stepId,
+
+                                StepOrder = reader.GetInt32(
+                                    reader.GetOrdinal("StepOrder")),
+
+                                StepName = reader.GetString(
+                                    reader.GetOrdinal("StepName")),
+
+                                StepType = reader.GetString(
+                                    reader.GetOrdinal("StepType")),
+
+                                ExecutionMode = reader.GetString(
+                                    reader.GetOrdinal("ExecutionMode")),
+
+                                FailureBehavior = reader.GetString(
+                                    reader.GetOrdinal("FailureBehavior")),
+
+                                TestCaseIds = new List<int>()
+                            };
+
+                            steps.Add(stepId, step);
+                        }
+
+                        int testCaseOrdinal =
+                            reader.GetOrdinal("TestCaseId");
+
+                        if (!reader.IsDBNull(testCaseOrdinal))
+                        {
+                            step.TestCaseIds.Add(
+                                reader.GetInt32(testCaseOrdinal));
+                        }
+                    }
+
+                    // Result Set 3: Notification
+
+                    if (!await reader.NextResultAsync())
+                        return;
+
+                    if (workflow != null && await reader.ReadAsync())
+                    {
+                        string recipientsJson =
+                            reader.IsDBNull(
+                                reader.GetOrdinal("RecipientEmails"))
+                                ? "[]"
+                                : reader.GetString(
+                                    reader.GetOrdinal("RecipientEmails"));
+
+                        workflow.Notification =
+                            new ReleaseWorkflowNotificationDto
+                            {
+                                IsEnabled = reader.GetBoolean(
+                                    reader.GetOrdinal("IsEnabled")),
+
+                                RecipientEmails =
+                                    JsonSerializer.Deserialize<List<string>>(
+                                        recipientsJson) ?? new(),
+
+                                IncludeTestResults = reader.GetBoolean(
+                                    reader.GetOrdinal("IncludeTestResults")),
+
+                                IncludeExecutionLogs = reader.GetBoolean(
+                                    reader.GetOrdinal("IncludeExecutionLogs")),
+
+                                SendOnCompletion = reader.GetBoolean(
+                                    reader.GetOrdinal("SendOnCompletion"))
+                            };
+                    }
+                });
+
+            if (workflow == null)
+                return null;
+
+            workflow.Steps = steps.Values
+                .OrderBy(x => x.StepOrder)
+                .ToList();
+
+            return workflow;
         }
 
         public async Task ActivateReleaseAsync(

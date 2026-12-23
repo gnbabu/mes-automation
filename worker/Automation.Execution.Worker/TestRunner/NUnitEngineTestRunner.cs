@@ -1,8 +1,8 @@
 using Automation.Execution.Worker.Interfaces;
 using Automation.Execution.Worker.Models;
 using Microsoft.Extensions.Options;
-using NUnit; // EnginePackageSettings
-using NUnit.Engine;
+using System.Diagnostics;
+using System.Text.Json;
 using System.Xml;
 
 namespace Automation.Execution.Worker.TestRunner
@@ -38,9 +38,13 @@ namespace Automation.Execution.Worker.TestRunner
                 runtimeSettings.Value;
         }
 
-        public Task<List<TestExecutionResult>> RunAsync(TestRunRequest request)
+        public Task<List<TestExecutionResult>> RunAsync(
+            TestRunRequest request,
+            CancellationToken cancellationToken = default)
         {
-            return Task.Run(() => RunCore(request));
+            return RunCoreAsync(
+                request,
+                cancellationToken);
         }
 
         private string CreateExecutionDirectory()
@@ -179,81 +183,109 @@ namespace Automation.Execution.Worker.TestRunner
             var executionDirectory =
                 CreateExecutionDirectory();
 
-            /*
-             * 1. Copy the shared platform runtime first.
-             */
-            CopyDirectory(
-                _runtimeSettings.SharedRuntimePath,
-                executionDirectory,
-                overwrite: true);
-
-            /*
-             * 2. Copy TestSuite second.
-             *
-             * Anything shipped specifically with this TestSuite
-             * overrides the shared runtime version.
-             */
-            CopyDirectory(
-                request.LibsPath,
-                executionDirectory,
-                overwrite: true);
-
-            /*
-             * Preserve the TestSuite-specific configuration.
-             *
-             * TestRuntime also contains appSettings.json, but the
-             * TestSuite's deployed configuration should win.
-             */
-            CopyFileIfExists(
-                Path.Combine(
-                    request.LibsPath,
-                    "appSettings.json"),
-                Path.Combine(
-                    executionDirectory,
-                    "appSettings.json"));
-
-            CopyFileIfExists(
-                Path.Combine(
-                    request.LibsPath,
-                    "testsuite-manifest.json"),
-                Path.Combine(
-                    executionDirectory,
-                    "testsuite-manifest.json"));
-
-            /*
-             * The clean TestRuntime intentionally does not deploy
-             * System.Text.Json.dll. Remove an old private copy that
-             * may still exist in a previously packaged TestSuite.
-             *
-             * The isolated net8.0 process will use the .NET 8
-             * shared-framework assembly.
-             */
-            var privateSystemTextJson =
-                Path.Combine(
-                    executionDirectory,
-                    "System.Text.Json.dll");
-
-            if (File.Exists(privateSystemTextJson))
+            try
             {
-                File.Delete(
-                    privateSystemTextJson);
+                /*
+                 * 1. Copy the shared platform runtime first.
+                 */
+                CopyDirectory(
+                    _runtimeSettings.SharedRuntimePath,
+                    executionDirectory,
+                    overwrite: true);
 
+                /*
+                 * 2. Copy TestSuite second.
+                 *
+                 * Anything shipped specifically with this TestSuite
+                 * overrides the shared runtime version.
+                 */
+                CopyDirectory(
+                    request.LibsPath,
+                    executionDirectory,
+                    overwrite: true);
+
+                /*
+                 * 3. Preserve TestSuite-specific configuration.
+                 *
+                 * The TestSuite configuration takes precedence
+                 * over the shared runtime configuration.
+                 */
+                CopyFileIfExists(
+                    Path.Combine(
+                        request.LibsPath,
+                        "appSettings.json"),
+                    Path.Combine(
+                        executionDirectory,
+                        "appSettings.json"));
+
+                CopyFileIfExists(
+                    Path.Combine(
+                        request.LibsPath,
+                        "testsuite-manifest.json"),
+                    Path.Combine(
+                        executionDirectory,
+                        "testsuite-manifest.json"));
+
+                /*
+                 * 4. Remove private System.Text.Json.dll.
+                 *
+                 * The isolated .NET 8 process uses the
+                 * shared-framework assembly.
+                 */
+                var privateSystemTextJson =
+                    Path.Combine(
+                        executionDirectory,
+                        "System.Text.Json.dll");
+
+                if (File.Exists(privateSystemTextJson))
+                {
+                    File.Delete(
+                        privateSystemTextJson);
+
+                    _logger.LogInformation(
+                        "Removed private System.Text.Json.dll " +
+                        "from execution directory {ExecutionDirectory}.",
+                        executionDirectory);
+                }
+
+                /*
+                 * 5. Directory preparation completed successfully.
+                 */
                 _logger.LogInformation(
-                    "Removed private System.Text.Json.dll from " +
-                    "execution directory {ExecutionDirectory}.",
+                    "Prepared TestRunner execution directory. " +
+                    "RuntimePath={RuntimePath}, " +
+                    "TestSuitePath={TestSuitePath}, " +
+                    "ExecutionDirectory={ExecutionDirectory}",
+                    _runtimeSettings.SharedRuntimePath,
+                    request.LibsPath,
                     executionDirectory);
+
+                return executionDirectory;
             }
+            catch (Exception ex)
+            {
+                /*
+                 * If any copy or preparation operation fails,
+                 * clean up the partially created GUID directory.
+                 *
+                 * Preserve the original exception so the
+                 * Execution Worker can report the actual failure.
+                 */
+                _logger.LogError(
+                    ex,
+                    "Failed preparing TestRunner execution directory. " +
+                    "ExecutionDirectory={ExecutionDirectory}, " +
+                    "RuntimePath={RuntimePath}, " +
+                    "TestSuitePath={TestSuitePath}",
+                    executionDirectory,
+                    _runtimeSettings.SharedRuntimePath,
+                    request.LibsPath);
 
-            _logger.LogInformation(
-                "Prepared TestRunner execution directory. " +
-                "RuntimePath={RuntimePath}, " +
-                "TestSuitePath={TestSuitePath}, " +
-                "ExecutionDirectory={ExecutionDirectory}",
-                _runtimeSettings.SharedRuntimePath,
-                request.LibsPath,
-                executionDirectory);
+                DeleteExecutionDirectory(
+                    executionDirectory);
 
-            return executionDirectory;
+                throw;
+            }
         }
 
         private static void CopyFileIfExists(
@@ -311,25 +343,23 @@ namespace Automation.Execution.Worker.TestRunner
             }
         }
 
-        private List<TestExecutionResult> RunCore(
-            TestRunRequest request)
+        private async Task<List<TestExecutionResult>> RunCoreAsync(
+            TestRunRequest request,
+            CancellationToken cancellationToken)
         {
-            string? executionDirectory =
-                null;
+            string? executionDirectory = null;
 
             try
             {
                 /*
-                 * Combine:
-                 *
-                 * 1. TestSuite-specific files
-                 * 2. Centrally managed Selenium runtime
-                 *
-                 * NUnit executes from this isolated directory.
+                 * 1. Prepare execution directory.
                  */
+                cancellationToken.ThrowIfCancellationRequested();
+
                 executionDirectory =
-                    PrepareExecutionDirectory(
-                        request);
+                    PrepareExecutionDirectory(request);
+
+                cancellationToken.ThrowIfCancellationRequested();
 
                 var dllPath =
                     ResolveDllPath(
@@ -351,142 +381,343 @@ namespace Automation.Execution.Worker.TestRunner
 
                 _logger.LogInformation(
                     "Resolved TestSuite assembly. " +
-                    "Library={Library}, " +
-                    "DllPath={DllPath}",
+                    "Library={Library}, DllPath={DllPath}",
                     request.Library,
                     dllPath);
 
-                XmlNode exploreResult;
+                /*
+                 * 2. Prepare child-process request.
+                 */
+                var requestFilePath =
+                    Path.Combine(
+                        executionDirectory,
+                        "nunit-request.json");
+
+                var resultFilePath =
+                    Path.Combine(
+                        executionDirectory,
+                        "nunit-result.xml");
+
+                var childRequest =
+                    new NUnitChildRequest
+                    {
+                        DllPath = dllPath,
+                        ResultFilePath = resultFilePath,
+                        ClassName = request.ClassName,
+                        MethodName = request.MethodName,
+                        Browser = request.Browser,
+                        EnvironmentId = request.EnvironmentId,
+
+                        ExecutionId = request.ExecutionId,
+                        ExecutionTestCaseId = request.ExecutionTestCaseId,
+                        TestCaseAssignmentId = request.TestCaseAssignmentId,
+                        WorkflowLeaseToken = request.WorkflowLeaseToken,
+
+                        UseLoginAliases = request.UseLoginAliases,
+                        AccessToken = request.AccessToken
+                    };
+
+                var json =
+                    JsonSerializer.Serialize(childRequest);
+
+                await File.WriteAllTextAsync(
+                    requestFilePath,
+                    json,
+                    cancellationToken);
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                /*
+                 * 3. Launch the same Worker executable
+                 *    in NUnit child-process mode.
+                 */
+                var executablePath =
+                    Environment.ProcessPath;
+
+                if (string.IsNullOrWhiteSpace(executablePath))
+                {
+                    throw new InvalidOperationException(
+                        "Unable to resolve Execution Worker executable path.");
+                }
+
+                var startInfo =
+                    new ProcessStartInfo
+                    {
+                        FileName = executablePath,
+                        WorkingDirectory = executionDirectory,
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+
+                startInfo.ArgumentList.Add(
+                    "--nunit-child");
+
+                startInfo.ArgumentList.Add(
+                    requestFilePath);
+
+                _logger.LogInformation(
+                    "Starting NUnit child process. " +
+                    "ExecutionId={ExecutionId}, " +
+                    "ExecutionDirectory={ExecutionDirectory}",
+                    request.ExecutionId,
+                    executionDirectory);
+
+                using var process =
+                    new Process
+                    {
+                        StartInfo = startInfo
+                    };
+
+                var processStarted = false;
 
                 try
                 {
-                    exploreResult =
-                        NUnitEngineHelper.Explore(
-                            dllPath);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(
-                        ex,
-                        "Failed to explore {Dll}",
-                        dllPath);
+                    /*
+                     * 4. Start child process.
+                     */
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                    return new List<TestExecutionResult>
+                    if (!process.Start())
                     {
-                        Failure(
-                            "AssemblyLoad",
-                            request.Library ?? string.Empty,
-                            ex.Message)
-                    };
-                }
+                        throw new InvalidOperationException(
+                            "Unable to start NUnit child process.");
+                    }
 
-                TestFilter filter;
+                    processStarted = true;
 
-                if (
-                    string.IsNullOrEmpty(
-                        request.ClassName)
-                    &&
-                    string.IsNullOrEmpty(
-                        request.MethodName)
-                )
-                {
-                    filter =
-                        TestFilter.Empty;
-                }
-                else
-                {
-                    filter =
-                        NUnitEngineHelper.BuildFilter(
-                            exploreResult,
-                            request.ClassName,
-                            request.MethodName);
+                    _logger.LogInformation(
+                        "NUnit child process started. " +
+                        "ExecutionId={ExecutionId}, " +
+                        "ProcessId={ProcessId}",
+                        request.ExecutionId,
+                        process.Id);
 
-                    if (filter == null)
+                    /*
+                     * 5. Read stdout and stderr concurrently
+                     *    to prevent redirected pipe deadlocks.
+                     */
+                    var stdoutTask =
+                        process.StandardOutput.ReadToEndAsync();
+
+                    var stderrTask =
+                        process.StandardError.ReadToEndAsync();
+
+                    /*
+                     * 6. Configure execution timeout and
+                     *    Windows service cancellation.
+                     */
+                    var timeoutMinutes =
+                        _runtimeSettings.ExecutionTimeoutMinutes > 0
+                            ? _runtimeSettings.ExecutionTimeoutMinutes
+                            : 60;
+
+                    using var timeoutCts =
+                        new CancellationTokenSource(
+                            TimeSpan.FromMinutes(timeoutMinutes));
+
+                    using var linkedCts =
+                        CancellationTokenSource.CreateLinkedTokenSource(
+                            timeoutCts.Token,
+                            cancellationToken);
+
+                    try
+                    {
+                        await process.WaitForExitAsync(
+                            linkedCts.Token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        /*
+                         * The process-scoped finally block
+                         * handles termination and waiting.
+                         *
+                         * Distinguish service cancellation
+                         * from execution timeout.
+                         */
+                        if (cancellationToken.IsCancellationRequested)
+                        {
+                            throw new OperationCanceledException(
+                                $"NUnit execution cancelled. " +
+                                $"ExecutionId={request.ExecutionId}",
+                                cancellationToken);
+                        }
+
+                        throw new TimeoutException(
+                            $"NUnit execution exceeded " +
+                            $"{timeoutMinutes} minutes. " +
+                            $"ExecutionId={request.ExecutionId}");
+                    }
+
+                    /*
+                     * 7. Collect child-process output.
+                     */
+                    var stdout = await stdoutTask;
+                    var stderr = await stderrTask;
+
+                    if (!string.IsNullOrWhiteSpace(stdout))
+                    {
+                        _logger.LogInformation(
+                            "NUnit child output: {Output}",
+                            stdout);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(stderr))
+                    {
+                        _logger.LogWarning(
+                            "NUnit child error output: {Output}",
+                            stderr);
+                    }
+
+                    if (process.ExitCode != 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"NUnit child process failed. " +
+                            $"ExitCode={process.ExitCode}. " +
+                            $"Error={stderr}");
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    /*
+                     * 8. Validate NUnit result file.
+                     */
+                    if (!File.Exists(resultFilePath))
+                    {
+                        throw new FileNotFoundException(
+                            "NUnit child process did not generate result XML.",
+                            resultFilePath);
+                    }
+
+                    /*
+                     * 9. Load NUnit XML result.
+                     */
+                    var resultXml =
+                        new XmlDocument
+                        {
+                            XmlResolver = null
+                        };
+
+                    using (var reader = XmlReader.Create(
+                        resultFilePath,
+                        new XmlReaderSettings
+                        {
+                            DtdProcessing = DtdProcessing.Prohibit,
+                            XmlResolver = null
+                        }))
+                    {
+                        resultXml.Load(reader);
+                    }
+
+                    var runResult =
+                        resultXml.DocumentElement
+                        ?? throw new InvalidOperationException(
+                            "NUnit child returned empty result XML.");
+
+                    /*
+                     * 10. Handle invalid NUnit execution.
+                     */
+                    if (NUnitEngineHelper.IsUnrunnableResult(runResult))
+                    {
+                        return new List<TestExecutionResult>
+                        {
+                            Failure(
+                                "NUnitExecution",
+                                request.ClassName ?? string.Empty,
+                                "NUnit returned NotRunnable/Invalid. " +
+                                runResult.OuterXml)
+                        };
+                    }
+
+                    /*
+                     * 11. Log NUnit failure stack traces.
+                     */
+                    LogFailureStackTraces(runResult);
+
+                    /*
+                     * 12. Parse NUnit execution results.
+                     */
+                    var results =
+                        ParseRunResults(
+                            runResult,
+                            wasIsolated: true);
+
+                    if (results.Count == 0)
                     {
                         return new List<TestExecutionResult>
                 {
                     Failure(
-                        request.MethodName ?? string.Empty,
+                        "NUnitExecution",
                         request.ClassName ?? string.Empty,
-                        $"No test matching " +
-                        $"Class='{request.ClassName}', " +
-                        $"Method='{request.MethodName}' " +
-                        $"was found in " +
-                        $"'{Path.GetFileName(dllPath)}'.")
+                        "NUnit completed without returning " +
+                        "any test-case results.")
                 };
                     }
+
+                    return results;
                 }
-
-                XmlNode runResult;
-
-                bool wasIsolated;
-
-                try
+                finally
                 {
-                    runResult =
-                        RunPackage(
-                            dllPath,
-                            request,
-                            filter,
-                            isolated: true);
-
-                    wasIsolated =
-                        true;
-
-                    if (
-                        NUnitEngineHelper
-                            .IsUnrunnableResult(
-                                runResult)
-                    )
+                    /*
+                     * 13. Guarantee child-process termination
+                     *     before execution-directory cleanup.
+                     *
+                     * This runs on success, failure,
+                     * timeout, and cancellation.
+                     */
+                    if (processStarted)
                     {
-                        _logger.LogWarning(
-                            "Isolated execution of {Dll} returned " +
-                            "NotRunnable/Invalid. Falling back to " +
-                            "in-process execution for this run.",
-                            dllPath);
+                        try
+                        {
+                            if (!process.HasExited)
+                            {
+                                _logger.LogWarning(
+                                    "Terminating NUnit child process. " +
+                                    "ExecutionId={ExecutionId}, " +
+                                    "ProcessId={ProcessId}",
+                                    request.ExecutionId,
+                                    process.Id);
 
-                        runResult =
-                            RunPackage(
-                                dllPath,
-                                request,
-                                filter,
-                                isolated: false);
+                                try
+                                {
+                                    process.Kill(
+                                        entireProcessTree: true);
+                                }
+                                catch (InvalidOperationException)
+                                {
+                                    // Process already exited.
+                                }
 
-                        wasIsolated =
-                            false;
+                                await process.WaitForExitAsync(
+                                    CancellationToken.None);
+                            }
+                        }
+                        catch (Exception cleanupEx)
+                        {
+                            /*
+                             * Do not replace the original
+                             * execution exception.
+                             */
+                            _logger.LogWarning(
+                                cleanupEx,
+                                "Unable to confirm NUnit child " +
+                                "process termination. " +
+                                "ExecutionId={ExecutionId}",
+                                request.ExecutionId);
+                        }
                     }
                 }
-                catch (NUnitEngineException ex)
-                    when (
-                        NUnitEngineHelper
-                            .IsMissingFrameworkDependency(
-                                ex)
-                    )
-                {
-                    _logger.LogWarning(
-                        ex,
-                        "Isolated execution of {Dll} failed because " +
-                        "a required dependency could not be loaded. " +
-                        "Falling back to in-process execution.",
-                        dllPath);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogInformation(
+                    "NUnit execution cancelled. " +
+                    "ExecutionId={ExecutionId}",
+                    request.ExecutionId);
 
-                    runResult =
-                        RunPackage(
-                            dllPath,
-                            request,
-                            filter,
-                            isolated: false);
-
-                    wasIsolated =
-                        false;
-                }
-
-                LogFailureStackTraces(
-                    runResult);
-
-                return ParseRunResults(
-                    runResult,
-                    wasIsolated);
+                throw;
             }
             catch (Exception ex)
             {
@@ -501,15 +732,19 @@ namespace Automation.Execution.Worker.TestRunner
                     executionDirectory);
 
                 return new List<TestExecutionResult>
-        {
-            Failure(
-                "TestRuntime",
-                request.ClassName ?? string.Empty,
-                ex.Message)
-        };
+                {
+                    Failure(
+                        "TestRuntime",
+                        request.ClassName ?? string.Empty,
+                        ex.Message)
+                };
             }
             finally
             {
+                /*
+                 * 14. Delete the GUID execution directory
+                 *     after child-process handling.
+                 */
                 DeleteExecutionDirectory(
                     executionDirectory);
             }
@@ -526,81 +761,6 @@ namespace Automation.Execution.Worker.TestRunner
                     failure.SelectSingleNode("failure/message")?.InnerText?.Trim(),
                     stackTrace.Trim());
             }
-        }
-
-        private XmlNode RunPackage(string dllPath, TestRunRequest request, TestFilter filter, bool isolated)
-        {
-            var package = new TestPackage(dllPath);
-            package.AddSetting(EnginePackageSettings.ProcessModel, isolated ? "Separate" : "InProcess");
-
-            // Tells the engine where this package's tests are "based" - harmless and
-            // generally correct to set, but confirmed by direct testing this does NOT
-            // change the spawned agent process's real OS-level working directory (it
-            // stayed AutomationAPI's own directory regardless). That turned out to
-            // matter: Selenium.BaseComponents.Utilities.SettingsReader used to read
-            // "appSettings.json" relative to Directory.GetCurrentDirectory(), which
-            // picked up AutomationAPI's own appsettings.json instead (matched case-
-            // insensitively on Windows) - no "AppSettings:AutomationAPI" key there,
-            // producing a null apiUrl and "must be an absolute URI" HttpClient failures.
-            // The actual fix was in SettingsReader itself (resolve relative to its own
-            // assembly location instead of CWD) - kept this setting anyway since it's
-            // still correct/useful for whatever the engine itself uses it for.
-            // project relying on a relative-path config file, not just this one.
-            var workDirectory = Path.GetDirectoryName(dllPath);
-            if (!string.IsNullOrEmpty(workDirectory))
-                package.AddSetting(EnginePackageSettings.WorkDirectory, workDirectory);
-
-            var testParameters = new Dictionary<string, string>();
-
-            testParameters["UseLoginAliases"] = request.UseLoginAliases.ToString();
-
-            if (!string.IsNullOrWhiteSpace(request.Browser))
-            {
-                testParameters["Browser"] =
-                    request.Browser;
-            }
-
-            if (!string.IsNullOrWhiteSpace(request.AccessToken))
-            {
-                testParameters["AccessToken"] =
-                    request.AccessToken;
-            }
-
-            if (request.ExecutionId > 0)
-            {
-                testParameters["ExecutionId"] =
-                    request.ExecutionId.ToString();
-            }
-
-            if (request.TestCaseAssignmentId > 0)
-            {
-                testParameters["TestCaseAssignmentId"] =
-                    request.TestCaseAssignmentId.ToString();
-            }
-
-            if (request.EnvironmentId.HasValue)
-            {
-                testParameters["EnvironmentId"] =
-                    request.EnvironmentId.Value.ToString();
-            }
-
-
-            if (testParameters.Count > 0)
-            {
-                // Set both the modern dictionary form and the legacy string form, so the
-                // parameters are readable via TestContext.Parameters regardless of which
-                // NUnit.Framework version the test project was built against (the console
-                // runner does the same for exactly this reason).
-                package.AddSetting("TestParametersDictionary", testParameters);
-                package.AddSetting("TestParameters", string.Join(";", testParameters.Select(kv => $"{kv.Key}={kv.Value}")));
-            }
-
-            // `filter` was built by name (class+method), not by NUnit's numeric test-case
-            // `id` - confirmed by direct testing that ids are only valid within the exact
-            // TestPackage/runner instance that produced them, so a name-based filter is
-            // required here to be safely reusable against this brand-new package/runner.
-            using var runner = NUnitEngineHelper.Engine.GetRunner(package);
-            return runner.Run(listener: null, filter: filter);
         }
 
         private static string? ResolveDllPath(

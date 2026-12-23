@@ -620,7 +620,8 @@ namespace AutomationAPI.Repositories
         public async Task<TestCaseExecutionDetailsDto?> GetExecutionHistoryDetailsAsync(
             int executionId,
             Guid userId,
-            bool canViewAll)
+            bool canViewAll,
+            int? executionTestCaseId = null)
         {
                 var parameters = new[]
                 {
@@ -643,6 +644,15 @@ namespace AutomationAPI.Repositories
                         SqlDbType.Bit)
                     {
                         Value = canViewAll
+                    },
+
+                    new SqlParameter(
+                        "@ExecutionTestCaseId",
+                        SqlDbType.Int)
+                    {
+                        Value = executionTestCaseId.HasValue
+                            ? executionTestCaseId.Value
+                            : DBNull.Value
                     }
                 };
 
@@ -1516,6 +1526,217 @@ namespace AutomationAPI.Repositories
 
             return result.FirstOrDefault()
                 ?? new ExecutionDashboardStatsModel();
+        }
+
+        public async Task<ExecutionHistoryDetailsDto?> GetExecutionHistoryDetailsByTypeAsync(
+            int executionId,
+            Guid userId,
+            bool canViewAll)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter(
+                    "@ExecutionId",
+                    SqlDbType.Int)
+                {
+                    Value = executionId
+                },
+
+                new SqlParameter(
+                    "@UserId",
+                    SqlDbType.UniqueIdentifier)
+                {
+                    Value = userId
+                },
+
+                new SqlParameter(
+                    "@CanViewAll",
+                    SqlDbType.Bit)
+                {
+                    Value = canViewAll
+                }
+            };
+
+            var result = new ExecutionHistoryDetailsDto();
+
+            await _sqlDataAccessHelper.ExecuteMultipleReaderAsync(
+                SqlDbConstants.GetExecutionHistoryDetailsByType,
+                parameters,
+                async reader =>
+                {
+                    /*
+                     * Result Set 1:
+                     * Root Execution Information
+                     */
+                    if (await reader.ReadAsync())
+                    {
+                        result.Execution = new ExecutionHistoryRunDto
+                        {
+                            ExecutionId =
+                                reader.GetInt32("ExecutionId"),
+
+                            ExecutionDisplayId =
+                                reader.GetNullableString("ExecutionDisplayId")
+                                ?? string.Empty,
+
+                            ExecutionTypeId =
+                                reader.GetInt32("ExecutionTypeId"),
+
+                            ExecutionTypeName =
+                                reader.GetNullableString("ExecutionTypeName")
+                                ?? string.Empty,
+
+                            EntityId =
+                                reader.GetInt32("EntityId"),
+
+                            ExecutionStatus =
+                                reader.GetNullableString("ExecutionStatus")
+                                ?? string.Empty,
+
+                            Browser =
+                                reader.GetNullableString("Browser"),
+
+                            Trigger =
+                                reader.GetNullableString("Trigger")
+                                ?? string.Empty,
+
+                            ExecutedBy =
+                                reader.GetNullableString("ExecutedBy")
+                                ?? string.Empty,
+
+                            StartedAt =
+                                reader.GetNullableDateTime("StartedAt"),
+
+                            CompletedAt =
+                                reader.GetNullableDateTime("CompletedAt"),
+
+                            DurationSeconds =
+                                reader.GetNullableDecimal("DurationSeconds"),
+
+                            DurationDisplay =
+                                reader.GetNullableString("DurationDisplay")
+                                ?? string.Empty
+                        };
+                    }
+
+                    /*
+                     * Result Set 2:
+                     * Executed Test Suites
+                     */
+                    if (await reader.NextResultAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            result.TestSuites.Add(
+                                new ExecutionHistoryTestSuiteDto
+                                {
+                                    ExecutionTestSuiteId =
+                                        reader.GetInt32("ExecutionTestSuiteId"),
+
+                                    ExecutionId =
+                                        reader.GetInt32("ExecutionId"),
+
+                                    TestSuiteId =
+                                        reader.GetInt32("TestSuiteId"),
+
+                                    TestSuiteName =
+                                        reader.GetNullableString("TestSuiteName")
+                                        ?? string.Empty,
+
+                                    Version =
+                                        reader.GetNullableString("Version")
+                                        ?? string.Empty,
+
+                                    TestCaseCount =
+                                        reader.GetInt32("TestCaseCount"),
+
+                                    PassedCount =
+                                        reader.GetInt32("PassedCount"),
+
+                                    FailedCount =
+                                        reader.GetInt32("FailedCount")
+                                });
+                        }
+                    }
+
+                    /*
+                     * Result Set 3:
+                     * Executed Test Cases
+                     */
+                    if (await reader.NextResultAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            result.TestCases.Add(
+                                new ExecutionHistoryTestCaseDto
+                                {
+                                    ExecutionTestCaseId =
+                                        reader.GetInt32("ExecutionTestCaseId"),
+
+                                    ExecutionId =
+                                        reader.GetInt32("ExecutionId"),
+
+                                    ExecutionTestSuiteId =
+                                        reader.GetNullableInt("ExecutionTestSuiteId"),
+
+                                    TestCaseAssignmentId =
+                                        reader.GetInt32("TestCaseAssignmentId"),
+
+                                    TestCaseId =
+                                        reader.GetInt32("TestCaseId"),
+
+                                    TestCaseName =
+                                        reader.GetNullableString("TestCaseName")
+                                        ?? string.Empty,
+
+                                    TestCaseDescription =
+                                        reader.GetNullableString("TestCaseDescription"),
+
+                                    ReleaseWorkflowStepId =
+                                        reader.GetNullableInt("ReleaseWorkflowStepId"),
+
+                                    WorkflowStepName =
+                                        reader.GetNullableString("WorkflowStepName"),
+
+                                    WorkflowStepOrder =
+                                        reader.GetNullableInt("WorkflowStepOrder"),
+
+                                    ExecutionStatusId =
+                                        reader.GetNullableInt("ExecutionStatusId"),
+
+                                    ExecutionStatus =
+                                        reader.GetNullableString("ExecutionStatus")
+                                        ?? string.Empty,
+
+                                    StartedAt =
+                                        reader.GetNullableDateTime("StartedAt"),
+
+                                    CompletedAt =
+                                        reader.GetNullableDateTime("CompletedAt"),
+
+                                    DurationSeconds =
+                                        reader.GetNullableDecimal("DurationSeconds"),
+
+                                    ErrorMessage =
+                                        reader.GetNullableString("ErrorMessage"),
+
+                                    ExecutionResultId =
+                                        reader.GetNullableInt("ExecutionResultId")
+                                });
+                        }
+                    }
+                });
+
+            /*
+             * No root execution row means the execution
+             * does not exist or is not accessible.
+             */
+            if (result.Execution == null)
+            {
+                return null;
+            }
+
+            return result;
         }
 
 

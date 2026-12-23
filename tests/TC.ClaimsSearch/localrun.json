@@ -9,13 +9,14 @@
   "LoginUser": {
     "UserName": "autotechadmin"
   },
-  "LoginUsersByRole": {
-    "TechAdmin": {
+  "LoginUsersByRole": [
+    {
+      "Role": "TechAdmin",
       "UserName": "aktech",
       "Password": "Abcde123!",
       "AuthenticationTypeId": 1
     }
-  },
+  ],
   "Otp": {
     "PnmUserId": "123",
     "OhidUserName": "34277920"

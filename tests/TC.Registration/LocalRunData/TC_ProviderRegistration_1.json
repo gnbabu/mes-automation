@@ -1,0 +1,68 @@
+{
+  "NewProvider": {
+    "FirstName": "WILLIAM",
+    "MiddleName": "",
+    "LastName": "MORGAN",
+    "TaxID": "1003024308",
+    "NPI": "1003024308",
+    "Gender": "Male",
+    "DateofBirth": "06/06/1986"
+  },
+  "ProviderInformation": {
+    "PracticeType": "GENERAL HOSPITAL",
+    "OwnershipType": "COUNTY (GOVT)",
+    "OhioResident": "No"
+  },
+  "PrimaryContact": {
+    "PrimaryContactName": "ANTHONY ALLEN",
+    "Address1": "3580 N HIGH ST",
+    "City": "COLUMBUS",
+    "County": "Franklin County",
+    "State": "OH",
+    "Zipcode": "43214",
+    "Phone1": "2342424242",
+    "EmailAddress1": "testemail@maximus.com"
+  },
+  "PrimaryServiceAddress": {
+    "Address1": "3580 N HIGH ST",
+    "City": "COLUMBUS",
+    "County": "Franklin County",
+    "State": "OH",
+    "Zipcode": "43214",
+    "Phone1": "2342424242",
+    "EmailAddress1": "testemail@maximus.com"
+  },
+  "BillingAndPaymentAddress": {
+    "isSameAsPracticeLocation": "Yes"
+  },
+  "CorrespondenceAddress": {
+    "isSameAsPracticeLocation": "Yes"
+  },
+  "Address1099": {
+    "SameBillingLocation": "Yes"
+  },
+  "HomeOfficeAddress": {
+    "SamePracticeLocation": "Yes"
+  },
+  "ProfessionalLicenses": {
+    "State": "Ohio",
+    "LicenseBoardName": "Other",
+    "LicenseNumber": "998941",
+    "EffectiveDate": "12/10/2026",
+    "ExpirationDate": "12/10/2029",
+    "LicenseStatus": "ACTIVE",
+    "filePath": "TestFiles\\SampleAttachment.pdf"
+  },
+  "W9Form": {
+    "CategoryType": "Other",
+    "FilePath": "TestFiles\\SampleAttachment.pdf"
+  },
+  "Agreements": {
+    "filePath": "TestFiles\\SampleAttachment.pdf"
+  },
+  "ProviderScreening": {
+    "VerificationResult": "Verified",
+    "AdverseAction": "Test",
+    "DocumentPath": "TestFiles\\SampleAttachment.pdf"
+  }
+}

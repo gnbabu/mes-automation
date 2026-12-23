@@ -12,7 +12,8 @@
   "LoginUsersByRole": {
     "TechAdmin": {
       "UserName": "autotechadmin",
-      "Password": "Abcde123!"
+      "Password": "Abcde123!",
+      "AuthenticationTypeId": "1"
     }
   },
   "Otp": {

@@ -179,10 +179,7 @@
         </button>
         <button
             class="btn btn-outline-danger btn-sm"
-            *ngIf="
-                row.status !== 'Activated' &&
-                permission?.canDelete
-            "
+            *ngIf="permission?.canDelete"
             (click)="deleteTestSuite(row)">
             <i class="bi bi-trash3 me-1"></i>
             Delete

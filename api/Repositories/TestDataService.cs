@@ -36,11 +36,18 @@ namespace AutomationAPI.Repositories
         private readonly ITestSuitesRepository _testSuites;
         private readonly IReleaseRepository _releases;
 
-        public TestDataService(ITestDataRepository repository, ITestSuitesRepository testSuites, IReleaseRepository releases)
+        private readonly ITestDataPoolRepository _poolRepository;
+
+        public TestDataService(
+            ITestDataRepository repository,
+            ITestSuitesRepository testSuites,
+            IReleaseRepository releases,
+            ITestDataPoolRepository poolRepository)
         {
             _repository = repository;
             _testSuites = testSuites;
             _releases = releases;
+            _poolRepository = poolRepository;
         }
 
 
@@ -614,6 +621,195 @@ namespace AutomationAPI.Repositories
             var record = await _repository.GetDocumentAsync(assignment.LibraryName, assignment.ClassName, assignment.MethodName,
                 assignment.AssignedUser, assignment.EnvironmentId!.Value);
             return record != null && record.FlowName == flowName ? record.DataJson : "{}";
+        }
+
+        public async Task<string> GetRuntimeDocumentAsyncV2(
+    TestDataAssignmentV2 assignment,
+    TestDataFlowSchema schema,
+    int executionId,
+    string scenarioPath)
+        {
+            if (executionId <= 0)
+            {
+                throw new TestDataValidationException(
+                    "ExecutionId is required for pool resolution.");
+            }
+
+            if (string.IsNullOrWhiteSpace(scenarioPath))
+            {
+                throw new TestDataValidationException(
+                    "ScenarioPath is required for pool resolution.");
+            }
+
+            scenarioPath = scenarioPath.Trim();
+
+            /*
+             * 1. Retrieve existing runtime JSON.
+             *
+             * This preserves the current test data document.
+             */
+            var existingJson =
+                await GetRuntimeDocumentAsyncV2(assignment);
+
+            /*
+             * 2. Identify the selected scenario.
+             */
+            var section = schema.Sections.FirstOrDefault(
+                s => string.Equals(
+                    s.SectionName,
+                    scenarioPath,
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (section == null)
+            {
+                throw new TestDataValidationException(
+                    $"Scenario '{scenarioPath}' was not found " +
+                    $"in the '{schema.FlowName}' model.");
+            }
+
+            /*
+             * 3. Discover pools declared by the scenario.
+             */
+            var poolGroups = section.Fields
+                .Where(f => !string.IsNullOrWhiteSpace(f.PoolCode))
+                .GroupBy(
+                    f => f.PoolCode!,
+                    StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            /*
+             * No pool attributes:
+             * Return existing JSON unchanged.
+             */
+            if (poolGroups.Count == 0)
+            {
+                return existingJson;
+            }
+
+            /*
+             * 4. Retrieve saved checkbox configurations.
+             */
+            if (!assignment.AssignedUserId.HasValue)
+            {
+                throw new TestDataValidationException(
+                    "The test case assignment has no assigned user.");
+            }
+
+            var configurations =
+                await _poolRepository.GetConfigurationsAsync(
+                    assignment.TestCaseAssignmentId,
+                    assignment.EnvironmentId,
+                    assignment.AssignedUserId.Value);
+
+            /*
+             * 5. Work with a temporary JSON document.
+             *
+             * We never save these resolved values
+             * into aut.TestCaseData.
+             */
+            var document = ParseDocument(existingJson);
+
+            foreach (var poolGroup in poolGroups)
+            {
+                var poolCode = poolGroup.Key;
+
+                /*
+                 * Missing configuration means unchecked.
+                 */
+                var enabled = configurations.Any(
+                    c =>
+                        c.UseDataPool &&
+                        string.Equals(
+                            c.PoolCode,
+                            poolCode,
+                            StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(
+                            c.ScenarioPath,
+                            scenarioPath,
+                            StringComparison.OrdinalIgnoreCase));
+
+                if (!enabled)
+                {
+                    continue;
+                }
+
+                /*
+                 * 6. Reserve one complete pool record.
+                 *
+                 * Execution validation must already
+                 * have succeeded in the controller.
+                 */
+                var reservation =
+                    await _poolRepository.ReserveAsync(
+                        executionId,
+                        assignment.TestCaseAssignmentId,
+                        assignment.EnvironmentId,
+                        poolCode,
+                        scenarioPath);
+
+                /*
+                 * 7. Parse the selected pool record.
+                 */
+                var poolData =
+                    ParseDocument(reservation.DataJson);
+
+                /*
+                 * 8. Locate the target JSON section.
+                 */
+                JsonObject target;
+
+                if (IsRootSection(schema, section))
+                {
+                    target = document;
+                }
+                else
+                {
+                    if (document[section.SectionName] is JsonObject existingSection)
+                    {
+                        target = existingSection;
+                    }
+                    else if (!document.ContainsKey(section.SectionName))
+                    {
+                        target = new JsonObject();
+
+                        document[section.SectionName] = target;
+                    }
+                    else
+                    {
+                        throw new TestDataValidationException(
+                            $"Scenario '{scenarioPath}' must be a JSON object.");
+                    }
+                }
+
+                /*
+                 * 9. Replace only annotated fields.
+                 */
+                foreach (var field in poolGroup)
+                {
+                    var poolFieldName =
+                        field.PoolFieldName ?? field.Name;
+
+                    if (!poolData.TryGetPropertyValue(
+                        poolFieldName,
+                        out var value))
+                    {
+                        throw new TestDataValidationException(
+                            $"Pool '{poolCode}' does not contain " +
+                            $"required field '{poolFieldName}'.");
+                    }
+
+                    target[field.Name] =
+                        value?.DeepClone();
+                }
+            }
+
+            /*
+             * 10. Return effective runtime JSON.
+             *
+             * The original database document
+             * remains unchanged.
+             */
+            return document.ToJsonString();
         }
 
         public async Task<string> GetRuntimeDocumentAsyncV2(

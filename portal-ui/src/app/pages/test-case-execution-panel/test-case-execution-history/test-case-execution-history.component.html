@@ -2,7 +2,13 @@
 </app-breadcrumb>
 
 <div class="execution-history-container">
+
+    <!-- =====================================================
+         PAGE HEADER
+    ====================================================== -->
+
     <div class="header-section d-flex justify-content-between align-items-start mb-3">
+
         <div>
             <h1 class="mb-1">{{ pageTitle }}</h1>
 
@@ -14,244 +20,92 @@
         <button type="button" class="btn-back" (click)="backToTestCases()">
 
             <i class="bi bi-arrow-left"></i>
-
             Back to Execution Panel
 
         </button>
+
     </div>
 
     <div class="brand-header-underline mb-3"></div>
 
-    <div class="assignment-summary-card" *ngIf="executionType === 'testCase'">
-        <div class="summary-icon">
-            <i class="bi bi-card-checklist"></i>
-        </div>
+    <!-- =====================================================
+         EXECUTION SUMMARY
+    ====================================================== -->
 
-        <div class="summary-item">
-            <div class="summary-label">Test Case ID</div>
-
-            <div class="summary-value">
-                {{ historyEntity?.testCaseId ?? '—' }}
-            </div>
-        </div>
-
-        <div class="summary-divider"></div>
-
-        <div class="summary-item">
-            <div class="summary-label">Test Case</div>
-
-            <div class="summary-value">
-                {{ historyEntity?.entityName ?? '—' }}
-            </div>
-        </div>
-
-        <div class="summary-divider"></div>
-
-        <div class="summary-item">
-            <div class="summary-label">Environment</div>
-
-            <div class="summary-value">
-                {{
-                historyEntity?.environmentName
-                ?? environment?.environmentName
-                ?? '—'
-                }}
-            </div>
-        </div>
-
-        <div class="summary-divider"></div>
-
-        <div class="summary-item">
-            <div class="summary-label">Release</div>
-
-            <div class="summary-value">
-                {{ historyEntity?.releaseName ?? '—' }}
-            </div>
-        </div>
-
-        <div class="summary-divider"></div>
-
-        <div class="summary-item">
-            <div class="summary-label">Assignment ID</div>
-
-            <div class="summary-value">
-                {{ testCaseAssignmentId }}
-            </div>
-        </div>
-    </div>
+    <app-execution-summary [executionType]="executionType" [historyEntity]="historyEntity" [environment]="environment"
+        [testCaseAssignmentId]="testCaseAssignmentId">
+    </app-execution-summary>
 
     <!-- =====================================================
-     Release / Test Suite Summary
-===================================================== -->
+         EXECUTION STATISTICS
+    ====================================================== -->
 
-    <div class="assignment-summary-card" *ngIf="executionType !== 'testCase' && historyEntity">
+    <app-execution-statistics [executionStats]="executionStats">
+    </app-execution-statistics>
 
-        <div class="summary-icon">
-            <i class="bi" [ngClass]="executionType === 'release'
-        ? 'bi-box-seam'
-        : 'bi-collection'">
-            </i>
-        </div>
+    <!-- =====================================================
+         EXECUTION HISTORY
+    ====================================================== -->
 
-        <div class="summary-item">
-            <div class="summary-label">
-                {{ executionType === 'release' ? 'Release' : 'Test Suite' }}
-            </div>
-
-            <div class="summary-value">
-                {{ historyEntity.entityName }}
-            </div>
-        </div>
-
-        <div class="summary-divider"></div>
-
-        <div class="summary-item">
-            <div class="summary-label">Version</div>
-
-            <div class="summary-value">
-                {{ historyEntity.entityVersion || '—' }}
-            </div>
-        </div>
-
-        <div class="summary-divider"></div>
-
-        <div class="summary-item">
-            <div class="summary-label">
-                {{ executionType === 'release' ? 'Release ID' : 'Test Suite ID' }}
-            </div>
-
-            <div class="summary-value">
-                {{ historyEntity.entityId }}
-            </div>
-        </div>
-
-        <div class="summary-divider"></div>
-
-        <div class="summary-item">
-            <div class="summary-label">Environment ID</div>
-
-            <div class="summary-value">
-                {{ historyEntity.environmentId ?? '—' }}
-            </div>
-        </div>
-
-    </div>
-
-    <!-- Execution Statistics -->
-    <div class="row g-3 mt-1 mb-3">
-        <!-- Total Runs -->
-        <div class="col-xl-3 col-md-6">
-            <div class="execution-stat-card stat-total">
-                <div class="execution-stat-icon total-icon">
-                    <i class="bi bi-card-list"></i>
-                </div>
-
-                <div class="execution-stat-content">
-                    <div class="execution-stat-label">
-                        Total Runs
-                    </div>
-
-                    <div class="execution-stat-value">
-                        {{ executionStats.totalRuns }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Passed -->
-        <div class="col-xl-3 col-md-6">
-            <div class="execution-stat-card stat-passed">
-                <div class="execution-stat-icon passed-icon">
-                    <i class="bi bi-check-lg"></i>
-                </div>
-
-                <div class="execution-stat-content">
-                    <div class="execution-stat-label">
-                        Passed
-                    </div>
-
-                    <div class="execution-stat-value">
-                        {{ executionStats.passed }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Failed -->
-        <div class="col-xl-3 col-md-6">
-            <div class="execution-stat-card stat-failed">
-                <div class="execution-stat-icon failed-icon">
-                    <i class="bi bi-x-lg"></i>
-                </div>
-
-                <div class="execution-stat-content">
-                    <div class="execution-stat-label">
-                        Failed
-                    </div>
-
-                    <div class="execution-stat-value">
-                        {{ executionStats.failed }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Running -->
-        <div class="col-xl-3 col-md-6">
-            <div class="execution-stat-card stat-running">
-                <div class="execution-stat-icon running-icon">
-                    <i class="bi bi-arrow-repeat"></i>
-                </div>
-
-                <div class="execution-stat-content">
-                    <div class="execution-stat-label">
-                        Running
-                    </div>
-
-                    <div class="execution-stat-value">
-                        {{ executionStats.running }}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Execution History -->
     <div class="execution-history-card">
+
+        <!-- Header -->
         <div class="history-card-header">
+
             <h5>Execution History</h5>
 
             <div class="history-header-actions">
+
                 <div class="history-updated-pill" *ngIf="lastUpdated">
+
                     <i class="bi bi-clock"></i>
 
                     <span>
-                        Updated {{ lastUpdated | date : 'HH:mm:ss' }}
+                        Updated {{ lastUpdated | date:'HH:mm:ss' }}
                     </span>
+
                 </div>
 
                 <button type="button" class="history-refresh-button" (click)="refreshExecutionHistory()"
                     [disabled]="isLoadingHistory">
-                    <i class="bi bi-arrow-repeat" [class.refresh-spinning]="isLoadingHistory"></i>
+
+                    <i class="bi bi-arrow-repeat" [class.refresh-spinning]="isLoadingHistory">
+                    </i>
 
                     Refresh
+
                 </button>
+
             </div>
+
         </div>
+
+        <!-- Error State -->
         <div class="alert alert-danger history-error-state" *ngIf="historyLoadFailed && !isLoadingHistory">
+
             <span>
                 Execution history could not be loaded.
             </span>
 
             <button type="button" class="btn btn-sm btn-outline-danger" (click)="refreshExecutionHistory()">
+
                 Try Again
+
             </button>
+
         </div>
+
         <ng-container *ngIf="!historyLoadFailed">
 
-            <!-- History Filters -->
+            <!-- =====================================================
+                 HISTORY FILTERS
+            ====================================================== -->
+
             <div class="history-filter-row">
+
+                <!-- Status -->
                 <div class="history-filter-group">
+
                     <label for="historyStatus">
                         Status
                     </label>
@@ -260,12 +114,18 @@
                         (ngModelChange)="onHistoryFilterChange()">
 
                         <option *ngFor="let option of statusOptions" [value]="option.value">
+
                             {{ option.label }}
+
                         </option>
+
                     </select>
+
                 </div>
 
+                <!-- Browser -->
                 <div class="history-filter-group">
+
                     <label for="historyBrowser">
                         Browser
                     </label>
@@ -274,12 +134,18 @@
                         (ngModelChange)="onHistoryFilterChange()">
 
                         <option *ngFor="let option of browserOptions" [value]="option.value">
+
                             {{ option.label }}
+
                         </option>
+
                     </select>
+
                 </div>
 
+                <!-- Date Range -->
                 <div class="history-filter-group">
+
                     <label for="historyDateRange">
                         Date Range
                     </label>
@@ -288,29 +154,41 @@
                         (ngModelChange)="onHistoryFilterChange()">
 
                         <option *ngFor="let option of dateRangeOptions" [value]="option.value">
+
                             {{ option.label }}
+
                         </option>
+
                     </select>
+
                 </div>
 
                 <div class="history-filter-divider"></div>
 
+                <!-- Search -->
                 <div class="history-search-group">
+
                     <label for="historySearch">
                         Search
                     </label>
 
                     <div class="history-search-input">
+
                         <i class="bi bi-search"></i>
 
                         <input id="historySearch" type="text" class="form-control" placeholder="Search execution ID"
                             [(ngModel)]="historyFilter.searchText" (ngModelChange)="onHistorySearchChange($event)" />
+
                     </div>
+
                 </div>
+
             </div>
 
-            <!-- History Grid -->
-            <!-- History Grid -->
+            <!-- =====================================================
+                 EXECUTION HISTORY GRID
+            ====================================================== -->
+
             <div class="history-grid-wrapper" *ngIf="historyEntity">
 
                 <!-- Loading Overlay -->
@@ -329,482 +207,145 @@
 
                 </div>
 
+                <!-- Server-Side Grid -->
                 <app-data-grid #historyGrid [selectionEnabled]="false" [columns]="historyColumns"
                     [data]="filteredExecutions" [pagingEnabled]="true" [pagingMode]="'server'" [sortingMode]="'server'"
                     [pageSize]="historyPagination.pageSize" [totalRecords]="historyTotalRecords"
                     [noDataMessage]="'No executions match the selected filters.'" [fetchServerData]="fetchHistoryPage"
-                    [initialSortField]="'startedAt'" [initialSortDirection]="'desc'"
+                    [initialSortField]="'executionId'" [initialSortDirection]="'desc'"
                     [resetKey]="executionType + ':' + executionEntityId">
                 </app-data-grid>
 
             </div>
 
-
         </ng-container>
+
     </div>
 
-    <!-- Selected Execution Details -->
-    <div class="execution-details-card" *ngIf="
+    <!-- =====================================================
+     EXECUTION DETAILS LOADING
+====================================================== -->
+
+    <div class="execution-details-loading" *ngIf="isLoadingExecutionDetails">
+
+        <div class="spinner-border spinner-border-sm" role="status">
+        </div>
+
+        <span>
+            Loading execution details...
+        </span>
+
+    </div>
+
+
+    <!-- =====================================================
+     TEST CASE EXECUTION DETAILS
+====================================================== -->
+
+    <app-execution-details *ngIf="
+    executionType === 'testCase' &&
     selectedExecution &&
     selectedExecutionDetails
-  ">
-        <div class="execution-details-header">
-            <h5>
-                Execution Details —
-                {{ selectedExecutionDetails.executionDisplayId }}
-            </h5>
+  " [executionId]="selectedExecution.executionId" [selectedExecutionDetails]="selectedExecutionDetails"
+        [executionVideoCount]="executionVideoCount" (close)="closeExecutionDetails()">
+    </app-execution-details>
 
-            <button type="button" class="details-close-button" (click)="closeExecutionDetails()"
-                title="Close execution details" aria-label="Close execution details">
-                <i class="bi bi-x-lg"></i>
-            </button>
+
+    <!-- =====================================================
+     RELEASE / TEST SUITE EXECUTION FLOW
+====================================================== -->
+
+    <app-execution-flow *ngIf="
+    executionType !== 'testCase' &&
+    selectedExecutionFlow
+  " [details]="selectedExecutionFlow" (close)="closeExecutionDetails()"
+        (testCaseSelected)="onFlowTestCaseSelected($event)">
+    </app-execution-flow>
+
+    <!-- =====================================================
+     CHILD TEST CASE DETAILS LOADING
+====================================================== -->
+
+    <div class="execution-details-loading" *ngIf="isLoadingFlowTestCaseDetails">
+
+        <div class="spinner-border spinner-border-sm" role="status">
         </div>
 
-        <!-- Details Tabs -->
-        <div class="execution-details-tabs" role="tablist" aria-label="Execution detail sections">
-            <button type="button" class="details-tab" [class.active]="activeDetailsTab === 'stepLogs'"
-                (click)="setDetailsTab('stepLogs')">
-                Step Logs
-            </button>
+        <span>
+            Loading Test Case execution details...
+        </span>
 
-            <button type="button" class="details-tab" [class.active]="activeDetailsTab === 'screenshots'"
-                (click)="setDetailsTab('screenshots')">
-                Screenshots
-                ({{ selectedExecutionDetails.screenshots.length }})
-            </button>
-
-            <button type="button" class="details-tab" [class.active]="activeDetailsTab === 'videos'"
-                (click)="setDetailsTab('videos')">
-
-                <i class="bi bi-play-circle me-1"></i>
-
-                Video Playback
-                ({{ executionVideoCount }})
-
-            </button>
-
-            <button type="button" class="details-tab" [class.active]="
-        activeDetailsTab === 'runInformation'
-      " (click)="setDetailsTab('runInformation')">
-                Run Information
-            </button>
-        </div>
-
-        <!-- Step Logs -->
-        <div class="details-tab-content" *ngIf="activeDetailsTab === 'stepLogs'">
-            <app-data-grid *ngIf="
-        selectedExecutionDetails.stepLogs.length > 0;
-        else noStepLogs
-      " [selectionEnabled]="false" [columns]="stepLogColumns" [data]="selectedExecutionDetails.stepLogs"
-                [pagingEnabled]="false" [sortingMode]="'client'">
-            </app-data-grid>
-
-            <ng-template #noStepLogs>
-                <div class="details-empty-state">
-                    <i class="bi bi-journal-text"></i>
-
-                    <div>
-                        No step logs are available for this execution.
-                    </div>
-                </div>
-            </ng-template>
-
-            <div class="execution-error-message" *ngIf="selectedExecutionDetails.errorMessage">
-                <i class="bi bi-exclamation-triangle"></i>
-
-                <span>
-                    {{ selectedExecutionDetails.errorMessage }}
-                </span>
-            </div>
-        </div>
-
-        <!-- Screenshots -->
-        <div class="details-tab-content" *ngIf="activeDetailsTab === 'screenshots'">
-            <div class="execution-screenshot-grid" *ngIf="
-        selectedExecutionDetails.screenshots.length > 0;
-        else noScreenshots
-      ">
-                <button type="button" class="execution-screenshot-card" *ngFor="
-          let screenshot of
-            selectedExecutionDetails.screenshots
-        " (click)="viewExecutionScreenshot(screenshot)">
-                    <div class="screenshot-preview">
-
-                        <img *ngIf="
-            screenshotThumbnailUrls[
-                screenshot.executionScreenshotId
-            ];
-            else screenshotLoading
-        " [src]="
-            screenshotThumbnailUrls[
-                screenshot.executionScreenshotId
-            ]
-        " [alt]="
-            screenshot.fileName ||
-            'Execution screenshot'
-        " class="screenshot-thumbnail" />
-
-                        <ng-template #screenshotLoading>
-
-                            <div class="screenshot-thumbnail-loading">
-
-                                <div class="spinner-border spinner-border-sm" role="status">
-                                </div>
-
-                                <span>
-                                    Loading...
-                                </span>
-
-                            </div>
-
-                        </ng-template>
-
-                    </div>
-
-                    <div class="screenshot-information">
-                        <strong>
-                            {{ screenshot.fileName }}
-                        </strong>
-
-                        <span>
-                            {{
-                            screenshot.stepDescription ||
-                            'Execution screenshot'
-                            }}
-                        </span>
-
-                        <small *ngIf="screenshot.capturedAt">
-                            {{
-                            screenshot.capturedAt
-                            | date : 'MMM d, y h:mm:ss a'
-                            }}
-                        </small>
-                    </div>
-                </button>
-            </div>
-
-            <ng-template #noScreenshots>
-                <div class="details-empty-state">
-                    <i class="bi bi-camera"></i>
-
-                    <div>
-                        No screenshots are available for this execution.
-                    </div>
-                </div>
-            </ng-template>
-        </div>
-
-        <!-- Video Playback -->
-        <div class="details-tab-content" *ngIf="activeDetailsTab === 'videos'">
-
-            <!-- Loading recordings -->
-            <div class="details-empty-state" *ngIf="isLoadingVideos">
-
-                <div class="spinner-border spinner-border-sm"></div>
-
-                <span>
-                    Loading execution recordings...
-                </span>
-
-            </div>
-
-            <!-- Loading error -->
-            <div class="alert alert-danger" *ngIf="videoLoadFailed && !isLoadingVideos">
-
-                Unable to load execution recordings.
-
-                <button type="button" class="btn btn-sm btn-outline-danger ms-2" (click)="setDetailsTab('videos')">
-
-                    Retry
-
-                </button>
-
-            </div>
-
-            <!-- Available recordings -->
-            <ng-container *ngIf="!isLoadingVideos && !videoLoadFailed">
-
-                <div class="execution-video-list" *ngIf="executionVideos.length > 0; else noVideos">
-
-                    <button type="button" class="execution-video-item" *ngFor="let video of executionVideos"
-                        [class.active]="selectedVideo?.executionVideoId === video.executionVideoId"
-                        (click)="viewExecutionVideo(video)">
-
-                        <i class="bi bi-camera-video"></i>
-
-                        <div class="execution-video-info">
-
-                            <strong>
-                                {{ video.caption || 'Execution Recording' }}
-                            </strong>
-
-                            <span>
-                                Login User ID: {{ video.loginUserId }}
-                            </span>
-
-                            <small>
-                                {{ video.createdOn | date:'MMM d, y h:mm:ss a' }}
-                            </small>
-
-                        </div>
-
-                        <i class="bi bi-play-circle"></i>
-
-                    </button>
-
-                </div>
-
-                <!-- No recordings -->
-                <ng-template #noVideos>
-
-                    <div class="details-empty-state">
-
-                        <i class="bi bi-camera-video-off"></i>
-
-                        <div>
-                            No video recordings are available for this execution.
-                        </div>
-
-                    </div>
-
-                </ng-template>
-
-            </ng-container>
-
-            <!-- Loading selected video -->
-            <div class="details-empty-state" *ngIf="isLoadingVideo">
-
-                <div class="spinner-border spinner-border-sm"></div>
-
-                <span>
-                    Loading video...
-                </span>
-
-            </div>
-
-            <!-- Video player -->
-            <div class="execution-video-player" *ngIf="selectedVideoUrl && !isLoadingVideo">
-
-                <div class="execution-video-player-header">
-
-                    <h6>
-                        {{ selectedVideo?.caption || 'Execution Recording' }}
-                    </h6>
-
-                    <span>
-                        {{ selectedVideo?.fileName }}
-                    </span>
-
-                </div>
-
-                <video [src]="selectedVideoUrl" controls playsinline preload="metadata" class="execution-video-element">
-
-                    Your browser does not support MP4 playback.
-
-                </video>
-
-            </div>
-
-        </div>
-
-        <!-- Run Information -->
-        <div class="details-tab-content" *ngIf="activeDetailsTab === 'runInformation'">
-            <div class="run-information-grid">
-                <div class="run-information-item">
-                    <span>Execution ID</span>
-
-                    <strong>
-                        {{ selectedExecutionDetails.executionDisplayId }}
-                    </strong>
-                </div>
-
-                <div class="run-information-item">
-                    <span>Status</span>
-
-                    <strong>
-                        {{
-                        getExecutionStatusText(
-                        selectedExecutionDetails.executionStatus
-                        )
-                        }}
-                    </strong>
-                </div>
-
-                <div class="run-information-item">
-                    <span>Browser</span>
-
-                    <strong>
-                        {{
-                        selectedExecutionDetails.browser ||
-                        'Not specified'
-                        }}
-                    </strong>
-                </div>
-
-                <div class="run-information-item">
-                    <span>Trigger</span>
-
-                    <strong>
-                        {{ selectedExecutionDetails.trigger }}
-                    </strong>
-                </div>
-
-                <div class="run-information-item">
-                    <span>Executed By</span>
-
-                    <strong>
-                        {{ selectedExecutionDetails.executedBy }}
-                    </strong>
-                </div>
-
-                <div class="run-information-item">
-                    <span>Duration</span>
-
-                    <strong>
-                        {{ selectedExecutionDetails.durationDisplay }}
-                    </strong>
-                </div>
-
-                <div class="run-information-item">
-                    <span>Started At</span>
-
-                    <strong>
-                        {{
-                        selectedExecutionDetails.startedAt
-                        ? (
-                        selectedExecutionDetails.startedAt
-                        | date : 'MMM d, y h:mm:ss a'
-                        )
-                        : '—'
-                        }}
-                    </strong>
-                </div>
-
-                <div class="run-information-item">
-                    <span>Completed At</span>
-
-                    <strong>
-                        {{
-                        selectedExecutionDetails.completedAt
-                        ? (
-                        selectedExecutionDetails.completedAt
-                        | date : 'MMM d, y h:mm:ss a'
-                        )
-                        : '—'
-                        }}
-                    </strong>
-                </div>
-            </div>
-        </div>
     </div>
 
-    <!-- Step Screenshot Action -->
-    <ng-template #stepScreenshotTemplate let-row>
-        <button *ngIf="row.hasScreenshot; else noStepScreenshot" type="button" class="step-screenshot-button"
-            (click)="viewStepScreenshot(row)">
-            View
-        </button>
 
-        <ng-template #noStepScreenshot>
-            <span class="no-screenshot">—</span>
-        </ng-template>
-    </ng-template>
+    <!-- =====================================================
+     RELEASE / TEST SUITE CHILD TEST CASE DETAILS
+====================================================== -->
+
+    <app-execution-details *ngIf="
+    executionType !== 'testCase' &&
+    selectedFlowTestCase &&
+    selectedFlowTestCaseDetails
+  " [executionId]="selectedFlowTestCaseDetails.executionId" [selectedExecutionDetails]="selectedFlowTestCaseDetails"
+        [executionVideoCount]="0" (close)="closeFlowTestCaseDetails()">
+    </app-execution-details>
+
+    <!-- =====================================================
+         HISTORY GRID CELL TEMPLATES
+    ====================================================== -->
 
     <!-- Execution ID -->
     <ng-template #executionIdTemplate let-row let-value="value">
+
         <span class="execution-id">
             {{ value }}
         </span>
+
     </ng-template>
 
     <!-- Browser -->
     <ng-template #browserTemplate let-row let-value="value">
+
         <span class="browser-cell">
+
             <i [ngClass]="getBrowserIconClass(value)"></i>
+
             {{ value || 'Not specified' }}
+
         </span>
+
     </ng-template>
 
     <!-- Execution Status -->
     <ng-template #executionStatusTemplate let-row let-value="value">
+
         <span class="execution-status-pill" [ngClass]="getExecutionStatusClass(value)">
+
             <i class="bi" [ngClass]="{
-        'bi-check-lg': value === 'Passed',
-        'bi-x-lg': value === 'Failed',
-        'bi-arrow-repeat':
-          value === 'InProgress' || value === 'Running',
-        'bi-clock': value === 'Scheduled',
-        'bi-hourglass-split': value === 'Queued'
-      }"></i>
+                    'bi-check-lg': value === 'Passed',
+                    'bi-x-lg': value === 'Failed',
+                    'bi-arrow-repeat':
+                        value === 'InProgress' || value === 'Running',
+                    'bi-clock': value === 'Scheduled',
+                    'bi-hourglass-split': value === 'Queued'
+                }">
+            </i>
 
             {{ getExecutionStatusText(value) }}
+
         </span>
+
     </ng-template>
 
     <!-- History Actions -->
     <ng-template #historyActionsTemplate let-row>
 
-        <button *ngIf="executionType === 'testCase'" type="button" class="btn-view-details"
-            (click)="selectExecution(row)">
+        <button type="button" class="btn-view-details" (click)="selectExecution(row)">
 
             View Details
 
         </button>
 
     </ng-template>
-
-    <!-- Screenshot Preview Overlay -->
-    <div class="screenshot-overlay" *ngIf="selectedScreenshotUrl || isLoadingScreenshot"
-        (click)="closeScreenshotPreview()">
-
-        <div class="screenshot-modal" (click)="$event.stopPropagation()">
-
-            <div class="screenshot-modal-header">
-
-                <div>
-                    <h5>
-                        Execution Screenshot
-                    </h5>
-
-                    <small *ngIf="selectedScreenshotName">
-                        {{ selectedScreenshotName }}
-                    </small>
-                </div>
-
-                <button type="button" class="screenshot-close-button" (click)="closeScreenshotPreview()"
-                    aria-label="Close screenshot">
-
-                    <i class="bi bi-x-lg"></i>
-
-                </button>
-
-            </div>
-
-            <!-- Loading -->
-            <div class="screenshot-loading" *ngIf="isLoadingScreenshot">
-
-                <div class="spinner-border" role="status">
-                </div>
-
-                <span>
-                    Loading screenshot...
-                </span>
-
-            </div>
-
-            <!-- Actual image returned from S3 -->
-            <div class="screenshot-image-container" *ngIf="
-                !isLoadingScreenshot &&
-                selectedScreenshotUrl
-            ">
-
-                <img [src]="selectedScreenshotUrl" [alt]="selectedScreenshotName || 'Execution screenshot'"
-                    class="execution-screenshot-image" />
-
-            </div>
-
-        </div>
-
-    </div>
 
 </div>

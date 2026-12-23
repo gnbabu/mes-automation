@@ -53,6 +53,8 @@ namespace TC.ClaimsSearch.Tests
                 Fail($"Claim '{scenario.ExpectedClaimNumber}' record opened, but its Destination Payer did not match the expected Payer '{scenario.PayerName}'.");
 
             LogStep("Test case executed successfully...!", $"Claim '{scenario.ExpectedClaimNumber}' found for Payer '{scenario.PayerName}', its record opened, and the opened record's Destination Payer matched.", screenshot: false);
+
+            Assert.Pass($"Test case executed successfully...! Claim {scenario.ExpectedClaimNumber}' found for Payer '{scenario.PayerName}', its record opened, and the opened record's Destination Payer matched.");
         }
 
         private void StartLog(string testCaseId)
@@ -62,7 +64,7 @@ namespace TC.ClaimsSearch.Tests
                 ExecutionId = ExecutionId,
                 TestCaseAssignmentId = TestCaseAssignmentId,
                 LogLevel = TestCaseLogLevel.Info,
-                ExecutionStatus = ExecutionStatus.Running,
+                ExecutionStatus = ExecutionStatus.InProgress,
             };
             _screenshots = new Screeshots { TestCaseAssignmentId = TestCaseAssignmentId, screenShot = new List<byte[]>() };
         }

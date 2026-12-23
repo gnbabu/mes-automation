@@ -51,7 +51,7 @@ namespace TC.SubmitClaims.Tests
                 ExecutionId = ExecutionId,
                 TestCaseAssignmentId = TestCaseAssignmentId,
                 LogLevel = TestCaseLogLevel.Info,
-                ExecutionStatus = ExecutionStatus.Running,
+                ExecutionStatus = ExecutionStatus.InProgress,
                 //TestCaseId = "TCSubmitClaims",
                 //TestCaseDescription = "Submit Claims - sample/placeholder",
                 LogMessage = "Login to PNM succesfully...!",

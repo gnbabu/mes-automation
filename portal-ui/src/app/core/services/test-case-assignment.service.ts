@@ -91,16 +91,16 @@ export class TestCaseAssignmentService {
   // TEST CASES
   //
 
-  getTestCasesByTestSuite(
-    testSuiteId: number
-  ): Observable<ITestCaseModel[]> {
+getReleaseTestCasesByTestSuite(
+  releaseId: number,
+  testSuiteId: number
+): Observable<ITestCaseModel[]> {
 
-    return this.httpService.get<
-      ITestCaseModel[]
-    >(
-      `${this.baseUrl}/test-cases-by-testsuite/${testSuiteId}`
-    );
-  }
+  return this.httpService.get<ITestCaseModel[]>(
+    `${this.baseUrl}/releases/${releaseId}` +
+    `/test-suites/${testSuiteId}/test-cases`
+  );
+}
 
   //
   // ASSIGNMENTS

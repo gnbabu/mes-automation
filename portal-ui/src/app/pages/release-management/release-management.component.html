@@ -14,19 +14,17 @@
   <div class="brand-header-underline mb-3"></div>
 
 
-<!-- Create Release -->
-<div class="d-flex justify-content-end align-items-center mb-4">
+  <!-- Create Release -->
+  <div class="d-flex justify-content-end align-items-center mb-4">
 
-  <a *ngIf="permission?.canCreate"
-    routerLink="/release-management/new"
-    class="btn btn-danger">
+    <a *ngIf="permission?.canCreate" routerLink="/release-management/new" class="btn btn-danger">
 
-    <i class="fas fa-plus me-2"></i>
-    Create Release
+      <i class="fas fa-plus me-2"></i>
+      Create Release
 
-  </a>
+    </a>
 
-</div>
+  </div>
 
   <div class="filter-card user-form-wrapper mb-4">
 
@@ -340,6 +338,26 @@
           </div>
 
           <div class="release-row">
+            <span class="release-label">
+              Execution Type
+            </span>
+
+            <span class="status-pill" [ngClass]="
+      r.workflowEnabled
+        ? 'bg-primary text-white'
+        : 'bg-secondary text-white'
+    ">
+
+              {{
+              r.workflowEnabled
+              ? 'Workflow Execution'
+              : 'Standard Execution'
+              }}
+
+            </span>
+          </div>
+
+          <div class="release-row">
 
             <span class="release-label">
               Created By
@@ -377,21 +395,20 @@
 
           <div class="env-actions d-flex flex-wrap gap-2 mt-3">
 
-            <a *ngIf="permission?.canEdit" class="btn btn-outline-secondary btn-sm" [routerLink]="['/release-management/edit', r.releaseId]">
+            <a *ngIf="permission?.canEdit" class="btn btn-outline-secondary btn-sm"
+              [routerLink]="['/release-management/edit', r.releaseId]">
               <i class="fas fa-pen me-1"></i>
               Edit
             </a>
 
-            <button *ngIf="permission?.canEdit" class="btn btn-sm" [ngClass]="r.isActive ? 'btn-outline-warning' : 'btn-outline-success'"
-              (click)="toggle(r)">
+            <button *ngIf="permission?.canEdit" class="btn btn-sm"
+              [ngClass]="r.isActive ? 'btn-outline-warning' : 'btn-outline-success'" (click)="toggle(r)">
               <i class="fas me-1" [ngClass]="r.isActive ? 'fa-pause' : 'fa-play'"></i>
 
               {{ r.isActive ? 'Disable' : 'Enable' }}
             </button>
 
-            <button *ngIf="permission?.canDelete"
-              class="btn btn-outline-danger btn-sm"
-              (click)="delete(r)">
+            <button *ngIf="permission?.canDelete" class="btn btn-outline-danger btn-sm" (click)="delete(r)">
 
               <i class="fas fa-trash-alt me-1"></i>
               Delete
@@ -528,9 +545,7 @@
 
     </button>
 
-    <button *ngIf="permission?.canDelete"
-      class="btn btn-outline-danger btn-sm"
-      (click)="delete(row)">
+    <button *ngIf="permission?.canDelete" class="btn btn-outline-danger btn-sm" (click)="delete(row)">
 
       <i class="fas fa-trash-alt me-1"></i>
       Delete
@@ -548,33 +563,5 @@
     </a>
 
   </div>
-
-</ng-template>
-<ng-template #assignedTemplate let-row>
-
-  <span *ngIf="row.totalTests > 0">
-
-    {{ row.totalTests }}
-    (
-
-    <span class="text-success">
-      P {{ row.passedTests }}
-    </span>,
-
-    <span class="text-danger">
-      F {{ row.failedTests }}
-    </span>,
-
-    <span class="text-secondary">
-      S {{ row.skippedTests }}
-    </span>
-
-    )
-
-  </span>
-
-  <span *ngIf="row.totalTests === 0">
-    —
-  </span>
 
 </ng-template>

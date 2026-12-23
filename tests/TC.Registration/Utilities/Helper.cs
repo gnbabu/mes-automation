@@ -16,5 +16,20 @@ namespace TC.ProviderDataEntry.Utilities
            // Screenshot screenshot = (TestWebDriver as ITakesScreenshot).GetScreenshot();
            // screenshot.SaveAsFile(screenshotPath);
         }
+
+        // Accepts a full path, or a path relative to the test DLL folder (e.g. TestFiles\SampleAttachment.pdf,
+        // shipped with the tests), and fails clearly instead of letting the browser report "File not found".
+        public static string ResolveTestFile(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+                throw new ArgumentException("No upload file path was configured.", nameof(filePath));
+
+            var testFolder = Path.GetDirectoryName(typeof(Helper).Assembly.Location) ?? AppContext.BaseDirectory;
+            var fullPath = Path.IsPathRooted(filePath) ? filePath : Path.GetFullPath(Path.Combine(testFolder, filePath));
+
+            return File.Exists(fullPath)
+                ? fullPath
+                : throw new FileNotFoundException($"Upload file \"{filePath}\" was not found (looked at {fullPath}).", fullPath);
+        }
     }
 }

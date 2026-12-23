@@ -312,6 +312,40 @@ namespace AutomationAPI.Controllers
             }
         }
 
+        [HttpGet("releases/{releaseId:int}/test-suites/{testSuiteId:int}/test-cases")]
+        public async Task<IActionResult> GetReleaseTestCasesByTestSuiteAsync(
+            int releaseId,
+            int testSuiteId)
+        {
+            try
+            {
+                if (releaseId <= 0 || testSuiteId <= 0)
+                {
+                    return BadRequest(
+                        "Valid ReleaseId and TestSuiteId are required.");
+                }
+
+                var testCases =
+                    await _repository.GetReleaseTestCasesByTestSuiteAsync(
+                        releaseId,
+                        testSuiteId);
+
+                return Ok(testCases);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error loading test cases for ReleaseId {ReleaseId}, TestSuiteId {TestSuiteId}",
+                    releaseId,
+                    testSuiteId);
+
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    "Unable to load release test cases.");
+            }
+        }
+
         [HttpGet("release/{releaseId:int}")]
         public async Task<IActionResult>
             GetAssignmentsByReleaseAsync(

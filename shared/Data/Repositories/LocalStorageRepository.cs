@@ -79,6 +79,49 @@ namespace Shared.Data.Repositories
             return Task.CompletedTask;
         }
 
+        public Task<string> MoveAsync(
+            string sourceKey,
+            string destinationKey,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var sourcePath = ResolvePath(sourceKey);
+            var destinationPath = ResolvePath(destinationKey);
+
+            if (!File.Exists(sourcePath))
+            {
+                throw new FileNotFoundException(
+                    $"Source file not found: {sourceKey}");
+            }
+
+            var destinationDirectory =
+                Path.GetDirectoryName(destinationPath)!;
+
+            Directory.CreateDirectory(destinationDirectory);
+
+            try
+            {
+                File.Move(
+                    sourcePath,
+                    destinationPath,
+                    overwrite: false);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                throw new UnauthorizedAccessException(
+                    $"Unable to move local storage file. " +
+                    $"Source: {sourcePath}. " +
+                    $"Destination: {destinationPath}. " +
+                    $"SourceExists: {File.Exists(sourcePath)}. " +
+                    $"DestinationExists: {File.Exists(destinationPath)}.",
+                    ex);
+            }
+
+            return Task.FromResult(
+                destinationKey.Replace('\\', '/'));
+        }
+
         private string ResolvePath(string key)
         {
             if (string.IsNullOrWhiteSpace(key))

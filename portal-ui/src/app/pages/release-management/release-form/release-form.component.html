@@ -671,4 +671,329 @@
     </div>
 
   </div>
+
+  <section class="filter-card workflow-card mt-4">
+
+    <div class="workflow-section-title">
+      <i class="bi bi-diagram-3-fill"></i>
+      Execution Configuration & Workflow
+    </div>
+
+    <div class="workflow-mode-options">
+
+      <label class="workflow-mode-option" [class.selected]="!workflowEnabled">
+
+        <input type="radio" name="workflowMode" [checked]="!workflowEnabled" [disabled]="!canModifyRelease"
+          (change)="setWorkflowEnabled(false)" />
+
+        <span>
+          <strong>Standard Execution</strong>
+          <small>Run selected tests using existing execution behavior.</small>
+        </span>
+
+      </label>
+
+      <label class="workflow-mode-option" [class.selected]="workflowEnabled">
+
+        <input type="radio" name="workflowMode" [checked]="workflowEnabled" [disabled]="!canModifyRelease"
+          (change)="setWorkflowEnabled(true)" />
+
+        <span>
+          <strong>Workflow Execution</strong>
+          <small>Configure test execution order and dependencies.</small>
+        </span>
+
+      </label>
+
+    </div>
+
+    <div *ngIf="workflowEnabled" class="workflow-builder">
+
+      <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <div>
+          <h5 class="mb-1">Workflow Steps</h5>
+          <small class="text-muted">
+            Add test cases or groups from the selected release.
+          </small>
+        </div>
+
+        <button type="button" class="btn btn-purple btn-sm" *ngIf="canModifyRelease" (click)="addWorkflowStep()">
+
+          <i class="bi bi-plus-lg"></i>
+          Add Step
+
+        </button>
+
+      </div>
+
+      <div *ngIf="workflowSteps.length === 0" class="workflow-empty">
+
+        No workflow steps configured.
+
+      </div>
+
+      <div class="workflow-step-row" *ngFor="let step of workflowSteps; let i = index">
+
+        <div class="workflow-step-number">
+          {{ step.stepOrder }}
+        </div>
+
+        <div class="workflow-step-details">
+
+          <strong>{{ step.stepName }}</strong>
+
+          <small>
+            {{ getWorkflowTestCaseNames(step) }}
+          </small>
+
+          <div class="workflow-step-badges">
+
+            <span class="workflow-badge">
+              {{ step.stepType === 'TestCaseGroup'
+              ? 'Test Case Group'
+              : 'Single Test Case' }}
+            </span>
+
+            <span class="workflow-badge">
+              {{ step.executionMode }}
+            </span>
+
+            <span class="workflow-badge">
+              On Failure: {{ step.failureBehavior }}
+            </span>
+
+          </div>
+
+        </div>
+
+        <div class="workflow-step-actions" *ngIf="canModifyRelease">
+
+          <button type="button" title="Move up" [disabled]="i === 0" (click)="moveWorkflowStep(i, -1)">
+            <i class="bi bi-arrow-up"></i>
+          </button>
+
+          <button type="button" title="Move down" [disabled]="i === workflowSteps.length - 1"
+            (click)="moveWorkflowStep(i, 1)">
+            <i class="bi bi-arrow-down"></i>
+          </button>
+
+          <button type="button" title="Edit step" (click)="editWorkflowStep(i)">
+            <i class="bi bi-pencil"></i>
+          </button>
+
+          <button type="button" title="Remove step" (click)="removeWorkflowStep(i)">
+            <i class="bi bi-trash"></i>
+          </button>
+
+        </div>
+
+      </div>
+
+      <div *ngIf="workflowStepEditorOpen" class="workflow-step-editor">
+
+        <h5>
+          {{ editingWorkflowStepIndex === null
+          ? 'Add Workflow Step'
+          : 'Edit Workflow Step' }}
+        </h5>
+
+        <div class="row g-3 mt-1">
+
+          <div class="col-md-6">
+
+            <label class="form-label">Step Name *</label>
+
+            <input class="form-control" [(ngModel)]="workflowStepDraft.stepName" placeholder="e.g. Execute 3B Tests" />
+
+          </div>
+
+          <div class="col-md-6">
+
+            <label class="form-label">Step Type *</label>
+
+            <select class="form-select" [(ngModel)]="workflowStepDraft.stepType">
+
+              <option value="TestCase">
+                Single Test Case
+              </option>
+
+              <option value="TestCaseGroup">
+                Test Case Group
+              </option>
+
+            </select>
+
+          </div>
+
+          <div class="col-md-6">
+
+            <label class="form-label">Execution Mode</label>
+
+            <select class="form-select" [(ngModel)]="workflowStepDraft.executionMode"
+              [disabled]="workflowStepDraft.stepType === 'TestCase'">
+
+              <option value="Sequential">Sequential</option>
+              <option value="Parallel">Parallel</option>
+
+            </select>
+
+          </div>
+
+          <div class="col-md-6">
+
+            <label class="form-label">On Failure</label>
+
+            <select class="form-select" [(ngModel)]="workflowStepDraft.failureBehavior">
+
+              <option value="Continue">Continue</option>
+              <option value="Stop">Stop Workflow</option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <label class="form-label mt-3">
+          Select Test Cases *
+        </label>
+
+        <div class="workflow-testcase-list">
+
+          <div *ngIf="workflowAvailableTestCases.length === 0" class="workflow-no-testcases">
+
+            <i class="bi bi-info-circle me-2"></i>
+
+            <ng-container *ngIf="releaseTestCases.length === 0; else allAssigned">
+              No test cases selected for this release.
+            </ng-container>
+
+            <ng-template #allAssigned>
+              All selected test cases have already been assigned
+              to workflow steps.
+            </ng-template>
+
+          </div>
+
+          <label class="workflow-testcase-option" *ngFor="let tc of workflowAvailableTestCases">
+
+            <input type="checkbox" [checked]="isWorkflowDraftTestCaseSelected(tc.testCaseId)"
+              (change)="toggleWorkflowDraftTestCase(tc.testCaseId)" />
+
+            <span>{{ tc.testCaseName }}</span>
+
+          </label>
+
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-3">
+
+          <button type="button" class="btn btn-outline-secondary" (click)="cancelWorkflowStep()">
+            Cancel
+          </button>
+
+          <button type="button" class="btn-purple" [disabled]="workflowAvailableTestCases.length === 0"
+            (click)="saveWorkflowStep()">
+
+            Save Step
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <section class="filter-card workflow-card mt-4" *ngIf="workflowEnabled">
+
+    <div class="workflow-section-title">
+      <i class="bi bi-envelope-paper-fill"></i>
+      Consolidated Report & Notification
+    </div>
+
+    <label class="d-flex align-items-center gap-2 mb-3">
+
+      <input type="checkbox" [(ngModel)]="workflowNotification.isEnabled" [disabled]="!canModifyRelease" />
+
+      <strong>Enable Consolidated Report and Notification</strong>
+
+    </label>
+
+    <div *ngIf="workflowNotification.isEnabled">
+
+      <div class="row g-4">
+
+        <div class="col-md-6">
+
+          <label class="form-label">Report Contents</label>
+
+          <div class="workflow-notification-options">
+
+            <label>
+              <input type="checkbox" [(ngModel)]="workflowNotification.includeTestResults"
+                [disabled]="!canModifyRelease" />
+
+              Test Execution Results
+            </label>
+
+            <label>
+              <input type="checkbox" [(ngModel)]="workflowNotification.includeExecutionLogs"
+                [disabled]="!canModifyRelease" />
+
+              Execution Logs and Screenshots
+            </label>
+
+          </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+          <label class="form-label">Email Recipients *</label>
+
+          <div class="d-flex gap-2">
+
+            <input type="email" class="form-control" [(ngModel)]="newRecipientEmail"
+              placeholder="Enter email address" />
+
+            <button type="button" class="btn btn-outline-primary" (click)="addNotificationRecipient()">
+              Add
+            </button>
+
+          </div>
+
+          <div class="workflow-recipient-list mt-3">
+
+            <span class="workflow-recipient" *ngFor="let email of workflowNotification.recipientEmails">
+
+              {{ email }}
+
+              <button type="button" (click)="removeNotificationRecipient(email)">
+                ×
+              </button>
+
+            </span>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="workflow-notification-footer mt-3">
+
+        <i class="bi bi-info-circle me-2"></i>
+
+        One consolidated email will be generated after the workflow
+        completes, including failed test results where applicable.
+
+      </div>
+
+    </div>
+
+  </section>
 </div>

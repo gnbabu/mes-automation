@@ -1,4 +1,4 @@
-﻿using TC.ProviderDataEntry.Models;
+﻿using TestDataModels;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Support.UI;
 using Selenium.BaseComponents.Pages;
@@ -6,6 +6,7 @@ using SeleniumExtensions.Extensions;
 using SeleniumExtensions.Configurations;
 using Selenium.BaseComponents.Utilities;
 using System.Net.Mail;
+using BasePageHelper = Selenium.BaseComponents.Utilities.PageHelper;
 
 namespace TC.ProviderDataEntry.Pages.Registration
 {
@@ -40,6 +41,13 @@ namespace TC.ProviderDataEntry.Pages.Registration
             {
                 return Selenium.BaseComponents.Utilities.PageHelper.IsElementExist(webDriver, By.Id("ctl00_MainContent_ucRegistrationNavigation_lblTitle")) ?
                     webDriver.CreateSmartElement(By.Id("ctl00_MainContent_ucRegistrationNavigation_lblTitle")).Element : null;
+            }
+        }
+        public bool isRequiredMessageAppear
+        {
+            get
+            {
+                return BasePageHelper.IsElementExist(webDriver, By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired"));
             }
         }
         public IWebElement PrimaryContactName

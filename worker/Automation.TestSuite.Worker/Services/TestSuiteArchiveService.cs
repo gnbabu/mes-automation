@@ -1,7 +1,6 @@
 using Automation.TestSuite.Worker.Interfaces;
 using Automation.TestSuite.Worker.Models;
 using Automation.TestSuite.Worker.Services.Interfaces;
-
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -21,7 +20,7 @@ namespace Automation.TestSuite.Worker.Services
             _logger = logger;
         }
 
-        public async Task<string> ArchiveAsync(
+        public Task<string> ArchiveAsync(
             TestSuiteModel testSuite,
             CancellationToken cancellationToken)
         {
@@ -31,37 +30,52 @@ namespace Automation.TestSuite.Worker.Services
                     "Beginning archive for TestSuiteId {TestSuiteId}",
                     testSuite.TestSuiteId);
 
-                if (!File.Exists(testSuite.IncomingLocationPath))
+                cancellationToken.ThrowIfCancellationRequested();
+
+                //
+                // VALIDATE SOURCE FILE
+                //
+                var incomingPath = testSuite.IncomingLocationPath;
+
+                if (!File.Exists(incomingPath))
                 {
                     throw new FileNotFoundException(
-                        $"TestSuite package not found: {testSuite.IncomingLocationPath}");
+                        $"TestSuite package not found: {incomingPath}");
                 }
 
-                var archiveFolder =
-                    Path.Combine(
-                        _settings.ArchivePath,
-                        testSuite.TestSuiteName,
-                        testSuite.Version);
+                //
+                // BUILD ARCHIVE PATH WITH TESTSUITE ID
+                //
+                var archiveFolder = Path.Combine(
+                    _settings.ArchivePath,
+                    testSuite.TestSuiteName,
+                    testSuite.Version,
+                    testSuite.TestSuiteId.ToString());
 
                 _logger.LogInformation(
                     "Archive folder: {Folder}",
                     archiveFolder);
 
-                Directory.CreateDirectory(
-                    archiveFolder);
+                Directory.CreateDirectory(archiveFolder);
 
-                var archiveFile =
-                    Path.Combine(
-                        archiveFolder,
-                        Path.GetFileName(
-                            testSuite.IncomingLocationPath));
+                //
+                // DESTINATION FILE
+                //
+                var archiveFile = Path.Combine(
+                    archiveFolder,
+                    Path.GetFileName(incomingPath));
 
                 _logger.LogInformation(
                     "Archiving file to: {File}",
                     archiveFile);
 
+                cancellationToken.ThrowIfCancellationRequested();
+
+                //
+                // COPY FILE TO ARCHIVE
+                //
                 File.Copy(
-                    testSuite.IncomingLocationPath,
+                    incomingPath,
                     archiveFile,
                     true);
 
@@ -71,12 +85,14 @@ namespace Automation.TestSuite.Worker.Services
                         $"Archive file was not created: {archiveFile}");
                 }
 
+                //
+                // REMOVE ORIGINAL FILE
+                //
                 _logger.LogInformation(
                     "Archive completed. Removing original file: {SourceFile}",
-                    testSuite.IncomingLocationPath);
+                    incomingPath);
 
-                File.Delete(
-                    testSuite.IncomingLocationPath);
+                File.Delete(incomingPath);
 
                 _logger.LogInformation(
                     "Original file removed successfully.");
@@ -85,7 +101,12 @@ namespace Automation.TestSuite.Worker.Services
                     "TestSuiteId {TestSuiteId} archived successfully.",
                     testSuite.TestSuiteId);
 
-                return archiveFolder;
+                return Task.FromResult(archiveFolder);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {

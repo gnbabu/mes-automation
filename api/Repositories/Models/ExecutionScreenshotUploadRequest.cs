@@ -13,5 +13,9 @@ namespace AutomationAPI.Repositories.Models
         public string? Caption { get; set; }
 
         public IFormFile File { get; set; } = null!;
+
+        public int? ExecutionTestCaseId { get; set; }
+
+        public Guid? WorkflowLeaseToken { get; set; }
     }
 }

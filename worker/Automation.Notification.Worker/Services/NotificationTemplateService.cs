@@ -33,9 +33,15 @@ namespace Automation.Notification.Worker.Services
             var template =
                 await File.ReadAllTextAsync(path);
 
-            return ReplaceTokens(
-                template,
-                data);
+            var subject =
+                ReplaceTokens(
+                    template,
+                    data);
+
+            return subject
+                .Replace("\r", " ")
+                .Replace("\n", " ")
+                .Trim();
         }
 
         public async Task<string> RenderBodyAsync(

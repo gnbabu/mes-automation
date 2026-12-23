@@ -19,15 +19,218 @@
     <ul class="mb-0">
       <li *ngFor="let note of generalNotes">{{ note.message }}</li>
       <li *ngFor="let section of sectionsWithNotes">
-        <button type="button" class="note-section-link" (click)="selectSection(section)">{{ section.sectionName }}</button>:
-        <span *ngFor="let note of sectionNotes(section); let last = last">{{ noteText(note) }}<ng-container *ngIf="!last"> &middot; </ng-container></span>
+        <button type="button" class="note-section-link" (click)="selectSection(section)">{{ section.sectionName
+          }}</button>:
+        <span *ngFor="let note of sectionNotes(section); let last = last">{{ noteText(note) }}<ng-container
+            *ngIf="!last"> &middot; </ng-container></span>
       </li>
     </ul>
   </div>
 
+  <!-- Required Test Data Pools -->
+  <div class="border p-3 rounded mb-3" *ngIf="requiredDataPools.length > 0">
+    <div class="tdm-table-header">
+      <h6 class="mb-0 fw-bold">
+        <i class="bi bi-database me-2"></i>
+        Required Data Pools
+      </h6>
+
+      <span class="field-count-badge">
+        {{ requiredDataPools.length }}
+        {{ requiredDataPools.length === 1 ? 'pool' : 'pools' }}
+      </span>
+    </div>
+
+    <p class="small text-muted mb-3">
+      These pools were discovered automatically from the
+      TestDataModel. Upload a CSV containing RecordId, Key,
+      and Value columns.
+    </p>
+
+    <div class="border rounded p-3 mb-3" *ngFor="let pool of requiredDataPools">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+        <div>
+          <strong>{{ pool.status?.poolName || pool.poolCode }}</strong>
+
+          <div class="small text-muted">
+            Fields: {{ pool.fields.join(', ') }}
+          </div>
+
+          <div class="small text-muted">
+            Sections: {{ pool.sectionNames.join(', ') }}
+          </div>
+        </div>
+
+        <div>
+          <label class="copy-btn mb-0" *ngIf="!readOnly && permission?.canCreate && pool.status"
+            [class.disabled]="pool.isUploading">
+            <i class="bi bi-upload me-1"></i>
+            Upload CSV
+
+            <input type="file" accept=".csv,text/csv" class="d-none" [disabled]="pool.isUploading"
+              (change)="onPoolCsvSelected($event, pool)" />
+          </label>
+        </div>
+      </div>
+
+      <!-- =====================================================
+     Use Data Pool Configuration
+===================================================== -->
+
+      <div class="pool-configuration-section mt-3">
+
+        <div class="pool-configuration-title">
+          <i class="bi bi-sliders me-2"></i>
+          Data Pool Usage
+        </div>
+
+        <p class="small text-muted mb-2">
+          Enable pool data for individual scenarios.
+          When disabled, the test uses its existing JSON values.
+        </p>
+
+        <!-- Loading configuration -->
+        <div class="small text-muted mb-2" *ngIf="isLoadingPoolConfigurations">
+          <span class="spinner-border spinner-border-sm me-2"></span>
+          Loading pool settings...
+        </div>
+
+        <!-- Configuration error -->
+        <div class="alert alert-warning py-2" *ngIf="poolConfigurationError">
+          <i class="bi bi-exclamation-triangle me-1"></i>
+          {{ poolConfigurationError }}
+        </div>
+
+        <!-- Scenario configuration -->
+        <div class="pool-scenario-row" *ngFor="let scenarioPath of pool.sectionNames">
+
+          <div class="pool-scenario-name">
+            {{ scenarioPath }}
+          </div>
+
+          <div class="pool-scenario-actions">
+
+            <div class="form-check form-switch mb-0">
+
+              <input class="form-check-input" type="checkbox" role="switch"
+                [id]="'pool-' + pool.poolCode + '-' + scenarioPath"
+                [ngModel]="isPoolEnabled(pool.poolCode, scenarioPath)" (ngModelChange)="
+            onPoolConfigurationChange(
+              pool,
+              scenarioPath,
+              $event
+            )
+          " [disabled]="
+            readOnly ||
+            !permission?.canEdit ||
+            !pool.status ||
+            isLoadingPoolConfigurations ||
+            !!poolConfigurationError ||
+            isPoolConfigurationSaving(pool.poolCode, scenarioPath)
+          " />
+
+              <label class="form-check-label" [for]="'pool-' + pool.poolCode + '-' + scenarioPath">
+                Use Data Pool
+              </label>
+
+            </div>
+
+            <!-- Saving indicator -->
+            <span class="spinner-border spinner-border-sm text-primary"
+              *ngIf="isPoolConfigurationSaving(pool.poolCode, scenarioPath)"></span>
+
+          </div>
+
+        </div>
+
+        <!-- Runtime integration notice -->
+        <div class="pool-configuration-notice mt-3">
+          <i class="bi bi-info-circle me-1"></i>
+          Pool selections are saved, but runtime pool resolution
+          is not yet enabled.
+        </div>
+
+      </div>
+
+
+
+      <!-- Pool Status -->
+      <div class="d-flex gap-3 flex-wrap mt-3" *ngIf="pool.status as status">
+
+        <span class="small">
+          <strong>Total:</strong>
+          {{ status.totalRecords }}
+        </span>
+
+        <span class="small text-success">
+          <strong>Available:</strong>
+          {{ status.availableRecords }}
+        </span>
+
+        <span class="small text-primary">
+          <strong>Reserved:</strong>
+          {{ status.reservedRecords }}
+        </span>
+
+        <span class="small text-muted">
+          <strong>Consumed:</strong>
+          {{ status.consumedRecords }}
+        </span>
+
+        <span class="small text-warning">
+          <strong>Review Required:</strong>
+          {{ status.reviewRequiredRecords }}
+        </span>
+      </div>
+
+      <!-- Pool Not Configured -->
+      <div class="alert alert-warning py-2 mt-3 mb-0" *ngIf="!pool.status">
+        This pool has not been configured for the selected environment.
+      </div>
+
+      <!-- Upload Progress -->
+      <div class="small text-muted mt-3" *ngIf="pool.isUploading">
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        Uploading and processing CSV...
+      </div>
+
+      <!-- Upload Success -->
+      <div class="alert alert-success py-2 mt-3 mb-0" *ngIf="pool.uploadResult as result">
+        <strong>
+          <i class="bi bi-check-circle me-1"></i>
+          {{ result.message }}
+        </strong>
+
+        <div class="small mt-2">
+          Total: {{ result.totalRecords }}
+          |
+          Imported: {{ result.importedRecords }}
+          |
+          Skipped: {{ result.skippedRecords }}
+          |
+          Rejected: {{ result.rejectedRecords }}
+        </div>
+      </div>
+
+      <!-- Upload Error -->
+      <div class="alert alert-danger py-2 mt-3 mb-0" *ngIf="pool.uploadError" role="alert">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        {{ pool.uploadError }}
+      </div>
+
+      <!-- Pool Record Management -->
+      <app-test-data-pool-grid *ngIf="pool.status" [pool]="pool" [testCaseAssignmentId]="testCase.testCaseAssignmentId"
+        [readOnly]="readOnly" [permission]="permission" (recordsChanged)="onPoolRecordsChanged()">
+      </app-test-data-pool-grid>
+
+    </div>
+  </div>
+
   <div class="border p-3 rounded mb-3">
     <div class="tdm-table-header">
-      <h6 class="mb-0 fw-bold">Sections <span class="text-muted fw-normal small">(from {{ schema.flowName }} in code)</span></h6>
+      <h6 class="mb-0 fw-bold">Sections <span class="text-muted fw-normal small">(from {{ schema.flowName }} in
+          code)</span></h6>
       <span class="field-count-badge">{{ configuredCount }} / {{ schema.sections.length }} saved</span>
     </div>
     <div class="chip-legend small text-muted mb-2">
@@ -36,22 +239,20 @@
       <span><i class="bi bi-circle"></i> No data</span>
     </div>
     <div class="section-overview-grid">
-      <button
-        type="button"
-        class="section-chip"
-        *ngFor="let section of schema.sections"
-        [ngClass]="{
+      <button type="button" class="section-chip" *ngFor="let section of schema.sections" [ngClass]="{
           configured: isConfigured(section),
           defaults: usesDefaults(section),
           active: selectedSection?.sectionId === section.sectionId
         }"
         [title]="isConfigured(section) ? 'Saved for this test case' : usesDefaults(section) ? 'Using default values from the model in code' : 'No data'"
-        (click)="selectSection(section)"
-      >
-        <i class="bi" [ngClass]="isConfigured(section) ? 'bi-check-circle-fill' : usesDefaults(section) ? 'bi-circle-half' : 'bi-circle'"></i>
+        (click)="selectSection(section)">
+        <i class="bi"
+          [ngClass]="isConfigured(section) ? 'bi-check-circle-fill' : usesDefaults(section) ? 'bi-circle-half' : 'bi-circle'"></i>
         {{ section.sectionName }}
-        <span class="chip-count" *ngIf="section.isList && savedRowCount(section) > 0">({{ savedRowCount(section) }})</span>
-        <i class="bi bi-info-circle-fill chip-note" *ngIf="hasNotes(section)" [title]="notesTitle(sectionNotes(section))" aria-label="Has notes"></i>
+        <span class="chip-count" *ngIf="section.isList && savedRowCount(section) > 0">({{ savedRowCount(section)
+          }})</span>
+        <i class="bi bi-info-circle-fill chip-note" *ngIf="hasNotes(section)"
+          [title]="notesTitle(sectionNotes(section))" aria-label="Has notes"></i>
       </button>
     </div>
   </div>
@@ -63,7 +264,8 @@
         Showing the default values from the {{ schema.flowName }} model in code. Test runs use these until you Save
         your own values for this section.
       </ng-container>
-      <ng-container *ngIf="!isConfigured(section) && !usesDefaults(section)">No test data saved for this section yet.</ng-container>
+      <ng-container *ngIf="!isConfigured(section) && !usesDefaults(section)">No test data saved for this section
+        yet.</ng-container>
       <small>
         Used only when {{ testCase.testCaseName }} runs in {{ environment.environmentName }}.
         Specific to your account.
@@ -80,13 +282,16 @@
     </div>
 
     <div class="view-switch mb-3" role="tablist" aria-label="Editor view">
-      <button type="button" role="tab" [class.active]="view === 'form'" [attr.aria-selected]="view === 'form'" (click)="setView('form')">
+      <button type="button" role="tab" [class.active]="view === 'form'" [attr.aria-selected]="view === 'form'"
+        (click)="setView('form')">
         <i class="bi bi-ui-checks-grid me-1"></i> Form
       </button>
-      <button type="button" role="tab" [class.active]="view === 'section'" [attr.aria-selected]="view === 'section'" (click)="setView('section')">
+      <button type="button" role="tab" [class.active]="view === 'section'" [attr.aria-selected]="view === 'section'"
+        (click)="setView('section')">
         <i class="bi bi-braces me-1"></i> Section JSON
       </button>
-      <button type="button" role="tab" [class.active]="view === 'whole'" [attr.aria-selected]="view === 'whole'" (click)="setView('whole')">
+      <button type="button" role="tab" [class.active]="view === 'whole'" [attr.aria-selected]="view === 'whole'"
+        (click)="setView('whole')">
         <i class="bi bi-filetype-json me-1"></i> Whole request JSON
       </button>
     </div>
@@ -99,32 +304,31 @@
         <span class="field-count-badge" *ngIf="isJsonDirty">Unsaved changes</span>
       </div>
       <p class="small text-muted mb-2" *ngIf="view === 'whole'">
-        Must match the {{ schema.flowName }} model. Each section in the JSON replaces that section; sections left out stay as they are.
+        Must match the {{ schema.flowName }} model. Each section in the JSON replaces that section; sections left out
+        stay as they are.
       </p>
       <p class="small text-muted mb-2" *ngIf="view === 'section'">
-        {{ section.isList ? 'An array of rows - [ { ... }, { ... } ].' : 'An object - { "Field": value }.' }} Must match the model.
+        {{ section.isList ? 'An array of rows - [ { ... }, { ... } ].' : 'An object - { "Field": value }.' }} Must match
+        the model.
       </p>
 
-      <div class="text-muted small mb-2" *ngIf="jsonLoading"><i class="bi bi-hourglass-split me-1"></i>Loading JSON...</div>
-      <textarea
-        class="form-control json-editor"
-        [class.is-invalid]="jsonErrors.length || serverErrors.length"
-        spellcheck="false"
-        rows="18"
-        [attr.aria-label]="jsonScopeLabel + ' JSON'"
-        [(ngModel)]="jsonText"
-        (ngModelChange)="onJsonChange()"
-        [readonly]="readOnly  || !canSave"
-      ></textarea>
+      <div class="text-muted small mb-2" *ngIf="jsonLoading"><i class="bi bi-hourglass-split me-1"></i>Loading JSON...
+      </div>
+      <textarea class="form-control json-editor" [class.is-invalid]="jsonErrors.length || serverErrors.length"
+        spellcheck="false" rows="18" [attr.aria-label]="jsonScopeLabel + ' JSON'" [(ngModel)]="jsonText"
+        (ngModelChange)="onJsonChange()" [readonly]="readOnly  || !canSave"></textarea>
 
       <div class="json-messages json-errors" *ngIf="jsonErrors.length || serverErrors.length" role="alert">
-        <strong><i class="bi bi-x-octagon me-1"></i>{{ (serverErrors.length ? serverErrors : jsonErrors).length }} problem(s) - nothing will be saved until fixed:</strong>
+        <strong><i class="bi bi-x-octagon me-1"></i>{{ (serverErrors.length ? serverErrors : jsonErrors).length }}
+          problem(s) - nothing will be saved until fixed:</strong>
         <ul class="mb-0">
           <li *ngFor="let e of serverErrors.length ? serverErrors : jsonErrors">{{ e }}</li>
         </ul>
       </div>
-      <div class="json-messages json-conversions" *ngIf="!jsonErrors.length && !serverErrors.length && pendingConversions.length">
-        <strong><i class="bi bi-arrow-repeat me-1"></i>Will be converted to match the model on save (or click Format):</strong>
+      <div class="json-messages json-conversions"
+        *ngIf="!jsonErrors.length && !serverErrors.length && pendingConversions.length">
+        <strong><i class="bi bi-arrow-repeat me-1"></i>Will be converted to match the model on save (or click
+          Format):</strong>
         <ul class="mb-0">
           <li *ngFor="let c of pendingConversions">{{ c }}</li>
         </ul>
@@ -137,10 +341,12 @@
       </div>
 
       <div class="d-flex gap-2 flex-wrap align-items-center mt-3">
-        <button type="button" class="copy-btn" (click)="formatJson()" [disabled]="!jsonText" *ngIf="!readOnly && canSave">
+        <button type="button" class="copy-btn" (click)="formatJson()" [disabled]="!jsonText"
+          *ngIf="!readOnly && canSave">
           <i class="bi bi-text-indent-left me-1"></i> Format
         </button>
-        <button type="button" class="copy-btn" (click)="resetEdits()" [disabled]="!isJsonDirty" *ngIf="!readOnly  && canSave">
+        <button type="button" class="copy-btn" (click)="resetEdits()" [disabled]="!isJsonDirty"
+          *ngIf="!readOnly  && canSave">
           <i class="bi bi-arrow-counterclockwise me-1"></i> Reset edits
         </button>
         <button type="button" class="copy-btn" (click)="downloadJson()" [disabled]="!jsonText">
@@ -148,32 +354,22 @@
         </button>
         <label class="copy-btn mb-0" *ngIf="!readOnly  && canSave" tabindex="0" (keydown.enter)="jsonFile.click()">
           <i class="bi bi-upload me-1"></i> Upload .json
-          <input #jsonFile type="file" accept=".json,application/json" class="d-none" (change)="onJsonFileSelected($event)" />
+          <input #jsonFile type="file" accept=".json,application/json" class="d-none"
+            (change)="onJsonFileSelected($event)" />
         </label>
         <span class="flex-grow-1"></span>
-        <button
-          type="button"
-          class="reset-btn"
+        <button type="button" class="reset-btn"
           *ngIf="!readOnly && permission?.canDelete && view === 'whole' && configuredCount > 0"
-          (click)="resetToDefaults()"
-        >
+          (click)="resetToDefaults()">
           <i class="bi bi-arrow-counterclockwise me-1"></i> Reset all to defaults
         </button>
-        <button
-          type="button"
-          class="reset-btn"
+        <button type="button" class="reset-btn"
           *ngIf="!readOnly && permission?.canDelete && view === 'section' && isConfigured(section)"
-          (click)="resetToDefaults(section)"
-        >
+          (click)="resetToDefaults(section)">
           <i class="bi bi-arrow-counterclockwise me-1"></i> Reset section to default
         </button>
-        <button
-          type="button"
-          class="btn-purple"
-          *ngIf="!readOnly && canSave"
-          [disabled]="isSaving || jsonLoading || !!jsonErrors.length"
-          (click)="saveJson()"
-        >
+        <button type="button" class="btn-purple" *ngIf="!readOnly && canSave"
+          [disabled]="isSaving || jsonLoading || !!jsonErrors.length" (click)="saveJson()">
           <i class="bi bi-save me-1"></i> {{ view === 'whole' ? 'Save all' : 'Save ' + section.sectionName }}
         </button>
       </div>
@@ -183,124 +379,102 @@
     </ng-container>
 
     <ng-container *ngIf="view === 'form'">
-    <div class="tdm-table-header">
-      <h6 class="mb-0 fw-bold">{{ section.sectionName }}</h6>
-      <span class="field-count-badge">
-        {{ section.isList ? rows.length + ' row' + (rows.length === 1 ? '' : 's') : section.fields.length + ' fields' }}
-      </span>
-    </div>
-
-    <div class="alert alert-warning py-2 small" *ngIf="unusedFields.length">
-      <i class="bi bi-info-circle me-1"></i>
-      No longer in code: <strong>{{ unusedFields.join(', ') }}</strong> &mdash; removed when you save this section.
-    </div>
-
-    <div class="model-form" *ngIf="!section.isList">
-      <div class="model-field" *ngFor="let field of section.fields">
-        <label class="form-label fw-semibold mb-1" [for]="'f-' + field.name">
-          {{ field.name }}
-          <i class="bi bi-info-circle field-note" *ngIf="fieldNotes(section, field).length" [title]="notesTitle(fieldNotes(section, field))"></i>
-        </label>
-        <div class="field-note-text" *ngFor="let note of fieldNotes(section, field)">{{ note.message }}</div>
-        <ng-container *ngTemplateOutlet="input; context: { row: rows[0], field: field, id: 'f-' + field.name }"></ng-container>
+      <div class="tdm-table-header">
+        <h6 class="mb-0 fw-bold">{{ section.sectionName }}</h6>
+        <span class="field-count-badge">
+          {{ section.isList ? rows.length + ' row' + (rows.length === 1 ? '' : 's') : section.fields.length + ' fields'
+          }}
+        </span>
       </div>
-    </div>
 
-    <ng-container *ngIf="section.isList">
-      <div class="empty-state" *ngIf="rows.length === 0">
-        <i class="bi bi-inbox"></i>
-        No rows yet. Click <strong>+ Add Row</strong> to add one.
+      <div class="alert alert-warning py-2 small" *ngIf="unusedFields.length">
+        <i class="bi bi-info-circle me-1"></i>
+        No longer in code: <strong>{{ unusedFields.join(', ') }}</strong> &mdash; removed when you save this section.
       </div>
-      <div class="table-responsive model-grid" *ngIf="rows.length > 0">
-        <table class="table table-sm align-middle mb-0">
-          <thead>
-            <tr>
-              <th class="row-num">#</th>
-              <th *ngFor="let field of section.fields">
-                {{ field.name }}
-                <i class="bi bi-info-circle field-note" *ngIf="fieldNotes(section, field).length" [title]="notesTitle(fieldNotes(section, field))"></i>
-              </th>
-              <th class="row-actions" *ngIf="!readOnly"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let row of rows; let i = index; trackBy: trackByIndex">
-              <td class="row-num">{{ i + 1 }}</td>
-              <td *ngFor="let field of section.fields">
-                <ng-container *ngTemplateOutlet="input; context: { row: row, field: field, id: 'r' + i + '-' + field.name }"></ng-container>
-              </td>
-              <td class="row-actions" *ngIf="!readOnly && canSave">
-                <button type="button" title="Remove row" (click)="removeRow(i)"><i class="bi bi-trash"></i></button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+
+      <div class="model-form" *ngIf="!section.isList">
+        <div class="model-field" *ngFor="let field of section.fields">
+          <label class="form-label fw-semibold mb-1" [for]="'f-' + field.name">
+            {{ field.name }}
+            <i class="bi bi-info-circle field-note" *ngIf="fieldNotes(section, field).length"
+              [title]="notesTitle(fieldNotes(section, field))"></i>
+          </label>
+          <div class="field-note-text" *ngFor="let note of fieldNotes(section, field)">{{ note.message }}</div>
+          <ng-container
+            *ngTemplateOutlet="input; context: { row: rows[0], field: field, id: 'f-' + field.name }"></ng-container>
+        </div>
       </div>
-    </ng-container>
 
-    <div class="d-flex gap-2 align-items-start flex-wrap mt-3" *ngIf="!readOnly && canSave">
-      <button type="button" class="add-row-btn" *ngIf="section.isList && canSave" (click)="addRow()">
-        <i class="bi bi-plus-lg me-1"></i> Add Row
-      </button>
+      <ng-container *ngIf="section.isList">
+        <div class="empty-state" *ngIf="rows.length === 0">
+          <i class="bi bi-inbox"></i>
+          No rows yet. Click <strong>+ Add Row</strong> to add one.
+        </div>
+        <div class="table-responsive model-grid" *ngIf="rows.length > 0">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="row-num">#</th>
+                <th *ngFor="let field of section.fields">
+                  {{ field.name }}
+                  <i class="bi bi-info-circle field-note" *ngIf="fieldNotes(section, field).length"
+                    [title]="notesTitle(fieldNotes(section, field))"></i>
+                </th>
+                <th class="row-actions" *ngIf="!readOnly"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of rows; let i = index; trackBy: trackByIndex">
+                <td class="row-num">{{ i + 1 }}</td>
+                <td *ngFor="let field of section.fields">
+                  <ng-container
+                    *ngTemplateOutlet="input; context: { row: row, field: field, id: 'r' + i + '-' + field.name }"></ng-container>
+                </td>
+                <td class="row-actions" *ngIf="!readOnly && canSave">
+                  <button type="button" title="Remove row" (click)="removeRow(i)"><i class="bi bi-trash"></i></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
 
-      <div class="d-flex gap-2 align-items-center copy-group" *ngIf="copySources.length">
-        <app-dropdown
-          class="copy-select"
-          name="copyFromTestCase"
-          [options]="copySources"
-          [textAccessor]="copySourceLabel"
-          placeholder="Copy from test case..."
-          [(selected)]="copyFromTestCase"
-        ></app-dropdown>
-        <button
-          type="button"
-          class="copy-btn"
-          [disabled]="!copyFromTestCase"
-          title="Copy this section into the editor (Save to keep it)"
-          (click)="copyRowsFromTestCase()"
-        >
-          <i class="bi bi-clipboard-plus me-1"></i> Copy section
+      <div class="d-flex gap-2 align-items-start flex-wrap mt-3" *ngIf="!readOnly && canSave">
+        <button type="button" class="add-row-btn" *ngIf="section.isList && canSave" (click)="addRow()">
+          <i class="bi bi-plus-lg me-1"></i> Add Row
         </button>
-        <button
-          type="button"
-          class="copy-btn"
-          [disabled]="!copyFromTestCase"
-          title="Replace all of this test case's saved data with the selected test case's"
-          (click)="copyAllFromTestCase()"
-        >
-          <i class="bi bi-files me-1"></i> Copy all
-        </button>
-      </div>
 
-      <div class="d-flex gap-2 align-items-center copy-group" *ngIf="showCopyFromEnvironment && otherEnvironments.length">
-        <app-dropdown
-          class="copy-select"
-          name="copyFromEnvironment"
-          [options]="otherEnvironments"
-          textAccessor="environmentName"
-          placeholder="Copy from environment..."
-          [(selected)]="copyFromEnvironment"
-        ></app-dropdown>
-        <button
-          type="button"
-          class="copy-btn"
-          [disabled]="!copyFromEnvironment"
-          title="Copy this section into the editor (Save to keep it)"
-          (click)="copyRowsFromEnvironment()"
-        >
-          <i class="bi bi-clipboard-plus me-1"></i> Copy section
-        </button>
-        <button
-          type="button"
-          class="copy-btn"
-          [disabled]="!copyFromEnvironment"
-          title="Replace all of this test case's saved data with its data from the selected environment"
-          (click)="copyAllFromEnvironment()"
-        >
-          <i class="bi bi-files me-1"></i> Copy all
-        </button>
+        <div class="d-flex gap-2 align-items-center copy-group" *ngIf="copySources.length">
+          <app-dropdown class="copy-select" name="copyFromTestCase" [options]="copySources"
+            [textAccessor]="copySourceLabel" placeholder="Copy from test case..."
+            [(selected)]="copyFromTestCase"></app-dropdown>
+          <button type="button" class="copy-btn" [disabled]="!copyFromTestCase"
+            title="Copy this section into the editor (Save to keep it)" (click)="copyRowsFromTestCase()">
+            <i class="bi bi-clipboard-plus me-1"></i> Copy section
+          </button>
+          <button type="button" class="copy-btn" [disabled]="!copyFromTestCase"
+            title="Replace all of this test case's saved data with the selected test case's"
+            (click)="copyAllFromTestCase()">
+            <i class="bi bi-files me-1"></i> Copy all
+          </button>
+        </div>
+
+        <div class="d-flex gap-2 align-items-center copy-group"
+          *ngIf="showCopyFromEnvironment && otherEnvironments.length">
+          <app-dropdown class="copy-select" name="copyFromEnvironment" [options]="otherEnvironments"
+            textAccessor="environmentName" placeholder="Copy from environment..."
+            [(selected)]="copyFromEnvironment"></app-dropdown>
+          <button type="button" class="copy-btn" [disabled]="!copyFromEnvironment"
+            title="Copy this section into the editor (Save to keep it)" (click)="copyRowsFromEnvironment()">
+            <i class="bi bi-clipboard-plus me-1"></i> Copy section
+          </button>
+          <button type="button" class="copy-btn" [disabled]="!copyFromEnvironment"
+            title="Replace all of this test case's saved data with its data from the selected environment"
+            (click)="copyAllFromEnvironment()">
+            <i class="bi bi-files me-1"></i> Copy all
+          </button>
+        </div>
       </div>
-    </div>
     </ng-container>
   </div>
 
@@ -308,15 +482,12 @@
     <div class="alert alert-warning py-2 mb-2 text-start w-100" *ngIf="readOnly">
       You have Viewer (read-only) access. Saving test data is disabled.
     </div>
-    <button
-      type="button"
-      class="reset-btn"
-      *ngIf="!readOnly && permission?.canDelete && isConfigured(selectedSection)"
-      (click)="resetToDefaults(selectedSection)"
-    >
+    <button type="button" class="reset-btn" *ngIf="!readOnly && permission?.canDelete && isConfigured(selectedSection)"
+      (click)="resetToDefaults(selectedSection)">
       <i class="bi bi-arrow-counterclockwise me-1"></i> Reset section to default
     </button>
-    <button *ngIf="!readOnly && canSave" class="btn-purple" type="button" [disabled]="readOnly || isSaving" (click)="save()">
+    <button *ngIf="!readOnly && canSave" class="btn-purple" type="button" [disabled]="readOnly || isSaving"
+      (click)="save()">
       <i class="bi bi-save me-1"></i> Save {{ selectedSection.sectionName }}
     </button>
   </div>
@@ -324,33 +495,23 @@
 
 <ng-template #input let-row="row" let-field="field" let-id="id">
   <ng-container [ngSwitch]="field.type">
-    <select *ngSwitchCase="'boolean'" class="form-select" [id]="id" [(ngModel)]="row[field.name]" [disabled]="readOnly  || !canSave">
+    <select *ngSwitchCase="'boolean'" class="form-select" [id]="id" [(ngModel)]="row[field.name]"
+      [disabled]="readOnly  || !canSave">
       <option value=""></option>
       <option value="true">Yes</option>
       <option value="false">No</option>
     </select>
-    <select *ngSwitchCase="'enum'" class="form-select" [id]="id" [(ngModel)]="row[field.name]" [disabled]="readOnly  || !canSave">
+    <select *ngSwitchCase="'enum'" class="form-select" [id]="id" [(ngModel)]="row[field.name]"
+      [disabled]="readOnly  || !canSave">
       <option value=""></option>
       <option *ngFor="let o of field.options" [value]="o">{{ o }}</option>
     </select>
     <div *ngSwitchDefault class="position-relative">
-      <input
-        class="form-control"
-        [id]="id"
-        [type]="inputType(field)"
+      <input class="form-control" [id]="id" [type]="inputType(field)"
         [attr.step]="field.type === 'decimal' ? 'any' : field.type === 'integer' ? 1 : null"
-        [ngClass]="{ 'pe-5': isSensitive(field) }"
-        [(ngModel)]="row[field.name]"
-        [readonly]="readOnly  || !canSave"
-      />
-      <button
-        type="button"
-        class="toggle-eye"
-        *ngIf="isSensitive(field)"
-        (click)="toggleReveal(field)"
-        tabindex="-1"
-        aria-label="Toggle value visibility"
-      >
+        [ngClass]="{ 'pe-5': isSensitive(field) }" [(ngModel)]="row[field.name]" [readonly]="readOnly  || !canSave" />
+      <button type="button" class="toggle-eye" *ngIf="isSensitive(field)" (click)="toggleReveal(field)" tabindex="-1"
+        aria-label="Toggle value visibility">
         <i class="bi" [ngClass]="revealed.has(field.name) ? 'bi-eye-slash' : 'bi-eye'"></i>
       </button>
     </div>

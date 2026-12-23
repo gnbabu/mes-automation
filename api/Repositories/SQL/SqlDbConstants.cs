@@ -273,7 +273,7 @@
             "aut.usp_TestCaseAssignment_GetTestCasesByTestSuite";
 
         public const string GetAssignmentsByRelease =
-            "aut.[usp_TestCaseAssignment_GetAssignmentsByRelease]";
+            "aut.usp_TestCaseAssignment_GetAssignmentsByRelease";
 
         public const string DashboardGetReleaseSummary =
             "aut.usp_Dashboard_GetReleaseSummary";
@@ -401,6 +401,12 @@
         public const string ReleaseManagementDelete =
             "aut.usp_ReleaseManagement_Composition_Delete";
 
+        public const string ReleaseWorkflowSave =
+            "aut.usp_ReleaseWorkflow_Save";
+
+        public const string ReleaseWorkflowGetByReleaseId =
+            "aut.usp_ReleaseWorkflow_GetByReleaseId";
+
         public const string ReleaseManagementToggleStatus =
             "aut.usp_ReleaseManagement_Release_ToggleStatus";
 
@@ -487,6 +493,9 @@
         public const string GetTestCaseAssignmentEnvironment =
             "aut.usp_TestCaseAssignmentEnvironmentGet";
 
+        public const string GetReleaseTestCasesByTestSuite =
+            "aut.usp_TestCaseAssignment_GetReleaseTestCasesByTestSuite";
+
         public const string GetUserByEntraIdentity =
             "aut.usp_UserGetByEntraIdentity";
 
@@ -498,6 +507,9 @@
 
         public const string GetExecutionDashboardStats =
             "aut.usp_GetExecutionDashboardStats";
+
+        public const string GetExecutionHistoryDetailsByType =
+            "aut.usp_ExecutionHistoryDetailsGet";
 
     }
 }

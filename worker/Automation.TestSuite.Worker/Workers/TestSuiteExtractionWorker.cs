@@ -88,6 +88,10 @@ namespace Automation.TestSuite.Worker.Workers
                     scope.ServiceProvider
                         .GetRequiredService<IS3Storage>();
 
+                var localStorage =
+                    scope.ServiceProvider
+                        .GetRequiredService<ILocalStorage>();
+
                 var extractionService =
                     scope.ServiceProvider
                         .GetRequiredService<ITestSuiteExtractionService>();
@@ -99,10 +103,6 @@ namespace Automation.TestSuite.Worker.Workers
                 var activationService =
                     scope.ServiceProvider
                         .GetRequiredService<ITestSuiteActivationService>();
-
-                var archiveService =
-                    scope.ServiceProvider
-                        .GetRequiredService<ITestSuiteArchiveService>();
 
                 var workerLogRepository =
                     scope.ServiceProvider
@@ -117,6 +117,19 @@ namespace Automation.TestSuite.Worker.Workers
                     _logger.LogWarning(
                         "TestSuiteId {TestSuiteId} not found.",
                         message.TestSuiteId);
+
+                    return;
+                }
+
+                // SKIP ALREADY ACTIVATED TESTSUITES
+                if (string.Equals(
+                    testSuite.Status,
+                    "Activated",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogInformation(
+                        "TestSuiteId {TestSuiteId} is already activated. Skipping.",
+                        testSuite.TestSuiteId);
 
                     return;
                 }
@@ -143,31 +156,61 @@ namespace Automation.TestSuite.Worker.Workers
                         $"Processing TestSuiteId {testSuite.TestSuiteId}.");
 
                     //
-                    // DOWNLOAD FROM S3
+                    // DOWNLOAD FROM STORAGE PROVIDER
                     //
-                    var downloadResult =
-                        await s3Storage.DownloadBytesAsync(
-                            key: document.StoragePath,
-                            versionId: document.VersionId,
-                            bucketOverride: document.BucketName,
-                            ct: stoppingToken);
+                    byte[] zipBytes;
+
+                    if (string.Equals(
+                        document.StorageProvider,
+                        "S3",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        var downloadResult =
+                            await s3Storage.DownloadBytesAsync(
+                                key: document.StoragePath,
+                                versionId: document.VersionId,
+                                bucketOverride: document.BucketName,
+                                ct: stoppingToken);
+
+                        zipBytes = downloadResult.Data;
+                    }
+                    else if (string.Equals(
+                        document.StorageProvider,
+                        "Local",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        zipBytes =
+                            await localStorage.DownloadBytesAsync(
+                                document.StoragePath,
+                                stoppingToken);
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException(
+                            $"Unsupported storage provider: {document.StorageProvider}");
+                    }
+
+                    if (zipBytes == null || zipBytes.Length == 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"TestSuite ZIP content is empty. DocumentId={document.DocumentId}");
+                    }
 
                     var workingFolder =
                         Path.Combine(
                             _settings.InputLocation,
                             testSuite.TestSuiteId.ToString());
 
-                    Directory.CreateDirectory(
-                        workingFolder);
+                    Directory.CreateDirectory(workingFolder);
 
                     var localZipPath =
                         Path.Combine(
                             workingFolder,
-                            document.OriginalFileName);
+                            Path.GetFileName(document.OriginalFileName));
 
                     await File.WriteAllBytesAsync(
                         localZipPath,
-                        downloadResult.Data,
+                        zipBytes,
                         stoppingToken);
 
                     //
@@ -212,21 +255,67 @@ namespace Automation.TestSuite.Worker.Workers
                             extractionFolder,
                             stoppingToken);
 
-                    
+
                     //
                     // MOVE INCOMING -> ARCHIVE
                     //
-                    var processingKey =
-                        document.StoragePath.Replace(
-                            _s3opt.SubBucketNameIncomingTestSuite,
-                            _s3opt.SubBucketNameArchiveTestSuite,
-                            StringComparison.OrdinalIgnoreCase);
+                    if (string.Equals(
+                        document.StorageProvider,
+                        "S3",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        var processingKey =
+                            document.StoragePath.Replace(
+                                _s3opt.SubBucketNameIncomingTestSuite,
+                                _s3opt.SubBucketNameArchiveTestSuite,
+                                StringComparison.OrdinalIgnoreCase);
 
-                    await s3Storage.ArchiveObjectAsync(
-                        document.BucketName!,
-                        document.StoragePath,
-                        processingKey,
-                        stoppingToken);
+                        await s3Storage.ArchiveObjectAsync(
+                            document.BucketName!,
+                            document.StoragePath,
+                            processingKey,
+                            stoppingToken);
+                    }
+                    else if (string.Equals(
+                        document.StorageProvider,
+                        "Local",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        //
+                        // BUILD ARCHIVE STORAGE KEY
+                        //
+                        var sourceKey = document.StoragePath;
+
+                        var archiveKey = string.Join(
+                            "/",
+                            "AUTM",
+                            "TestSuite",
+                            "Archive",
+                            testSuite.TestSuiteName,
+                            testSuite.Version,
+                            testSuite.TestSuiteId.ToString(),
+                            Path.GetFileName(sourceKey));
+
+                        _logger.LogInformation(
+                            "Archiving TestSuiteId {TestSuiteId} from {SourceKey} to {ArchiveKey}",
+                            testSuite.TestSuiteId,
+                            sourceKey,
+                            archiveKey);
+
+                        //
+                        // MOVE FILE USING LOCAL STORAGE
+                        //
+                        var archivedStoragePath =
+                            await localStorage.MoveAsync(
+                                sourceKey,
+                                archiveKey,
+                                stoppingToken);
+
+                        _logger.LogInformation(
+                            "TestSuiteId {TestSuiteId} archived successfully at {ArchivePath}",
+                            testSuite.TestSuiteId,
+                            archivedStoragePath);
+                    }
 
                     //
                     // SUCCESS

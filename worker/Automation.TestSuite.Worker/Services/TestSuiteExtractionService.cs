@@ -48,16 +48,24 @@ namespace Automation.TestSuite.Worker.Services
                         $"TestSuite package not found: {zipFilePath}");
                 }
 
-                var extractionFolder =
-                    Path.Combine(
-                        _settings.ExtractionPath,
-                        testSuite.TestSuiteName,
-                        testSuite.Version);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                //
+                // EXTRACTION FOLDER WITH TESTSUITE ID
+                //
+                var extractionFolder = Path.Combine(
+                    _settings.ExtractionPath,
+                    testSuite.TestSuiteName,
+                    testSuite.Version,
+                    testSuite.TestSuiteId.ToString());
 
                 _logger.LogInformation(
                     "Target Extraction Folder: {Folder}",
                     extractionFolder);
 
+                //
+                // REMOVE EXISTING EXTRACTION FOLDER
+                //
                 if (Directory.Exists(extractionFolder))
                 {
                     _logger.LogInformation(
@@ -69,9 +77,14 @@ namespace Automation.TestSuite.Worker.Services
                         true);
                 }
 
-                Directory.CreateDirectory(
-                    extractionFolder);
+                //
+                // CREATE EXTRACTION FOLDER
+                //
+                Directory.CreateDirectory(extractionFolder);
 
+                //
+                // EXTRACT ZIP
+                //
                 _logger.LogInformation(
                     "Extracting zip file {ZipFilePath}",
                     zipFilePath);
@@ -81,11 +94,15 @@ namespace Automation.TestSuite.Worker.Services
                     extractionFolder,
                     overwriteFiles: true);
 
-                var extractedFiles =
-                    Directory.GetFiles(
-                        extractionFolder,
-                        "*",
-                        SearchOption.AllDirectories);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                //
+                // VERIFY EXTRACTED FILES
+                //
+                var extractedFiles = Directory.GetFiles(
+                    extractionFolder,
+                    "*",
+                    SearchOption.AllDirectories);
 
                 _logger.LogInformation(
                     "Extraction completed. Extracted {FileCount} file(s).",
@@ -106,6 +123,11 @@ namespace Automation.TestSuite.Worker.Services
                 return extractionFolder;
             }
             catch (ExtractionFailedException)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }

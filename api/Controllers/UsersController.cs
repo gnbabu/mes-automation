@@ -21,6 +21,7 @@ namespace AutomationAPI.Controllers
         private readonly IUserRepository _userRepository;
         private readonly IActivityLogService _auditLog;
         private readonly ILogger<UsersController> _logger;
+        private readonly ILocalStorage _localStorage;
         private readonly IS3Storage _s3Storage;
         private readonly IDocumentRepository _documentRepository;
         private readonly S3Options _s3Options;
@@ -31,6 +32,7 @@ namespace AutomationAPI.Controllers
             IActivityLogService auditLog,
             ILogger<UsersController> logger,
             IS3Storage s3Storage,
+            ILocalStorage localStorage,
             IDocumentRepository documentRepository,
             IOptions<S3Options> s3Options,
             IConfiguration configuration)
@@ -38,7 +40,7 @@ namespace AutomationAPI.Controllers
             _userRepository = userRepository;
             _auditLog = auditLog;
             _logger = logger;
-
+            _localStorage = localStorage;
             _s3Storage = s3Storage;
             _documentRepository = documentRepository;
             _s3Options = s3Options.Value;
@@ -139,15 +141,10 @@ namespace AutomationAPI.Controllers
                     return NoContent();
                 }
 
-                var result =
-                    await _s3Storage.DownloadBytesAsync(
-                        key: document.StoragePath,
-                        versionId: document.VersionId,
-                        bucketOverride: document.BucketName,
-                        ct: HttpContext.RequestAborted);
+                var photoBytes = await DownloadProfilePhotoAsync(document);
 
-                if (result.Data == null ||
-                    result.Data.Length == 0)
+                if(photoBytes == null ||
+                    photoBytes.Length == 0)
                 {
                     _logger.LogWarning(
                         "Photo content was empty for document {PhotoDocumentId} and user {UserId}",
@@ -158,9 +155,8 @@ namespace AutomationAPI.Controllers
                 }
 
                 return File(
-                    result.Data,
-                    GetContentType(
-                        document.OriginalFileName));
+                    photoBytes,
+                    GetContentType(document.OriginalFileName));
             }
             catch (OperationCanceledException)
                 when (HttpContext.RequestAborted.IsCancellationRequested)
@@ -471,60 +467,11 @@ namespace AutomationAPI.Controllers
                 }
 
 
-                if (request.Photo != null &&
-                    request.Photo.Length > 0)
+                if (request.Photo != null && request.Photo.Length > 0)
                 {
-                    string sha256Hash;
-
-                    using (var sha256 = SHA256.Create())
-                    await using (var stream = request.Photo.OpenReadStream())
-                    {
-                        var hashBytes =
-                            await sha256.ComputeHashAsync(stream);
-
-                        sha256Hash =
-                            Convert.ToHexString(hashBytes);
-                    }
-
-                    await using var uploadStream =
-                        request.Photo.OpenReadStream();
-
-                    var objectKey =
-                        $"{_s3Options.SubBucketNameUserPhoto}/" +
-                        $"{Guid.NewGuid():N}_{request.Photo.FileName}";
-
-                    var storagePath =
-                        await _s3Storage.UploadStreamAsync(
-                            uploadStream,
-                            objectKey,
-                            request.Photo.ContentType,
-                            null,
-                            HttpContext.RequestAborted);
-
-                    photoDocumentId =
-                        await _documentRepository.InsertAsync(
-                            new CreateDocumentRequest
-                            {
-                                DocumentTypeId = 2,
-                                OriginalFileName =
-                                    request.Photo.FileName,
-                                ContentTypeId = 2,
-                                FileExtension =
-                                    Path.GetExtension(
-                                        request.Photo.FileName),
-                                FileSizeBytes =
-                                    request.Photo.Length,
-                                StorageProvider = "S3",
-                                BucketName =
-                                    _configuration["S3:BucketName"]!,
-                                StoragePath =
-                                    storagePath,
-                                VersionId = null,
-                                Sha256Hash =
-                                    sha256Hash,
-                                UploadStatusId = 1,
-                                CreatedBy = userId
-                            });
+                    photoDocumentId = await SaveProfilePhotoAsync(
+                        request.Photo,
+                        userId);
                 }
 
                 await _userRepository.UpdateOwnProfileAsync(
@@ -818,6 +765,91 @@ namespace AutomationAPI.Controllers
             }
         }
 
+
+        private async Task<int> SaveProfilePhotoAsync(
+            IFormFile file,
+            Guid userId)
+        {
+            string sha256Hash;
+
+            using (var sha256 = SHA256.Create())
+            await using (var stream = file.OpenReadStream())
+            {
+                var hashBytes = await sha256.ComputeHashAsync(
+                    stream,
+                    HttpContext.RequestAborted);
+
+                sha256Hash = Convert.ToHexString(hashBytes);
+            }
+
+            var fileName =
+                $"{Guid.NewGuid():N}_{Path.GetFileName(file.FileName)}";
+
+            var prefix = _s3Options.SubBucketNameUserPhoto;
+
+            if (string.IsNullOrWhiteSpace(prefix))
+            {
+                throw new InvalidOperationException(
+                    "S3:SubBucketNameUserPhoto is not configured.");
+            }
+
+            var objectKey =
+                $"{prefix.Trim('/')}/{fileName}";
+
+            string storagePath;
+            string storageProvider;
+            string bucketName;
+
+            await using (var uploadStream = file.OpenReadStream())
+            {
+                if (_s3Options.Enabled)
+                {
+                    if (string.IsNullOrWhiteSpace(_s3Options.BucketName))
+                    {
+                        throw new InvalidOperationException(
+                            "S3:BucketName is not configured.");
+                    }
+
+                    storagePath = await _s3Storage.UploadStreamAsync(
+                        uploadStream,
+                        objectKey,
+                        file.ContentType,
+                        null,
+                        HttpContext.RequestAborted);
+
+                    storageProvider = "S3";
+                    bucketName = _s3Options.BucketName;
+                }
+                else
+                {
+                    storagePath = await _localStorage.UploadStreamAsync(
+                        uploadStream,
+                        objectKey,
+                        HttpContext.RequestAborted);
+
+                    storageProvider = "Local";
+                    bucketName = "Local";
+                }
+            }
+
+            return await _documentRepository.InsertAsync(
+                new CreateDocumentRequest
+                {
+                    DocumentTypeId = 2,
+                    OriginalFileName = fileName,
+                    ContentTypeId = 2,
+                    FileExtension = Path.GetExtension(fileName),
+                    FileSizeBytes = file.Length,
+                    StorageProvider = storageProvider,
+                    BucketName = bucketName,
+                    StoragePath = storagePath,
+                    VersionId = null,
+                    Sha256Hash = sha256Hash,
+                    UploadStatusId = 1,
+                    CreatedBy = userId
+                });
+        }
+
         [HttpPost("upload-photo")]
         public async Task<IActionResult> UploadPhoto(
             [FromForm] UploadPhotoRequest request)
@@ -836,53 +868,14 @@ namespace AutomationAPI.Controllers
                     return BadRequest("No file provided.");
                 }
 
-                string sha256Hash;
-
-                using (var sha256 = SHA256.Create())
-                await using (var stream = file.OpenReadStream())
+                if (!Guid.TryParse(userIdClaim, out var userId))
                 {
-                    var hashBytes =
-                        await sha256.ComputeHashAsync(stream);
-
-                    sha256Hash =
-                        Convert.ToHexString(hashBytes);
+                    return Unauthorized();
                 }
 
-                await using var uploadStream =
-                    file.OpenReadStream();
-
-                var objectKey =
-                    $"{_s3Options.SubBucketNameUserPhoto}/" +
-                    $"{Guid.NewGuid():N}_{file.FileName}";
-
-                var storagePath =
-                    await _s3Storage.UploadStreamAsync(
-                        uploadStream,
-                        objectKey,
-                        file.ContentType,
-                        null,
-                        HttpContext.RequestAborted);
-
-                var documentId =
-                    await _documentRepository.InsertAsync(
-                        new CreateDocumentRequest
-                        {
-                            DocumentTypeId = 2,
-                            OriginalFileName = file.FileName,
-                            ContentTypeId = 2,
-                            FileExtension =
-                                Path.GetExtension(file.FileName),
-                            FileSizeBytes =
-                                file.Length,
-                            StorageProvider = "S3",
-                            BucketName =
-                                _configuration["S3:BucketName"]!,
-                            StoragePath = storagePath,
-                            VersionId = null,
-                            Sha256Hash = sha256Hash,
-                            UploadStatusId = 1,
-                            CreatedBy = new Guid(userIdClaim)
-                        });
+                var documentId = await SaveProfilePhotoAsync(
+                    file,
+                    userId);
 
                 return Ok(new
                 {
@@ -895,6 +888,37 @@ namespace AutomationAPI.Controllers
                 _logger.LogError(ex, "Error uploading photo");
                 return StatusCode(500);
             }
+        }
+
+        private async Task<byte[]?> DownloadProfilePhotoAsync(
+            DocumentRecord document)
+        {
+            if (string.Equals(
+                document.StorageProvider,
+                "S3",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                var result = await _s3Storage.DownloadBytesAsync(
+                    key: document.StoragePath,
+                    versionId: document.VersionId,
+                    bucketOverride: document.BucketName,
+                    ct: HttpContext.RequestAborted);
+
+                return result.Data;
+            }
+
+            if (string.Equals(
+                document.StorageProvider,
+                "Local",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return await _localStorage.DownloadBytesAsync(
+                    document.StoragePath,
+                    HttpContext.RequestAborted);
+            }
+
+            throw new InvalidOperationException(
+                $"Unsupported storage provider: {document.StorageProvider}");
         }
 
 

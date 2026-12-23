@@ -61,7 +61,7 @@ namespace TC.PriorAuthInquiry.Tests
                         TestCaseLogLevel.Info,
 
                     ExecutionStatus =
-                        ExecutionStatus.Running,
+                        ExecutionStatus.InProgress,
 
                     LogMessage =
                         "Login to PNM successfully.",

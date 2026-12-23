@@ -24,6 +24,8 @@ namespace AutomationAPI.Controllers
         private readonly IDocumentRepository _documentRepository;
         private readonly S3Options _s3opt;
         private readonly IS3Storage _s3Storage;
+
+        private readonly ILocalStorage _localStorage;
         private readonly RabbitMqOptions _rbopt;
         private readonly INotificationService _notificationService;
 
@@ -34,6 +36,7 @@ namespace AutomationAPI.Controllers
             IOptions<S3Options> s3opt,
             ITestSuiteRepository testSuiteRepository,
             IConfiguration configuration,
+            ILocalStorage localStorage,
             ILogger<TestSuiteController> logger,
             IDocumentRepository documentRepository,
             IOptions<RabbitMqOptions> rbopt,
@@ -49,6 +52,7 @@ namespace AutomationAPI.Controllers
             _s3Storage = s3Storage;
             _s3opt = s3opt.Value;
             _rmq = rmq;
+            _localStorage = localStorage;
             _rbopt = rbopt.Value;
             _notificationService = notificationService;
         }
@@ -131,98 +135,120 @@ namespace AutomationAPI.Controllers
                         Convert.ToHexString(hashBytes);
                 }
 
-                string storagePath;
-                string storageType;
+                /*
+ * Build TestSuite storage key.
+ *
+ * Both S3 and local storage use the same
+ * logical directory structure.
+ */
+                var prefix =
+                    _s3opt.SubBucketNameIncomingTestSuite;
 
-                var s3Enabled =
-                    _configuration.GetValue<bool>(
-                        "S3:Enabled");
-
-                if (s3Enabled)
+                if (string.IsNullOrWhiteSpace(prefix))
                 {
-                    try
+                    throw new InvalidOperationException(
+                        "S3:SubBucketNameIncomingTestSuite is not configured.");
+                }
+
+                var fileName =
+                    $"{Guid.NewGuid():N}_{Path.GetFileName(request.File.FileName)}";
+
+                var objectKey =
+                    $"{prefix.Trim('/')}/{fileName}";
+
+                /*
+                 * Select storage provider based on S3:Enabled.
+                 */
+                string storagePath;
+                string storageProvider;
+                string bucketName;
+
+                await using (var uploadStream = request.File.OpenReadStream())
+                {
+                    if (_s3opt.Enabled)
                     {
-                        var prefix =
-                            (_s3opt.SubBucketNameIncomingTestSuite ?? string.Empty)
-                                .Trim('/');
-
-                        var objectKey =
-                            string.IsNullOrEmpty(prefix)
-                                ? $"{Guid.NewGuid():N}_{request.File.FileName}"
-                                : $"{prefix}/{Guid.NewGuid():N}_{request.File.FileName}";
-
-                        var metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                        /*
+                         * AWS S3 storage.
+                         */
+                        if (string.IsNullOrWhiteSpace(_s3opt.BucketName))
                         {
-                            ["x-amz-meta-testsuite-name"] = request.TestSuiteName,
-                            ["x-amz-meta-version"] = request.Version,
-                            ["x-amz-meta-original-file-name"] = request.File.FileName,
-                            ["x-amz-meta-content-sha256"] = sha256Hash,
-                            ["x-amz-meta-uploaded-by"] = request.UserGuid.ToString(),
-                            ["x-amz-meta-uploaded-on"] = DateTime.UtcNow.ToString("O")
-                        };
+                            throw new InvalidOperationException(
+                                "S3:BucketName is not configured.");
+                        }
 
-                        await using var stream =
-                            request.File.OpenReadStream();
+                        var metadata =
+                            new Dictionary<string, string>(
+                                StringComparer.OrdinalIgnoreCase)
+                            {
+                                ["x-amz-meta-testsuite-name"] =
+                                    request.TestSuiteName,
+
+                                ["x-amz-meta-version"] =
+                                    request.Version,
+
+                                ["x-amz-meta-original-file-name"] =
+                                    request.File.FileName,
+
+                                ["x-amz-meta-content-sha256"] =
+                                    sha256Hash,
+
+                                ["x-amz-meta-uploaded-by"] =
+                                    request.UserGuid.ToString(),
+
+                                ["x-amz-meta-uploaded-on"] =
+                                    DateTime.UtcNow.ToString("O")
+                            };
 
                         storagePath =
                             await _s3Storage.UploadStreamAsync(
-                                stream,
+                                uploadStream,
                                 objectKey,
-                                request.File.ContentType ?? "application/zip",
+                                request.File.ContentType,
                                 metadata,
                                 HttpContext.RequestAborted);
 
-                        storageType = "S3";
+                        storageProvider = "S3";
+                        bucketName = _s3opt.BucketName;
 
                         _logger.LogInformation(
                             "TestSuite uploaded to S3. ObjectKey={ObjectKey}",
                             storagePath);
                     }
-                    catch (Exception s3Ex)
+                    else
                     {
-                        _logger.LogError(
-                            s3Ex,
-                            "S3 upload failed. Falling back to file system.");
-
+                        /*
+                         * Local filesystem storage.
+                         */
                         storagePath =
-                            await SaveToFileSystemAsync(
-                                request.File);
+                            await _localStorage.UploadStreamAsync(
+                                uploadStream,
+                                objectKey,
+                                HttpContext.RequestAborted);
 
-                        storageType =
-                            "FileSystem";
+                        storageProvider = "Local";
+                        bucketName = "Local";
+
+                        _logger.LogInformation(
+                            "TestSuite uploaded to local storage. Path={Path}",
+                            storagePath);
                     }
-                }
-                else
-                {
-                    _logger.LogInformation(
-                        "S3 disabled. Saving to file system.");
-
-                    storagePath =
-                        await SaveToFileSystemAsync(
-                            request.File);
-
-                    storageType =
-                        "FileSystem";
                 }
 
                 var documentId =
                     await _documentRepository.InsertAsync(
                         new CreateDocumentRequest
                         {
-                            DocumentTypeId = 1, // TestSuite ZIP
+                            DocumentTypeId = 1,
                             OriginalFileName = request.File.FileName,
-                            ContentTypeId = 1,  // application/zip
+                            ContentTypeId = 1,
                             FileExtension = ".zip",
                             FileSizeBytes = request.File.Length,
-                            StorageProvider = storageType,
-                            BucketName =
-                                storageType == "S3"
-                                    ? _configuration["S3:BucketName"] ?? string.Empty
-                                    : string.Empty,
+                            StorageProvider = storageProvider,
+                            BucketName = bucketName,
                             StoragePath = storagePath,
                             VersionId = null,
                             Sha256Hash = sha256Hash,
-                            UploadStatusId = 1, // Uploaded
+                            UploadStatusId = 1,
                             CreatedBy = request.UserGuid
                         });
 
@@ -238,7 +264,7 @@ namespace AutomationAPI.Controllers
                 {
                     TestSuiteId = testSuiteId,
                     FileName = request.File.FileName,
-                    StorageType = storageType,
+                    StorageType = storageProvider,
                     StoragePath = storagePath,
                     Sha256Hash = sha256Hash
                 });
@@ -522,46 +548,5 @@ namespace AutomationAPI.Controllers
 
             return Ok(result);
         }
-
-        private async Task<string>
-            SaveToFileSystemAsync(
-                IFormFile file)
-        {
-            var dropLocation =
-                _configuration["TestSuiteSettings:DropLocation"];
-
-            if (string.IsNullOrWhiteSpace(dropLocation))
-            {
-                throw new InvalidOperationException(
-                    "TestSuite drop location is not configured.");
-            }
-
-            Directory.CreateDirectory(dropLocation);
-
-            var fullPath =
-                Path.Combine(
-                    dropLocation,
-                    file.FileName);
-
-            if (System.IO.File.Exists(fullPath))
-            {
-                throw new InvalidOperationException(
-                    $"The file '{file.FileName}' already exists.");
-            }
-
-            await using var stream =
-                new FileStream(
-                    fullPath,
-                    FileMode.Create);
-
-            await file.CopyToAsync(stream);
-
-            _logger.LogInformation(
-                "TestSuite saved to file system. Path={Path}",
-                fullPath);
-
-            return fullPath;
-        }
-
     }
 }

@@ -10,6 +10,7 @@ using System.Security.Policy;
 using System.Text;
 using System.Threading.Tasks;
 using SeleniumExtensions.Extensions;
+using TC.ProviderDataEntry.Utilities;
 
 namespace TC.ProviderDataEntry.Pages.Registration
 {
@@ -37,57 +38,57 @@ namespace TC.ProviderDataEntry.Pages.Registration
             }
         }
 
+        private const int MaxProcessClicks = 50;
+        private const string WaitingTaskName = "Receive Acknowledgement From SI/FI";
+
         public bool RunWorkflow()
         {
 
             bool status = false;
+            var navigator = new RegistrationNavigator(TestWebDriver);
 
-            TestWebDriver.FindElement(By.Id("menu")).Click();
-
-            PageHelper.WaitUntilElementIsVisible(TestWebDriver, By.XPath($"//a[@title='Workflow Engine']"), TimeoutConfiguration.Element);
-
-            IWebElement workflowSearch = TestWebDriver.FindElement(By.XPath($"//a[@title='Workflow Engine']"));
-
-            if (workflowSearch != null)
-            {
-                workflowSearch.Click();
-            }
+            navigator.Click(By.Id("menu"));
+            navigator.Click(By.XPath("//nav[@aria-label='Left Sidebar Menu']//a[normalize-space()='Workflow Engine']"));
 
             PageHelper.WaitUntilElementIsVisible(TestWebDriver, By.XPath($"//*[@id='btnRefresh']"), TimeoutConfiguration.Element);
 
-            WebDriverWait wait = new WebDriverWait(TestWebDriver, TimeoutConfiguration.Element);
-            wait.Until(SeleniumExtras.WaitHelpers.ExpectedConditions.ElementToBeClickable(By.XPath("//*[@id='gvAwaitingAction_ctl00_ctl02_ctl02_FilterTextBox_REGISTRATION_ID']"))).Set(RegID, true);
-            wait.Until(SeleniumExtras.WaitHelpers.ExpectedConditions.ElementToBeClickable(By.XPath("//*[@id='gvAwaitingAction_ctl00_ctl02_ctl02_Filter_REGISTRATION_ID']"))).Click();
-            wait.Until(SeleniumExtras.WaitHelpers.ExpectedConditions.ElementToBeClickable(By.XPath($"//*[@id='gvAwaitingAction_rfltMenu_detached']/ul/li/a[span[text()='EqualTo']]"))).Click();
+            navigator.SetText(By.XPath("//*[@id='gvAwaitingAction_ctl00_ctl02_ctl02_FilterTextBox_REGISTRATION_ID']"), RegID);
+            navigator.Click(By.XPath("//*[@id='gvAwaitingAction_ctl00_ctl02_ctl02_Filter_REGISTRATION_ID']"));
+            navigator.Click(By.XPath($"//*[@id='gvAwaitingAction_rfltMenu_detached']/ul/li/a[span[text()='EqualTo']]"));
 
-            bool isRecordProcessed = false;
-            bool isNoRecordsFound = false;
+            var noRecords = By.XPath("//*[@id='gvAwaitingAction_ctl00']//tr[contains(@class,'rgNoRecords')]");
+            var process = By.XPath("//*[@id='gvAwaitingAction_ctl00']//a[text()='Process']");
 
-            while (!isRecordProcessed)
+            // A row whose Task column reads WaitingTaskName. The Task column is found by its header
+            // (aria-label 'TASK NAME'), not a fixed position, so added/reordered columns don't break it.
+            var waitingTask = By.XPath(
+                "//table[@id='gvAwaitingAction_ctl00']/tbody/tr" +
+                "[td[count(//table[@id='gvAwaitingAction_ctl00']/thead/tr[1]/th[@aria-label='TASK NAME']/preceding-sibling::th) + 1]" +
+                $"[normalize-space()='{WaitingTaskName}']]");
+
+            // Each Process click posts back and re-renders the grid, so look the grid up again
+            // after every click instead of reusing elements from before it.
+            for (var processed = 0; ; processed++)
             {
-                try
-                {
-                    IWebElement resultGridMain = TestWebDriver.FindElement(By.XPath("//*[@id='gvAwaitingAction_ctl00']//tr[contains(@class,'rgNoRecords')]"));
-                    if (resultGridMain != null || resultGridMain.IsElementVisible())
-                    {
-                        isNoRecordsFound = true;
-                        isRecordProcessed = true;
-                    }
-                }
-                catch
-                {
+                navigator.WaitUntil(
+                    () => navigator.IsPresent(noRecords) || navigator.IsPresent(process),
+                    () => $"Workflow Engine grid for RegID {RegID} showed neither 'Process' nor 'No records'.");
 
-                }
-                if (!isNoRecordsFound)
-                {
-                    IWebElement resultGrid = TestWebDriver.FindElement(By.XPath("//*[@id='gvAwaitingAction_ctl00']//a[text()='Process']"));
-                    if (resultGrid.IsElementVisible())
-                        resultGrid.Click();
-                    else
-                        isRecordProcessed = true;
-                }
+                if (navigator.IsPresent(noRecords) || !navigator.IsDisplayed(process))
+                    break;
+
+                // The workflow now waits on an outside system (SI/FI acknowledgement); clicking
+                // Process again doesn't move it on, so stop here.
+                if (navigator.IsPresent(waitingTask))
+                    break;
+
+                if (processed >= MaxProcessClicks)
+                    throw new InvalidOperationException($"RegID {RegID} still had a 'Process' action after {MaxProcessClicks} clicks in the Workflow Engine.");
+
+                navigator.Click(process);
             }
-            wait.Until(SeleniumExtras.WaitHelpers.ExpectedConditions.ElementToBeClickable(By.XPath($"//*[@id='btnLogout']"))).Click();
+
+            navigator.Click(By.XPath($"//*[@id='btnLogout']"));
             return status;
         }
     }

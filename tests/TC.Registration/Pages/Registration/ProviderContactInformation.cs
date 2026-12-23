@@ -10,7 +10,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using SeleniumExtensions.Configurations;
-using TC.ProviderDataEntry.Models;
+using TestDataModels;
+using BasePageHelper = Selenium.BaseComponents.Utilities.PageHelper;
 
 namespace TC.ProviderDataEntry.Pages.Registration
 {
@@ -47,11 +48,19 @@ namespace TC.ProviderDataEntry.Pages.Registration
                     webDriver.CreateSmartElement(By.Id("ctl00_MainContent_ucRegistrationNavigation_lblTitle")).Element : null;
             }
         }
+
         public IWebElement PrimaryContactName
         {
             get
             {
                 return webDriver.CreateSmartElement(By.Id($"ctl00_MainContent_ucPrimaryContactAddress_{RegID}_txtPrimaryContactName")).Element;
+            }
+        }
+        public bool isRequiredMessageAppear
+        {
+            get
+            {
+                return BasePageHelper.IsElementExist(webDriver, By.Id("ctl00_MainContent_ucRegistrationNavigation_lblRequired"));
             }
         }
         public IWebElement Title

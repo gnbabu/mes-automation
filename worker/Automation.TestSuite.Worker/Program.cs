@@ -14,13 +14,15 @@ using Shared.Options;
 using RollingInterval = Serilog.RollingInterval;
 
 var environmentName =
-    Environment.GetEnvironmentVariable("EnvironmentName")
-    ?? "DEV";
+    Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+    ?? "Production";
 
 var builder = Host.CreateApplicationBuilder(args);
 
-var logPath =
-    builder.Configuration["Serilog:LogPath"];
+builder.Services.AddWindowsService(options =>
+{
+    options.ServiceName = "Automation TestSuite Worker Service";
+});
 
 builder.Configuration
     .SetBasePath(AppContext.BaseDirectory)
@@ -33,6 +35,9 @@ builder.Configuration
         optional: true,
         reloadOnChange: true)
     .AddEnvironmentVariables();
+
+var logPath =
+    builder.Configuration["Serilog:LogPath"];
 
 Log.Logger =
     new LoggerConfiguration()
@@ -71,9 +76,20 @@ builder.Services.AddSingleton<IDbExecutor, DbExecutor>();
 builder.Services.AddSingleton<IRabbitMqClient, RabbitMqClientRepository>();
 
 builder.Services.AddSingleton<IS3Storage, S3StorageRepository>();
+builder.Services.AddSingleton<ILocalStorage, LocalStorageRepository>();
 
 builder.Services.AddScoped<IDocumentRepository,
     SqlDocumentRepository>();
+
+//
+// S3 storage
+//
+builder.Services.Configure<S3Options>(
+    builder.Configuration.GetSection("S3"));
+
+builder.Services.AddSingleton<
+    IS3Storage,
+    S3StorageRepository>();
 
 builder.Services.AddScoped<SqlDataAccessHelper>();
 
@@ -91,9 +107,6 @@ builder.Services.AddScoped<ITestSuiteActivationService,
 
 builder.Services.AddScoped<ITestSuiteArchiveService,
                            TestSuiteArchiveService>();
-
-builder.Services.AddScoped<IDocumentRepository,
-    SqlDocumentRepository>();
 
 builder.Services.AddHostedService<TestSuiteExtractionWorker>();
 

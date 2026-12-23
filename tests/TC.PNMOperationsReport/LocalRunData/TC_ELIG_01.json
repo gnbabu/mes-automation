@@ -1,12 +1,12 @@
 ﻿{
     "Provider":  {
-                     "ProviderMedicaidId":  "2422659"
+                     "ProviderMedicaidId":  "2800026"
                  },
     "SearchCriteria":  {
-                           "MedicaidBillingNumber":  "103798930699",
-                           "Ssn":  "123456789",
-                           "DateOfBirth":  "1960-10-21",
-                           "FromDateOfService":  "2026-01-01",
-                           "ToDateOfService":  "2026-10-14"
+                           "MedicaidBillingNumber":  "910001770595",
+                           "Ssn":  "",
+                           "DateOfBirth":  "2013-12-13",
+                           "FromDateOfService":  "2026-12-01",
+                           "ToDateOfService":  "2026-12-14"
                        }
 }

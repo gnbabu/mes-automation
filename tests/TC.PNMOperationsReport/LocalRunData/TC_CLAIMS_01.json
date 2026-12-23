@@ -1,0 +1,9 @@
+{
+  "Provider": {
+    "ProviderMedicaidId": "0020384"
+  },
+  "ByPayerName": {
+    "PayerName": "Ohio Department of Medicaid",
+    "ExpectedClaimNumber": "26273E0000366"
+  }
+}

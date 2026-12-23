@@ -1,0 +1,65 @@
+{
+  "testSuiteName": "TC.PNMOperationsReport",
+  "version": "1.0.0",
+  "description": "",
+  "entryAssembly": "TC.PNMOperationsReport.dll",
+  "entryType": "TC.PriorAuthSearch.Tests",
+  "author": "TC.PNMOperationsReport",
+  "testCases": [
+    {
+      "testCaseId": "TC_CLAIMS_01",
+      "testCaseName": "ByPayerName_ReturnsExpectedClaim",
+      "testCaseDescription": "Search Claims by Payer Name returns the expected claim",
+      "flowName": "ClaimsSearchScenarios",
+      "entryClass": "TC.ClaimsSearch.Tests.ClaimsSearchTests",
+      "entryMethod": "ByPayerName_ReturnsExpectedClaim",
+      "displayOrder": 1,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_ELIG_01",
+      "testCaseName": "SearchMemberEligibility",
+      "testCaseDescription": "Search member eligibility by Medicaid Billing Number, date of birth and dates of service",
+      "flowName": "MemberEligibilitySearch",
+      "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
+      "entryMethod": "SearchMemberEligibility",
+      "displayOrder": 2,
+      "estimatedDurationSeconds": 900,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_APM_01",
+      "testCaseName": "SideMenu_OpensAlternativePaymentModel",
+      "testCaseDescription": "Alternative Payment Model page is reachable from the side menu",
+      "flowName": "",
+      "entryClass": "TC.PNMOperationsReport.Tests.AlternativePaymentModel.AlternativePaymentModelTests",
+      "entryMethod": "SideMenu_OpensAlternativePaymentModel",
+      "displayOrder": 3,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_SPA_27",
+      "testCaseName": "PendEnquiry_PaStatusMatches",
+      "testCaseDescription": "PA enquiry by Status Pend: open a returned PA and verify its PA Status",
+      "flowName": "SearchPAScenarios",
+      "entryClass": "TC.PriorAuthSearch.Tests.SearchPAEnquiryTests",
+      "entryMethod": "PendEnquiry_PaStatusMatches",
+      "displayOrder": 4,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_SPA_17",
+      "testCaseName": "ByPaNumber_ReturnsThatPA",
+      "testCaseDescription": "Search by PA number returns exactly that PA and opens it",
+      "flowName": "SearchPAScenarios",
+      "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
+      "entryMethod": "ByPaNumber_ReturnsThatPA",
+      "displayOrder": 5,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    }
+  ]
+}

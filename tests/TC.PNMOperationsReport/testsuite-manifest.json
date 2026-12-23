@@ -18,13 +18,24 @@
       "testCaseType": "Integration"
     },
     {
+      "testCaseId": "TC_HOSPICE_01",
+      "testCaseName": "CheckEligibility_ShowsRecipientInformation",
+      "testCaseDescription": "Hospice Enrollment: Check Eligibility popup shows recipient information after search",
+      "flowName": "HospiceEnrollmentScenarios",
+      "entryClass": "TC.HospiceEnrollment.Tests.HospiceEnrollmentTests",
+      "entryMethod": "CheckEligibility_ShowsRecipientInformation",
+      "displayOrder": 2,
+      "estimatedDurationSeconds": 600,
+      "testCaseType": "Integration"
+    },
+    {
       "testCaseId": "TC_ELIG_01",
       "testCaseName": "SearchMemberEligibility",
       "testCaseDescription": "Search member eligibility by Medicaid Billing Number, date of birth and dates of service",
       "flowName": "MemberEligibilitySearch",
       "entryClass": "TC.MemberEligibilitySearch.Tests.SearchMemberEligibilityTest",
       "entryMethod": "SearchMemberEligibility",
-      "displayOrder": 2,
+      "displayOrder": 3,
       "estimatedDurationSeconds": 900,
       "testCaseType": "Integration"
     },
@@ -35,7 +46,7 @@
       "flowName": "",
       "entryClass": "TC.PNMOperationsReport.Tests.AlternativePaymentModel.AlternativePaymentModelTests",
       "entryMethod": "SideMenu_OpensAlternativePaymentModel",
-      "displayOrder": 3,
+      "displayOrder": 4,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -46,7 +57,7 @@
       "flowName": "",
       "entryClass": "TC.PNMOperationsReport.Tests.HealthCheck.HealthCheckTests",
       "entryMethod": "MedicaidHome_IsReachable",
-      "displayOrder": 4,
+      "displayOrder": 5,
       "estimatedDurationSeconds": 120,
       "testCaseType": "Integration"
     },
@@ -57,7 +68,7 @@
       "flowName": "",
       "entryClass": "TC.PNMOperationsReport.Tests.HealthCheck.HealthCheckTests",
       "entryMethod": "MedicaidProviders_IsReachable",
-      "displayOrder": 5,
+      "displayOrder": 6,
       "estimatedDurationSeconds": 120,
       "testCaseType": "Integration"
     },
@@ -68,7 +79,7 @@
       "flowName": "",
       "entryClass": "TC.PNMOperationsReport.Tests.HealthCheck.HealthCheckTests",
       "entryMethod": "PnmLogin_IsReachable",
-      "displayOrder": 6,
+      "displayOrder": 7,
       "estimatedDurationSeconds": 120,
       "testCaseType": "Integration"
     },
@@ -79,7 +90,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPAEnquiryTests",
       "entryMethod": "PendEnquiry_PaStatusMatches",
-      "displayOrder": 7,
+      "displayOrder": 8,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -90,7 +101,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "ByPaNumber_ReturnsThatPA",
-      "displayOrder": 8,
+      "displayOrder": 9,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     }

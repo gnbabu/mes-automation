@@ -1,0 +1,10 @@
+{
+  "Provider": {
+    "ProviderMedicaidId": "0062805"
+  },
+  "CheckEligibility": {
+    "HospiceTrackingNumber": "133438",
+    "FromDos": "01/01/2026",
+    "ToDos": "12/31/2026"
+  }
+}

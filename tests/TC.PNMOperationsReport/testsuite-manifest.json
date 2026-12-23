@@ -40,13 +40,46 @@
       "testCaseType": "Integration"
     },
     {
+      "testCaseId": "TC_HEALTH_01",
+      "testCaseName": "MedicaidHome_IsReachable",
+      "testCaseDescription": "Medicaid Home page is reachable and loads",
+      "flowName": "",
+      "entryClass": "TC.PNMOperationsReport.Tests.HealthCheck.HealthCheckTests",
+      "entryMethod": "MedicaidHome_IsReachable",
+      "displayOrder": 4,
+      "estimatedDurationSeconds": 120,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_HEALTH_02",
+      "testCaseName": "MedicaidProviders_IsReachable",
+      "testCaseDescription": "Medicaid Providers (NextGen PNM) page is reachable and loads",
+      "flowName": "",
+      "entryClass": "TC.PNMOperationsReport.Tests.HealthCheck.HealthCheckTests",
+      "entryMethod": "MedicaidProviders_IsReachable",
+      "displayOrder": 5,
+      "estimatedDurationSeconds": 120,
+      "testCaseType": "Integration"
+    },
+    {
+      "testCaseId": "TC_HEALTH_03",
+      "testCaseName": "PnmLogin_IsReachable",
+      "testCaseDescription": "PNM Login page is reachable and shows the login form",
+      "flowName": "",
+      "entryClass": "TC.PNMOperationsReport.Tests.HealthCheck.HealthCheckTests",
+      "entryMethod": "PnmLogin_IsReachable",
+      "displayOrder": 6,
+      "estimatedDurationSeconds": 120,
+      "testCaseType": "Integration"
+    },
+    {
       "testCaseId": "TC_SPA_27",
       "testCaseName": "PendEnquiry_PaStatusMatches",
       "testCaseDescription": "PA enquiry by Status Pend: open a returned PA and verify its PA Status",
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPAEnquiryTests",
       "entryMethod": "PendEnquiry_PaStatusMatches",
-      "displayOrder": 4,
+      "displayOrder": 7,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     },
@@ -57,7 +90,7 @@
       "flowName": "SearchPAScenarios",
       "entryClass": "TC.PriorAuthSearch.Tests.SearchPATests",
       "entryMethod": "ByPaNumber_ReturnsThatPA",
-      "displayOrder": 5,
+      "displayOrder": 8,
       "estimatedDurationSeconds": 600,
       "testCaseType": "Integration"
     }
